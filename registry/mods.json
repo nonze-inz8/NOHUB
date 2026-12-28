@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "next_id": 8,
-  "updated_at": "2026-12-28T16:52:59Z",
+  "next_id": 11,
+  "updated_at": "2026-12-28T18:15:05Z",
   "mods": {
     "bepinex": {
       "name": "BepInEx",
@@ -340,6 +340,121 @@
           "changelog": "NO-Bridge utility for Nuclear Option by NONZE.",
           "published_at": "2026-12-28T16:34:30Z",
           "signature": "Ap/1vUC2K7ZWs1J5JOC9T/XHetsi+vTupwmpmLNiylHFuQolHWayoQ9PkrATUG+79nsjKHROHvXGhwMH6111Ag=="
+        }
+      }
+    },
+    "8": {
+      "name": "UL-2 Airtrike",
+      "author": "NicksSoftwareFun",
+      "owner_github_id": 264521473,
+      "category": "Vehicles",
+      "is_ai_assisted": true,
+      "preview_3d_url": "",
+      "description": "A three-seat armed gyrocopter flown by reserve aviation units, for border patrol, armed reconnaissance and light attack.\n\n- Gyro flight model: the rotor is unpowered and autorotates, so it flies like a slow aeroplane and cannot hover. A pre-rotator spins the rotor up for takeoff, managed by flight assist or custom axis 1.\n- Third seat options: machine gunner, grenadier with a six-shot 40 mm launcher, or spotter with binoculars.\n- Fixed 12.7 mm forward gun, stub pylons for AT-145 missiles, Lynchpins, AGM-48, an air-to-air missile or an ECM pod.\n- Analog cockpit with live gauges, a 3D HUD and a start-up screen. Grass takeoff and landing.\n- Five liveries: Reservist Olive, Stainless Steel, Black Tiger, PALA Camel Corps and BDF Orca.\n- Two missions: a reservist gunnery range and a version of Altercation with lots of gyrocopters.\n\nInstall: put UL2Airtrike.dll in Nuclear Option\\BepInEx\\plugins. Needs BepInEx 5 and Blueprinter.",
+      "icon": "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-UL2-Airtrike/main/docs/media/ul2_envy.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-UL2-Airtrike/main/docs/media/ul2_envy.png",
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-UL2-Airtrike/main/docs/media/ul2_airtrike_ops.gif",
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-UL2-Airtrike/main/docs/media/ul2_40mm_employment.gif",
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-UL2-Airtrike/main/docs/media/ul2_convoy_attack.png",
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-UL2-Airtrike/main/docs/media/ul2_selfie.jpg",
+        "https://github.com/user-attachments/assets/8afad906-95f0-4903-ba81-7660cc6f5474",
+        "https://github.com/user-attachments/assets/7ed000d4-f086-4eaa-bca4-b8896c394d9a",
+        "https://github.com/user-attachments/assets/dbb2230c-cd64-4704-ad7e-8ad525ce4926"
+      ],
+      "published_at": "2026-12-28T18:15:05Z",
+      "updated_at": "2026-12-28T18:15:05Z",
+      "versions": {
+        "1.2.0": {
+          "download_url": "https://github.com/NicksSoftwareFun/Nuclear-Option-UL2-Airtrike/releases/download/v1.2.0/UL2Airtrike.dll",
+          "sha256": "933fbdb81dd568e56285c87fe69414092f68a954b3b199927d068c41ec85254b",
+          "size_bytes": 29611520,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6",
+            "blueprinter@2.2.2"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "scanner_version": "3.2.0",
+          "policy_version": "2026.12.28-v3.2",
+          "changelog": "A three-seat armed gyrocopter flown by reserve aviation units, for border patrol, armed reconnaissance and light attack.\n\n- Gyro flight model: the rotor is unpowered and autorotates, so it flies like a slow aeroplane and cannot hover. A pre-rotator spins the rotor up for takeoff, managed by flight assist or custom axis 1.\n- Third seat options: machine gunner, grenadier with a six-shot 40 mm launcher, or spotter with binoculars.\n- Fixed 12.7 mm forward gun, stub pylons for AT-145 missiles, Lynchpins, AGM-48, an air-to-air missile or an ECM pod.\n- Analog cockpit with live gauges, a 3D HUD and a start-up screen. Grass takeoff and landing.\n- Five liveries: Reservist Olive, Stainless Steel, Black Tiger, PALA Camel Corps and BDF Orca.\n- Two missions: a reservist gunnery range and a version of Altercation with lots of gyrocopters.\n\nInstall: put UL2Airtrike.dll in Nuclear Option\\BepInEx\\plugins. Needs BepInEx 5 and Blueprinter.",
+          "published_at": "2026-12-28T18:15:05Z",
+          "signature": "/qt0/Yhh4FifbrL3jr2XFHNBBEKixFSo5UBTkR3qO0jBr0RnDy+BWDPLocIem1Gf01HKZS6QBx45My1VSCcPAQ=="
+        }
+      }
+    },
+    "9": {
+      "name": "PB-22 Trident",
+      "author": "NicksSoftwareFun",
+      "owner_github_id": 264521473,
+      "category": "Vehicles",
+      "is_ai_assisted": true,
+      "preview_3d_url": "",
+      "description": "Swing-wing maritime strike bomber, based on the TU-22M3, F111 Aardvark, and B1 Lancer\n\n- Forward and rear internal weapons bays, two middle pylons and two wing pylons.\n- Swing wings, a full cockpit with a 3D HUD and real gauges\n- Grey, Low-Level Camo and Maritime liveries, each with BDF and PALA versions.\n- A Livery Bundle in the repo (exterior FBX, UV layout, surface maps and the shipped liveries) for painting your own.\n\nInstall: put PB22Trident.dll in Nuclear Option\\BepInEx\\plugins. Needs BepInEx 5 and Blueprinter.",
+      "icon": "https://github.com/user-attachments/assets/f39084f3-4825-4bfd-a14a-6a0348c742ad",
+      "screenshots": [
+        "https://github.com/user-attachments/assets/f39084f3-4825-4bfd-a14a-6a0348c742ad",
+        "https://github.com/user-attachments/assets/6cc048c1-c5f0-4c80-bd15-0708f17e7684",
+        "https://github.com/user-attachments/assets/e6897b02-b127-4074-a83a-030c33106ab4",
+        "https://github.com/user-attachments/assets/b5ea06b2-1350-4bac-99cb-cded94602e04",
+        "https://github.com/user-attachments/assets/f922289a-e713-4295-80fc-e0b4b6e425a5",
+        "https://github.com/user-attachments/assets/d198a4fe-be12-4c60-a470-2813a7dd778e",
+        "https://github.com/user-attachments/assets/088b8b34-c8ed-471c-aa97-348bd128b754",
+        "https://github.com/user-attachments/assets/b26a4d86-753d-42c1-a68f-02c3f4c67eeb",
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-PB-22-Trident-Aircraft-Mod/main/docs/images/2_ramp.png"
+      ],
+      "published_at": "2026-12-28T18:15:05Z",
+      "updated_at": "2026-12-28T18:15:05Z",
+      "versions": {
+        "1.3.0": {
+          "download_url": "https://github.com/NicksSoftwareFun/Nuclear-Option-PB-22-Trident-Aircraft-Mod/releases/download/v1.3.0/PB22Trident.dll",
+          "sha256": "a7c43a6a04f5980a69cf63a036755f57627ea2e39b3d12fb9ce9ea53fec543d9",
+          "size_bytes": 34051072,
+          "game_version": "0.35",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "scanner_version": "3.2.0",
+          "policy_version": "2026.12.28-v3.2",
+          "changelog": "Swing-wing maritime strike bomber, based on the TU-22M3, F111 Aardvark, and B1 Lancer\n\n- Forward and rear internal weapons bays, two middle pylons and two wing pylons.\n- Swing wings, a full cockpit with a 3D HUD and real gauges\n- Grey, Low-Level Camo and Maritime liveries, each with BDF and PALA versions.\n- A Livery Bundle in the repo (exterior FBX, UV layout, surface maps and the shipped liveries) for painting your own.\n\nInstall: put PB22Trident.dll in Nuclear Option\\BepInEx\\plugins. Needs BepInEx 5 and Blueprinter.",
+          "published_at": "2026-12-28T18:15:05Z",
+          "signature": "yjciGWwZ5exm5V1C+tnsxDoEqMSPtqj6J399G1FN0kyAiSKSLf0pmonXdXCVl0Xg6a+Soyz6rfdY2S24Bhr/BQ=="
+        }
+      }
+    },
+    "10": {
+      "name": "Shard Tactical Boosters",
+      "author": "NicksSoftwareFun",
+      "owner_github_id": 264521473,
+      "category": "Other",
+      "is_ai_assisted": true,
+      "preview_3d_url": "",
+      "description": "Jump boosters for the Shard corvette. The Shard runs up to speed in the water, fires its boosters, jumps up to 40 km over land, bridges and islands, and lands back in the water with a suicide burn. The boosters use the Mercator's JATO fire, smoke and sound, played deeper.\n\n- Booster nozzles built into the hull.\n- Hold J and right-click water on the map to jump selected Shards 3 to 40 km. 5 minute cooldown after each splashdown.\n- AI Shards jump to shorten long routes, close on targets, break away when badly damaged and escape large missile salvos. Nearby Shards jump together and land in formation.\n- Spray and splash effects where the exhaust meets the water.\n- Settings in BepInEx\\config\\nick.nuclearoption.shardjump.cfg.\n\nIn multiplayer the host flies the jumps, and every player needs the mod to see the hull and effects.\n\nInstall: put ShardTacticalBoosters.dll in Nuclear Option\\BepInEx\\plugins. Needs BepInEx 5. Blueprinter is not needed.",
+      "icon": "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-Shard-Tactical-Boosters/main/docs/media/shard_jump_release_01.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-Shard-Tactical-Boosters/main/docs/media/shard_jump_release_01.png",
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-Shard-Tactical-Boosters/main/docs/media/shard_jump_assault_feldspar.gif",
+        "https://github.com/user-attachments/assets/9f554de2-97fe-48df-bbb1-ea4ffb560faf"
+      ],
+      "published_at": "2026-12-28T18:15:05Z",
+      "updated_at": "2026-12-28T18:15:05Z",
+      "versions": {
+        "1.0.0": {
+          "download_url": "https://github.com/NicksSoftwareFun/Nuclear-Option-Shard-Tactical-Boosters/releases/download/v1.0.0/ShardTacticalBoosters.dll",
+          "sha256": "928b7d9e743f0646030f4a7d9b7185817f6fd1387d406968c8eb3914b7cc7779",
+          "size_bytes": 586240,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "scanner_version": "3.2.0",
+          "policy_version": "2026.12.28-v3.2",
+          "changelog": "Jump boosters for the Shard corvette. The Shard runs up to speed in the water, fires its boosters, jumps up to 40 km over land, bridges and islands, and lands back in the water with a suicide burn. The boosters use the Mercator's JATO fire, smoke and sound, played deeper.\n\n- Booster nozzles built into the hull.\n- Hold J and right-click water on the map to jump selected Shards 3 to 40 km. 5 minute cooldown after each splashdown.\n- AI Shards jump to shorten long routes, close on targets, break away when badly damaged and escape large missile salvos. Nearby Shards jump together and land in formation.\n- Spray and splash effects where the exhaust meets the water.\n- Settings in BepInEx\\config\\nick.nuclearoption.shardjump.cfg.\n\nIn multiplayer the host flies the jumps, and every player needs the mod to see the hull and effects.\n\nInstall: put ShardTacticalBoosters.dll in Nuclear Option\\BepInEx\\plugins. Needs BepInEx 5. Blueprinter is not needed.",
+          "published_at": "2026-12-28T18:15:05Z",
+          "signature": "AalfRbqXn39pQ9G0DxN49Sj0Q4Lu5cxa+aUX0LnecJOmDI1bxQNk2vXXDbt33jV6JIkS5tqqwFzzOzJ2G1ojCA=="
         }
       }
     }
