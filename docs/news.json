@@ -1,6 +1,39 @@
 {
-  "updated_at": "2026-12-28T17:04:25Z",
+  "updated_at": "2026-12-28T18:15:43Z",
   "items": [
+    {
+      "type": "new",
+      "source": "NOHub Official",
+      "mod_id": "10",
+      "name": "Shard Tactical Boosters",
+      "author": "NicksSoftwareFun",
+      "version": "1.0.0",
+      "category": "Other",
+      "changelog": "Jump boosters for the Shard corvette. The Shard runs up to speed in the water, fires its boosters, jumps up to 40 km over land, bridges and islands, and lands back in the water with a suicide burn. The boosters use the Mercator's JATO fire, smoke and sound…",
+      "timestamp": "2026-12-28T18:15:05Z"
+    },
+    {
+      "type": "new",
+      "source": "NOHub Official",
+      "mod_id": "9",
+      "name": "PB-22 Trident",
+      "author": "NicksSoftwareFun",
+      "version": "1.3.0",
+      "category": "Vehicles",
+      "changelog": "Swing-wing maritime strike bomber, based on the TU-22M3, F111 Aardvark, and B1 Lancer - Forward and rear internal weapons bays, two middle pylons and two wing pylons. - Swing wings, a full cockpit with a 3D HUD and real gauges - Grey, Low-Level Camo and…",
+      "timestamp": "2026-12-28T18:15:05Z"
+    },
+    {
+      "type": "new",
+      "source": "NOHub Official",
+      "mod_id": "8",
+      "name": "UL-2 Airtrike",
+      "author": "NicksSoftwareFun",
+      "version": "1.2.0",
+      "category": "Vehicles",
+      "changelog": "A three-seat armed gyrocopter flown by reserve aviation units, for border patrol, armed reconnaissance and light attack. - Gyro flight model: the rotor is unpowered and autorotates, so it flies like a slow aeroplane and cannot hover. A pre-rotator spins the…",
+      "timestamp": "2026-12-28T18:15:05Z"
+    },
     {
       "type": "new",
       "source": "NOMNOM Community",
