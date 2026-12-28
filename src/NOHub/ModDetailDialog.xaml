@@ -1,0 +1,229 @@
+<Window x:Class="NOHub.ModDetailDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Mod Details"
+        Width="900" Height="620" MinWidth="740" MinHeight="480"
+        WindowStyle="None" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource WindowBg}" Foreground="{StaticResource TextPrimary}"
+        FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="13"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        RenderOptions.BitmapScalingMode="HighQuality"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Border BorderBrush="#383E47" BorderThickness="1" CornerRadius="0" Background="{StaticResource WindowBg}">
+        <Grid x:Name="RootGrid" Margin="22,20,22,18">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Draggable Header -->
+            <DockPanel x:Name="HeaderPanel" Grid.Row="0" Margin="0,0,0,14" Background="Transparent" MouseLeftButtonDown="Window_DragMove">
+                <Button DockPanel.Dock="Right" Style="{StaticResource HeaderIconBtn}" VerticalAlignment="Top" Click="Close_Click">
+                    <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoClose}" Stroke="#B8BFC9" Width="11" Height="11"/>
+                </Button>
+                <Border Width="56" Height="56" CornerRadius="8" Background="#121518"
+                        BorderBrush="#262A30" BorderThickness="1" Margin="0,0,14,0" ClipToBounds="True">
+                    <Grid>
+                        <TextBlock x:Name="IconFallback" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentOrangeHover}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border x:Name="IconImgLayer" CornerRadius="7" Visibility="Collapsed"
+                                RenderOptions.BitmapScalingMode="HighQuality">
+                            <Border.Background>
+                                <ImageBrush x:Name="IconImgBrush" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center"/>
+                            </Border.Background>
+                        </Border>
+                    </Grid>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="ModTitle" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}"/>
+                        <Border x:Name="CoreBadge" Background="#24F59E0B" BorderBrush="#66F59E0B" BorderThickness="1"
+                                CornerRadius="5" Padding="8,0" Height="21" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                            <TextBlock x:Name="CoreBadgeText" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource AccentAmber}" VerticalAlignment="Center"/>
+                        </Border>
+                        <Border x:Name="CategoryBadgeBorder" Background="#1AF97316" BorderBrush="#55F97316" BorderThickness="1"
+                                CornerRadius="5" Padding="8,0" Height="21" Margin="7,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="ModCategoryBadge" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeHover}" VerticalAlignment="Center"/>
+                        </Border>
+                        <Border x:Name="AiBadge" Background="#24A855F7" BorderBrush="#66A855F7" BorderThickness="1"
+                                CornerRadius="5" Padding="8,0" Height="21" Margin="7,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                            <TextBlock Text="AI Assisted" FontSize="10.5" FontWeight="Bold" Foreground="#D8B4FE" VerticalAlignment="Center"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock x:Name="ModAuthorLine" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,5,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Website-Matched Tabs -->
+            <Border x:Name="TabsBar" Grid.Row="1" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Margin="0,0,0,16">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="TabBtnDesc" GroupName="ModalTabs" Style="{StaticResource ModalTabRadio}"
+                                 Content="Description" IsChecked="True" Checked="ModalTab_Checked"/>
+                    <RadioButton x:Name="TabBtnShots" GroupName="ModalTabs" Style="{StaticResource ModalTabRadio}"
+                                 Content="Screenshots" Visibility="Collapsed" Checked="ModalTab_Checked"/>
+                    <RadioButton x:Name="TabBtn3d" GroupName="ModalTabs" Style="{StaticResource ModalTabRadio}"
+                                 Content="3D Model" Visibility="Collapsed" Checked="ModalTab_Checked"/>
+                    <RadioButton x:Name="TabBtnVersions" GroupName="ModalTabs" Style="{StaticResource ModalTabRadio}"
+                                 Content="Versions" Checked="ModalTab_Checked"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 2-Column Body (~66% Left, ~34% Right) -->
+            <Grid x:Name="BodyGrid" Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="66*"/>
+                    <ColumnDefinition x:Name="BodySpacerCol" Width="16"/>
+                    <ColumnDefinition x:Name="BodyRightCol" Width="34*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Column: Tab Content -->
+                <Grid Grid.Column="0">
+                    <!-- Description Tab -->
+                    <ScrollViewer x:Name="PaneDesc" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                        <StackPanel>
+                            <TextBlock Text="DESCRIPTION" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="2,0,0,6"/>
+                            <Border Background="#121518" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1" CornerRadius="8" Padding="15" MinHeight="180">
+                                <TextBlock x:Name="ModDescription" FontSize="13" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" LineHeight="21"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Screenshots Tab -->
+                    <ScrollViewer x:Name="PaneShots" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="SCREENSHOTS" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="2,0,0,6"/>
+                            <Border Background="#121518" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1" CornerRadius="8" Padding="10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="PrevShotBtn" Grid.Column="0" Style="{StaticResource HeaderIconBtn}" VerticalAlignment="Center" Margin="0,0,6,0" Click="PrevShot_Click">
+                                        <TextBlock Style="{StaticResource IconText}" Text="&#xE76B;" FontSize="12"/>
+                                    </Button>
+                                    <Border Grid.Column="1" Background="#0D0F11" BorderBrush="#262A30" BorderThickness="1" CornerRadius="6" Height="255" ClipToBounds="True">
+                                        <Image x:Name="MainScreenshotImg" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    </Border>
+                                    <Button x:Name="NextShotBtn" Grid.Column="2" Style="{StaticResource HeaderIconBtn}" VerticalAlignment="Center" Margin="6,0,0,0" Click="NextShot_Click">
+                                        <TextBlock Style="{StaticResource IconText}" Text="&#xE76C;" FontSize="12"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,10,0,0" Padding="0,0,0,8">
+                                <StackPanel x:Name="ThumbStrip" Orientation="Horizontal"/>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- 3D Model Tab (Embedded WebView2 <model-viewer>) -->
+                    <Grid x:Name="Pane3d" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="INTERACTIVE 3D PREVIEW" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="2,0,0,6"/>
+                        <Border Grid.Row="1" Background="#0F1114" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1" CornerRadius="8" ClipToBounds="True" MinHeight="320">
+                            <Grid>
+                                <wv2:WebView2 x:Name="Preview3dWebView" DefaultBackgroundColor="#0F1114"/>
+                                <TextBlock x:Name="Preview3dFallback" Text="Loading 3D preview engine…" FontSize="12.5"
+                                           Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           IsHitTestVisible="False"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Versions Tab -->
+                    <ScrollViewer x:Name="PaneVersions" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="RELEASES &amp; CHANGELOG" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="2,0,0,6"/>
+                            <StackPanel x:Name="VersionsList"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- Right Column: Requirements + Conflicts + Info Card -->
+                <ScrollViewer x:Name="RightInfoPanel" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="REQUIREMENTS" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="2,0,0,6"/>
+                        <Border Background="#121518" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1" CornerRadius="8" Padding="13" Margin="0,0,0,14">
+                            <StackPanel x:Name="DepsList"/>
+                        </Border>
+
+                        <StackPanel x:Name="ConflictsPanel" Visibility="Collapsed" Margin="0,0,0,14">
+                            <TextBlock Text="CONFLICTS" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource DangerRed}" Margin="2,0,0,6"/>
+                            <Border Background="#18F87171" BorderBrush="#44F87171" BorderThickness="1" CornerRadius="8" Padding="13">
+                                <StackPanel x:Name="ConflictsList"/>
+                            </Border>
+                        </StackPanel>
+
+                        <TextBlock Text="INFO" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="2,0,0,6"/>
+                        <Border Background="#121518" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1" CornerRadius="8" Padding="13">
+                            <StackPanel>
+                                <TextBlock Text="Source" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                <TextBlock x:Name="InfoSource" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,10"/>
+
+                                <TextBlock Text="Compatibility" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                <TextBlock x:Name="InfoCompat" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,10"/>
+
+                                <TextBlock Text="File Size" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                <TextBlock x:Name="InfoSize" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,10"/>
+
+                                <TextBlock Text="Category" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                <TextBlock x:Name="InfoCategory" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,10"/>
+
+                                <TextBlock Text="SHA-256" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,10" VerticalAlignment="Center">
+                                    <TextBlock x:Name="InfoHashShort" FontSize="11.5" FontFamily="Consolas"
+                                               Foreground="{StaticResource AccentGreen}" VerticalAlignment="Center"/>
+                                    <Button x:Name="CopyHashBtn" Style="{StaticResource HeaderIconBtn}" Width="24" Height="24" Margin="6,0,0,0"
+                                            ToolTip="Copy full SHA-256 hash" Click="CopyHash_Click">
+                                        <Path x:Name="CopyHashIcon" Style="{StaticResource VecIcon}" Data="{StaticResource GeoCopy}" Stroke="#B8BFC9" Width="12" Height="12"/>
+                                    </Button>
+                                </StackPanel>
+
+                                <TextBlock Text="Last Updated" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                <TextBlock x:Name="InfoUpdated" FontSize="12.5" FontWeight="Medium" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Pinned Footer -->
+            <Border x:Name="FooterPanel" Grid.Row="3" BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,14,0,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox x:Name="EnableToggle" Style="{StaticResource ModToggleSwitch}" Margin="0,0,10,0"
+                                  Visibility="Collapsed" ToolTip="Enable / Disable mod" Click="EnableToggle_Click"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <Button x:Name="GitHubBtn" Style="{StaticResource FolderPillBtn}" Margin="0,0,8,0" Click="GitHub_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource GeoGitHub}" Fill="#B8BFC9" Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="GitHub" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="FolderBtn" Style="{StaticResource FolderPillBtn}" Margin="0,0,8,0" Visibility="Collapsed" Click="Folder_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoFolder}" Stroke="#B8BFC9" Width="12" Height="12" Margin="0,0,6,0"/>
+                                <TextBlock Text="Folder" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="DeleteBtn" Style="{StaticResource DangerPillBtn}" Margin="0,0,8,0" Visibility="Collapsed" Click="Delete_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoTrash}" Stroke="#FCA5A5" Width="12" Height="12" Margin="0,0,6,0"/>
+                                <TextBlock Text="Delete" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="InstallBtn" Style="{StaticResource PrimaryBtn}" Content="Install Latest" MinWidth="124" Padding="18,7" Click="InstallLatest_Click"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

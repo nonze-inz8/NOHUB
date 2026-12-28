@@ -1,0 +1,2567 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
+using NOHub.Models;
+using NOHub.Services;
+
+namespace NOHub
+{
+    public sealed class CatalogCardVm : INotifyPropertyChanged
+    {
+        public MergedModRecord Record { get; set; }
+        public string ModId => Record.ModId;
+        public RegistryMod Raw => Record.Mod;
+        public string Name => Raw.Name;
+        public string Category => Raw.Category;
+        public Brush CategoryBg => GetCategoryBrush(Raw.Category, 0xCC, 0x10, 0x20, 0x30, isBg: true);
+        public Brush CategoryFg => GetCategoryBrush(Raw.Category, 0xFF, 0x93, 0xC5, 0xFD, isFg: true);
+        public Brush CategoryBorder => GetCategoryBrush(Raw.Category, 0x88, 0x60, 0xA5, 0xFA);
+        public Brush FallbackIconBg => Raw.IsCore ? CoreDefBg : CategoryBg;
+        public Brush FallbackIconBorder => Raw.IsCore ? CoreDefBorder : CategoryBorder;
+        public Brush FallbackIconFg => Raw.IsCore ? CoreDefFg : CategoryFg;
+        public Geometry FallbackIconGeo => GetCategoryGeometry(Raw.Category, Raw.IsCore);
+
+        public static Geometry GetCategoryGeometry(string category, bool isCore = false)
+        {
+            if (isCore) return (Geometry)Application.Current.FindResource("GeoShield");
+            string key = (category ?? "").Trim().ToLowerInvariant() switch
+            {
+                "vehicles" => "GeoVehicles",
+                "weapons"  => "GeoWeapons",
+                "ui/hud"   => "GeoUi",
+                "sound"    => "GeoSound",
+                "maps"     => "GeoMaps",
+                "scripts"  => "GeoScripts",
+                "server"   => "GeoServer",
+                _          => "GeoOther"
+            };
+            return (Geometry)Application.Current.FindResource(key);
+        }
+
+        public Visibility OfficialBadgeVisibility => Record.IsOfficial ? Visibility.Visible : Visibility.Collapsed;
+
+        public string LatestGameVersion
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(LatestVersion) && Raw.Versions != null && Raw.Versions.TryGetValue(LatestVersion, out var v))
+                    return (v.GameVersion ?? "").Trim();
+                return "";
+            }
+        }
+        public bool IsOutdatedGameVersion =>
+            !Raw.IsCore &&
+            !string.IsNullOrEmpty(LatestGameVersion) &&
+            ModInstallService.CompareVersions(LatestGameVersion, "0.35") < 0;
+        public Visibility OutdatedGameBadgeVisibility => IsOutdatedGameVersion ? Visibility.Visible : Visibility.Collapsed;
+        public string OutdatedGameBadgeText => IsOutdatedGameVersion ? $"For {LatestGameVersion}" : "";
+
+        private static readonly Dictionary<string, Brush> CategoryBrushCache = new(StringComparer.OrdinalIgnoreCase);
+
+        public static Brush GetCategoryBrush(string category, byte alpha, byte dr, byte dg, byte db, bool isBg = false, bool isFg = false)
+        {
+            string key = $"{category}|{alpha}|{isBg}|{isFg}";
+            if (CategoryBrushCache.TryGetValue(key, out var cached)) return cached;
+
+            var (r, g, b) = (category ?? "").Trim().ToLowerInvariant() switch
+            {
+                "vehicles" => ((byte)0x38, (byte)0xBD, (byte)0xF8), // Sky Blue
+                "weapons"  => ((byte)0xF8, (byte)0x71, (byte)0x71), // Coral Red
+                "ui/hud"   => ((byte)0x2D, (byte)0xD4, (byte)0xBF), // Teal
+                "sound"    => ((byte)0xF4, (byte)0x72, (byte)0xB6), // Pink
+                "maps"     => ((byte)0x34, (byte)0xD3, (byte)0x99), // Emerald
+                "scripts"  => ((byte)0xFB, (byte)0xBF, (byte)0x24), // Amber
+                "server"   => ((byte)0xA7, (byte)0x8B, (byte)0xFA), // Violet
+                _          => ((byte)0x94, (byte)0xA3, (byte)0xB8), // Slate
+            };
+            var brush = isBg
+                ? new SolidColorBrush(Color.FromArgb(0xD8, (byte)(r / 5 + 8), (byte)(g / 5 + 10), (byte)(b / 5 + 14)))
+                : isFg
+                    ? new SolidColorBrush(Color.FromArgb(0xFF, (byte)Math.Min(255, r + 35), (byte)Math.Min(255, g + 35), (byte)Math.Min(255, b + 35)))
+                    : new SolidColorBrush(Color.FromArgb(alpha, r, g, b));
+            brush.Freeze();
+            CategoryBrushCache[key] = brush;
+            return brush;
+        }
+        public string Description => string.IsNullOrWhiteSpace(Raw.Description) ? "No description provided." : Raw.Description;
+        public string Initials
+        {
+            get
+            {
+                string n = (Raw.Name ?? "M").Trim();
+                return n.Length >= 2 ? n[..2].ToUpperInvariant() : n.ToUpperInvariant();
+            }
+        }
+        public ImageSource IconSource { get; set; }
+        public Visibility InitialsVisibility => IconSource == null ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility IconVisibility => IconSource != null ? Visibility.Visible : Visibility.Collapsed;
+        public bool IsCore => Raw.IsCore;
+        public Visibility CoreBadgeVisibility => Raw.IsCore ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility AiBadgeVisibility => Raw.IsAiAssisted ? Visibility.Visible : Visibility.Collapsed;
+        public string CoreBadgeText => string.IsNullOrWhiteSpace(Raw.CoreBadge) ? "Core" : Raw.CoreBadge;
+        public string VersionShort => string.IsNullOrEmpty(SelectedVersion) ? "" : $"v{SelectedVersion}";
+        public string DownloadsShortNum => FormatCompact(Record.Stats.DownloadsTotal);
+        public string MetaShort => $"by {Raw.Author}  •  {FormatCompact(Record.Stats.DownloadsTotal)} downloads";
+        public string AuthorLineCompact => $"by {Raw.Author}";
+        public string InlineBadgeText => Raw.IsCore ? CoreBadgeText : (string.IsNullOrWhiteSpace(Raw.Category) ? "Other" : Raw.Category);
+        private static readonly Brush CoreReqBg = FreezeBrush(new SolidColorBrush(Color.FromArgb(0x28, 0xDC, 0x26, 0x26)));
+        private static readonly Brush CoreDefBg = FreezeBrush(new SolidColorBrush(Color.FromArgb(0xFF, 0x1B, 0x1B, 0x21)));
+        private static readonly Brush CoreReqBorder = FreezeBrush(new SolidColorBrush(Color.FromArgb(0x5C, 0xF8, 0x71, 0x71)));
+        private static readonly Brush CoreDefBorder = FreezeBrush(new SolidColorBrush(Color.FromArgb(0xFF, 0x34, 0x34, 0x3E)));
+        private static readonly Brush CoreReqFg = FreezeBrush(new SolidColorBrush(Color.FromRgb(0xFC, 0xA5, 0xA5)));
+        private static readonly Brush CoreDefFg = FreezeBrush(new SolidColorBrush(Color.FromRgb(0xD4, 0xD4, 0xD8)));
+        private static Brush FreezeBrush(SolidColorBrush b) { b.Freeze(); return b; }
+
+        public Brush InlineBadgeBg => Raw.IsCore
+            ? (string.Equals(CoreBadgeText, "Required", StringComparison.OrdinalIgnoreCase) ? CoreReqBg : CoreDefBg)
+            : CategoryBg;
+        public Brush InlineBadgeBorder => Raw.IsCore
+            ? (string.Equals(CoreBadgeText, "Required", StringComparison.OrdinalIgnoreCase) ? CoreReqBorder : CoreDefBorder)
+            : CategoryBorder;
+        public Brush InlineBadgeFg => Raw.IsCore
+            ? (string.Equals(CoreBadgeText, "Required", StringComparison.OrdinalIgnoreCase) ? CoreReqFg : CoreDefFg)
+            : CategoryFg;
+
+        public string AuthorLine => Raw.IsCore
+            ? $"Official Core  ·  by {Raw.Author}"
+            : $"#{ModId}  ·  by {Raw.Author}  ·  {Record.SourceName}";
+        public string AuthorShort => $"by {Raw.Author}";
+        public string DownloadsShort => $"⬇ {FormatCompact(Record.Stats.DownloadsTotal)}";
+        public string StatsLine => $"⬇ {Record.Stats.DownloadsTotal:N0} downloads";
+        public string GameVersionBadge
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(SelectedVersion) && Raw.Versions.TryGetValue(SelectedVersion, out var v))
+                    return $"NO {v.GameVersion}";
+                return "NO 0.35";
+            }
+        }
+        public List<string> Versions { get; set; } = new();
+        public string LatestVersion => Versions.FirstOrDefault() ?? "";
+
+        private string selectedVersion;
+        public string SelectedVersion
+        {
+            get => selectedVersion;
+            set
+            {
+                selectedVersion = value;
+                Notify(nameof(SelectedVersion));
+                Notify(nameof(GameVersionBadge));
+                NotifyActions();
+            }
+        }
+
+        private bool isBusy;
+        public bool IsBusy
+        {
+            get => isBusy;
+            set { isBusy = value; Notify(nameof(IsBusy)); NotifyActions(); }
+        }
+
+        private string progressText = "0%";
+        public string ProgressText
+        {
+            get => progressText;
+            set { progressText = value; Notify(nameof(ProgressText)); }
+        }
+
+        public bool IsInstalled { get; set; }
+        public string InstalledVersion { get; set; }
+
+        private bool isEnabled = true;
+        public bool IsEnabled
+        {
+            get => isEnabled;
+            set { isEnabled = value; Notify(nameof(IsEnabled)); }
+        }
+
+        public bool HasUpdate => IsInstalled &&
+                                 !Raw.IsCore &&
+                                 !string.IsNullOrEmpty(InstalledVersion) &&
+                                 !string.IsNullOrEmpty(LatestVersion) &&
+                                 ModInstallService.CompareVersions(LatestVersion, InstalledVersion) > 0;
+
+        public Visibility BusyVisibility => IsBusy ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility InstalledControlsVisibility => !IsBusy && IsInstalled && !HasUpdate ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility CardToggleVisibility => !Raw.IsCore ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility CardCoreLockVisibility => Raw.IsCore ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility UpdateBtnVisibility => !IsBusy && HasUpdate ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility DownloadBtnVisibility => !IsBusy && !IsInstalled ? Visibility.Visible : Visibility.Collapsed;
+
+        public void NotifyActions()
+        {
+            Notify(nameof(HasUpdate));
+            Notify(nameof(BusyVisibility));
+            Notify(nameof(InstalledControlsVisibility));
+            Notify(nameof(UpdateBtnVisibility));
+            Notify(nameof(DownloadBtnVisibility));
+        }
+
+        private static string FormatCompact(long n) =>
+            n >= 1_000_000 ? $"{n / 1_000_000.0:0.#}M" :
+            n >= 1_000 ? $"{n / 1_000.0:0.#}K" :
+            n.ToString();
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void Notify(string p) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+    }
+
+    public sealed class InstalledRowVm : INotifyPropertyChanged
+    {
+        public InstalledModEntry Entry { get; set; }
+        public string ModId => Entry.ModId;
+        public string Name => Entry.Name;
+        public string Initials
+        {
+            get
+            {
+                string n = (Entry.Name ?? "M").Trim();
+                return n.Length >= 2 ? n[..2].ToUpperInvariant() : n.ToUpperInvariant();
+            }
+        }
+        public string VersionText
+        {
+            get
+            {
+                string v = (Entry.Version ?? "").Trim();
+                if (string.Equals(v, "dll", StringComparison.OrdinalIgnoreCase)) return "DLL";
+                if (string.Equals(v, "nobp", StringComparison.OrdinalIgnoreCase)) return "NOBP";
+                return string.IsNullOrEmpty(v) ? "—" : $"v{v}";
+            }
+        }
+        public string ShortHash => Entry.IsCore
+            ? "Core (Protected)"
+            : Entry.Sha256.Length >= 10
+                ? $"sha256:{Entry.Sha256[..10]}"
+                : Entry.IsDetectedExternal ? "Game Folder" : "verified";
+
+        private static Brush Frozen(byte a, byte r, byte g, byte b)
+        {
+            var br = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+            br.Freeze();
+            return br;
+        }
+        private static readonly Brush CoreBgBrush = Frozen(0x28, 0xFB, 0xBF, 0x24);
+        private static readonly Brush ExtBgBrush = Frozen(0x22, 0x3B, 0x82, 0xF6);
+        private static readonly Brush RegBgBrush = Frozen(0x18, 0x34, 0xD3, 0x99);
+        private static readonly Brush CoreBdBrush = Frozen(0x66, 0xFB, 0xBF, 0x24);
+        private static readonly Brush ExtBdBrush = Frozen(0x55, 0x3B, 0x82, 0xF6);
+        private static readonly Brush RegBdBrush = Frozen(0x44, 0x34, 0xD3, 0x99);
+        private static readonly Brush CoreFgBrush = Frozen(0xFF, 0xFB, 0xBF, 0x24);
+        private static readonly Brush ExtFgBrush = Frozen(0xFF, 0x60, 0xA5, 0xFA);
+        private static readonly Brush RegFgBrush = Frozen(0xFF, 0x34, 0xD3, 0x99);
+
+        public Brush BadgeBg => Entry.IsCore ? CoreBgBrush : Entry.IsDetectedExternal ? ExtBgBrush : RegBgBrush;
+        public Brush BadgeBorder => Entry.IsCore ? CoreBdBrush : Entry.IsDetectedExternal ? ExtBdBrush : RegBdBrush;
+        public Brush BadgeFg => Entry.IsCore ? CoreFgBrush : Entry.IsDetectedExternal ? ExtFgBrush : RegFgBrush;
+
+        public string SubText => Entry.IsCore
+            ? $"Official Runtime · by {Entry.Author}"
+            : Entry.IsDetectedExternal
+                ? $"Game Folder · {Entry.Files.Count} {(Entry.Files.Count == 1 ? "file" : "files")}"
+                : $"{(Entry.IsLocal ? "Local" : "Registry")} · {Entry.Files.Count} {(Entry.Files.Count == 1 ? "file" : "files")} · {Entry.Author}";
+
+        public bool CanToggle => !Entry.IsCore;
+        public Visibility ToggleVisibility => Entry.IsCore ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility CoreLockVisibility => Entry.IsCore ? Visibility.Visible : Visibility.Collapsed;
+        public bool IsOfficial { get; set; }
+        public Visibility OfficialBadgeVisibility => IsOfficial ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility RemoveVisibility => Visibility.Visible;
+
+        public Geometry FallbackIconGeo => CatalogCardVm.GetCategoryGeometry(Entry.Category, Entry.IsCore);
+        public Brush FallbackIconBg => Entry.IsCore ? CoreBgBrush : CatalogCardVm.GetCategoryBrush(Entry.Category, 0xCC, 0x10, 0x20, 0x30, isBg: true);
+        public Brush FallbackIconBorder => Entry.IsCore ? CoreBdBrush : CatalogCardVm.GetCategoryBrush(Entry.Category, 0x88, 0x60, 0xA5, 0xFA);
+        public Brush FallbackIconFg => Entry.IsCore ? CoreFgBrush : CatalogCardVm.GetCategoryBrush(Entry.Category, 0xFF, 0x93, 0xC5, 0xFD, isFg: true);
+
+        public bool IsEnabled
+        {
+            get => Entry.IsEnabled;
+            set { Entry.IsEnabled = value; Notify(nameof(IsEnabled)); Notify(nameof(RowOpacity)); }
+        }
+
+        private string latestVersion = "";
+        public string LatestVersion
+        {
+            get => latestVersion;
+            set { latestVersion = value ?? ""; Notify(nameof(LatestVersion)); Notify(nameof(UpdateButtonText)); }
+        }
+
+        private bool hasUpdate;
+        public bool HasUpdate
+        {
+            get => hasUpdate;
+            set { hasUpdate = value; Notify(nameof(HasUpdate)); Notify(nameof(UpdateVisibility)); }
+        }
+
+        private bool isUpdating;
+        public bool IsUpdating
+        {
+            get => isUpdating;
+            set { isUpdating = value; Notify(nameof(IsUpdating)); Notify(nameof(UpdateButtonText)); }
+        }
+
+        private string updateProgressText = "0%";
+        public string UpdateProgressText
+        {
+            get => updateProgressText;
+            set { updateProgressText = value; Notify(nameof(UpdateProgressText)); Notify(nameof(UpdateButtonText)); }
+        }
+
+        public Visibility UpdateVisibility => (HasUpdate || IsUpdating) ? Visibility.Visible : Visibility.Collapsed;
+        public string UpdateButtonText => IsUpdating
+            ? UpdateProgressText
+            : (!string.IsNullOrEmpty(LatestVersion) ? $"↑ v{LatestVersion}" : "↑ Update");
+
+        public double RowOpacity => Entry.IsEnabled ? 1.0 : 0.45;
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void Notify(string p) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+    }
+
+    public sealed class NewsRowVm : INotifyPropertyChanged
+    {
+        public NewsFeedItem Item { get; set; }
+        public string ModId => Item.ModId ?? "";
+        public string SourceName => string.IsNullOrWhiteSpace(Item.Source) ? "NOHub Official" : Item.Source;
+        public string Name => string.IsNullOrWhiteSpace(Item.Name) ? $"Mod #{Item.ModId}" : Item.Name;
+        public string VersionText => string.IsNullOrWhiteSpace(Item.Version) ? "" : $"v{Item.Version}";
+        public string AuthorText => string.IsNullOrWhiteSpace(Item.Author) ? "" : $"by {Item.Author}";
+        public string Changelog => string.IsNullOrWhiteSpace(Item.Changelog) ? "Release published to NOHub." : Item.Changelog;
+        public string DateText
+        {
+            get
+            {
+                if (DateTime.TryParse(Item.Timestamp, out var dt))
+                    return dt.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+                return Item.Timestamp ?? "";
+            }
+        }
+        private bool IsNew => string.Equals(Item.Type, "new", StringComparison.OrdinalIgnoreCase);
+        public string TypeLabel => IsNew ? "RELEASE" : "UPDATE";
+        public string NewsKey => $"{Item.ModId}|{Item.Version}|{Item.Timestamp}";
+        private bool isUnread;
+        public bool IsUnread
+        {
+            get => isUnread;
+            set { isUnread = value; Notify(nameof(IsUnread)); Notify(nameof(UnreadVisibility)); }
+        }
+        public Visibility UnreadVisibility => IsUnread ? Visibility.Visible : Visibility.Collapsed;
+        private static Brush Frozen(byte a, byte r, byte g, byte b) { var br = new SolidColorBrush(Color.FromArgb(a, r, g, b)); br.Freeze(); return br; }
+        private static readonly Brush NewBg = Frozen(0x22, 0x34, 0xD3, 0x99);
+        private static readonly Brush NewBd = Frozen(0x55, 0x34, 0xD3, 0x99);
+        private static readonly Brush NewFg = Frozen(0xFF, 0x34, 0xD3, 0x99);
+        private static readonly Brush UpdBg = Frozen(0x22, 0x02, 0x84, 0xC7);
+        private static readonly Brush UpdBd = Frozen(0x55, 0x38, 0xBD, 0xF8);
+        private static readonly Brush UpdFg = Frozen(0xFF, 0x38, 0xBD, 0xF8);
+        public Brush TypeBg => IsNew ? NewBg : UpdBg;
+        public Brush TypeBorder => IsNew ? NewBd : UpdBd;
+        public Brush TypeFg => IsNew ? NewFg : UpdFg;
+
+        private bool isInstalled;
+        public bool IsInstalled
+        {
+            get => isInstalled;
+            set { isInstalled = value; Notify(nameof(IsInstalled)); Notify(nameof(CanInstall)); Notify(nameof(ActionButtonText)); Notify(nameof(ActionButtonStyle)); }
+        }
+        private bool isBusy;
+        public bool IsBusy
+        {
+            get => isBusy;
+            set { isBusy = value; Notify(nameof(IsBusy)); Notify(nameof(CanInstall)); Notify(nameof(ActionButtonText)); }
+        }
+        private string busyLabel = "0%";
+        public string BusyLabel
+        {
+            get => busyLabel;
+            set { busyLabel = value; Notify(nameof(BusyLabel)); Notify(nameof(ActionButtonText)); }
+        }
+        public bool CanInstall => !IsBusy && !IsInstalled && !string.IsNullOrEmpty(ModId);
+        public string ActionButtonText => IsBusy ? BusyLabel : IsInstalled ? "✓ Installed" : "Install";
+        public Style ActionButtonStyle => (Style)Application.Current.FindResource(IsInstalled ? "InstalledBtn" : "PrimaryBtn");
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void Notify(string p) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+    }
+
+    public sealed class RepoRowVm
+    {
+        public RepositorySource Source { get; set; }
+        public RepoFetchStatus FetchStatus { get; set; }
+        public string Name => Source.Name;
+        public string Url => Source.Url;
+        public bool IsEnabled { get => Source.IsEnabled; set => Source.IsEnabled = value; }
+        public Visibility OfficialVisibility => Source.IsOfficial ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility CommunityVisibility => Source.IsOfficial ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility RemoveVisibility => Source.IsOfficial ? Visibility.Collapsed : Visibility.Visible;
+
+        private static Brush Frozen(byte a, byte r, byte g, byte b) { var br = new SolidColorBrush(Color.FromArgb(a, r, g, b)); br.Freeze(); return br; }
+        private static readonly Brush OnlineBrush = Frozen(0xFF, 0x34, 0xD3, 0x99);
+        private static readonly Brush OfflineBrush = Frozen(0xFF, 0xF8, 0x71, 0x71);
+        private static readonly Brush MutedBrush = Frozen(0xFF, 0x76, 0x7F, 0x8C);
+
+        public string StatusText
+        {
+            get
+            {
+                if (!Source.IsEnabled) return "Disabled";
+                if (FetchStatus == null) return "Pending…";
+                return FetchStatus.IsOnline ? $"Online · {FetchStatus.ModCount} mods" : "Offline";
+            }
+        }
+        public string StatusTooltip
+        {
+            get
+            {
+                if (!Source.IsEnabled) return "Repository is turned off";
+                if (FetchStatus == null) return "Not fetched yet";
+                return FetchStatus.IsOnline
+                    ? $"Loaded {FetchStatus.ModCount} mod(s)"
+                    : (string.IsNullOrWhiteSpace(FetchStatus.Error) ? "Could not reach repository" : FetchStatus.Error);
+            }
+        }
+        public Brush StatusDotBrush => !Source.IsEnabled || FetchStatus == null ? MutedBrush : FetchStatus.IsOnline ? OnlineBrush : OfflineBrush;
+        public Brush StatusFgBrush => !Source.IsEnabled || FetchStatus == null ? MutedBrush : FetchStatus.IsOnline ? OnlineBrush : OfflineBrush;
+    }
+
+    public partial class MainWindow : Window
+    {
+        private static readonly (string Name, string GeoKey)[] Categories =
+        {
+            ("All",      "GeoAll"),
+            ("Vehicles", "GeoVehicles"),
+            ("Weapons",  "GeoWeapons"),
+            ("UI/HUD",   "GeoUi"),
+            ("Sound",    "GeoSound"),
+            ("Maps",     "GeoMaps"),
+            ("Scripts",  "GeoScripts"),
+            ("Server",   "GeoServer"),
+            ("Other",    "GeoOther")
+        };
+        private static readonly string[] SortOptions = { "Newest", "Last Updated", "Popular: Day", "Popular: Week", "Popular: Month", "Popular: Year", "Popular: All Time" };
+
+        private readonly Dictionary<string, BitmapImage> iconCache = new(StringComparer.OrdinalIgnoreCase);
+
+        private HubConfig config;
+        private ProfilesStore profiles;
+        private List<MergedModRecord> mergedMods = new();
+        private List<MergedModRecord> filteredCatalogRecords = new();
+        private int renderedCatalogCount;
+        private const int CatalogPageSize = 48;
+        private string selectedCategory = "All";
+        private readonly ObservableCollection<NewsRowVm> newsItems = new();
+        private readonly ObservableCollection<CatalogCardVm> catalogItems = new();
+        private readonly ObservableCollection<InstalledRowVm> installedItems = new();
+        private readonly ObservableCollection<RepoRowVm> repoItems = new();
+        private System.Windows.Forms.NotifyIcon trayIcon;
+        private bool isRealExit;
+        private bool isRefreshingUi;
+        private bool hasUnsavedProfileChanges;
+        private bool isUpdatingApp;
+        private ModInstallService.AppReleaseInfo pendingAppRelease;
+        private System.Windows.Threading.DispatcherTimer statusResetTimer;
+        private System.Windows.Threading.DispatcherTimer newsAutoReadTimer;
+        private System.Windows.Threading.DispatcherTimer liveSyncTimer;
+        private string lastSyncSlotKey = "";
+        private bool wasViewingNews;
+        private const string CurrentAppVersion = "2.0.0";
+
+        private static readonly string[] SplashTips =
+        {
+            "Never save love for old age, or wheel brakes for the end of the runway.",
+            "Do not stand near the bomb. Especially if it's measured in kilotons.",
+            "Flying is the second greatest thrill known to man. Landing is the first.",
+            "Speed is life. Altitude is life insurance.",
+            "There are old pilots, and there are bold pilots. There are no old, bold pilots.",
+            "Any landing you can walk away from is a good landing.",
+            "If the enemy is in range, so are you.",
+            "When in doubt, pull the ejection handle. The jet is insured; your dignity is not.",
+            "No battle plan survives first contact with a Stratolance battery.",
+            "Gravity always wins in the end. Your job is just to delay the meeting.",
+            "Remember: missiles don't care how expensive your paint job is.",
+            "Always check your six. Someone else already is.",
+            "Cut your afterburner before popping flares — IR missiles love hot exhaust.",
+            "Turn 90 degrees perpendicular to an enemy radar to notch it and break the lock.",
+            "Flying below the radar horizon behind hills breaks locks for free.",
+            "High-altitude launches give your radar missiles dramatically more kinetic range.",
+            "Destroy enemy radar vehicles first — blind SAM launchers are harmless.",
+            "Watch your AoA in low-speed dogfights — stalling low leaves no room to recover.",
+            "Never underestimate a CI-22 Cricket hiding in the trees.",
+            "The SAH-46 Chicane thrives on ambush tactics: peek, fire, and vanish.",
+            "The EW-25 Medusa doesn't need kills to turn the tide — jam the radar network.",
+            "Victory favors the pilot who remembered to retract the landing gear.",
+            "Clean profiles prevent mod conflicts. Save your favorite loadouts with one click.",
+            "Telemetry synced, checksums verified, hangar doors opening..."
+        };
+
+        public static readonly DependencyProperty CatalogColumnsProperty =
+            DependencyProperty.Register(nameof(CatalogColumns), typeof(int), typeof(MainWindow), new PropertyMetadata(4));
+
+        public int CatalogColumns
+        {
+            get => (int)GetValue(CatalogColumnsProperty);
+            set => SetValue(CatalogColumnsProperty, value);
+        }
+
+        public static readonly DependencyProperty InstalledGridColumnsProperty =
+            DependencyProperty.Register(nameof(InstalledGridColumns), typeof(int), typeof(MainWindow), new PropertyMetadata(4));
+
+        public int InstalledGridColumns
+        {
+            get => (int)GetValue(InstalledGridColumnsProperty);
+            set => SetValue(InstalledGridColumnsProperty, value);
+        }
+
+        private System.Windows.Threading.DispatcherTimer resizeDebounceTimer;
+        private double pendingResizeWidth;
+
+        private void CatalogScroll_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            pendingResizeWidth = e.NewSize.Width;
+            if (resizeDebounceTimer == null)
+            {
+                resizeDebounceTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+                resizeDebounceTimer.Tick += (_, _) =>
+                {
+                    resizeDebounceTimer.Stop();
+                    double availCat = Math.Max(200, pendingResizeWidth - 252);
+                    int catCols = availCat >= 1480 ? 6 : availCat >= 1200 ? 5 : availCat >= 920 ? 4 : availCat >= 660 ? 3 : availCat >= 420 ? 2 : 1;
+                    if (CatalogColumns != catCols) CatalogColumns = catCols;
+
+                    double availInst = Math.Max(200, pendingResizeWidth - 40);
+                    int instCols = availInst >= 1480 ? 6 : availInst >= 1200 ? 5 : availInst >= 920 ? 4 : availInst >= 660 ? 3 : 2;
+                    if (InstalledGridColumns != instCols) InstalledGridColumns = instCols;
+                };
+            }
+            resizeDebounceTimer.Stop();
+            resizeDebounceTimer.Start();
+        }
+
+        private void SafeCloseDetailDialog()
+        {
+            var dlg = activeDetailDialog;
+            if (dlg == null) return;
+            activeDetailDialog = null;
+            if (dlg.IsClosing) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    if (!dlg.IsClosing && dlg.IsLoaded)
+                        dlg.Close();
+                }
+                catch { }
+            }));
+        }
+
+        private void Header_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (e.ClickCount == 2)
+            {
+                WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+                return;
+            }
+            if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
+            {
+                try { DragMove(); } catch { }
+            }
+        }
+
+        private void MainWindow_Activated(object sender, EventArgs e)
+        {
+            if (activeDetailDialog != null && !activeDetailDialog.IsActive && !activeDetailDialog.IsClosing)
+                SafeCloseDetailDialog();
+        }
+
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        public MainWindow()
+        {
+            InitializeComponent();
+            var wa = SystemParameters.WorkArea;
+            // Open cleanly at 1280x740 (4 columns) on 1080p+, shrink safely on smaller displays
+            Width = Math.Min(1280, Math.Max(1024, Math.Round(wa.Width * 0.90)));
+            Height = Math.Min(740, Math.Max(640, Math.Round(wa.Height * 0.88)));
+            config = ModInstallService.LoadConfig();
+            profiles = ModInstallService.LoadProfiles();
+
+            SettingsGameDir.Text = string.IsNullOrWhiteSpace(config.GameDir) ? "Not detected — click Browse" : config.GameDir;
+            ChkAutoUpdate.IsChecked = config.AutoCheckUpdatesOnLaunch;
+            ChkMinimizeTray.IsChecked = config.MinimizeToTrayOnClose;
+            ChkActiveProfile.IsChecked = config.InstallToActiveProfile;
+
+            NewsList.ItemsSource = newsItems;
+            CatalogList.ItemsSource = catalogItems;
+            InstalledList.ItemsSource = installedItems;
+            InstalledGrid.ItemsSource = installedItems;
+            RepoList.ItemsSource = repoItems;
+
+            SortFilterBox.ItemsSource = SortOptions;
+            SortFilterBox.SelectedIndex = 0;
+            SourceFilterBox.ItemsSource = new[] { "Source: All" };
+            SourceFilterBox.SelectedIndex = 0;
+            GameVerFilterBox.ItemsSource = new[] { "Game: All", "0.35", "0.34" };
+            GameVerFilterBox.SelectedIndex = 0;
+            AiFilterBox.ItemsSource = new[] { "AI: All", "No AI", "AI Only" };
+            AiFilterBox.SelectedIndex = 0;
+
+            SplashTipText.Text = SplashTips[new Random().Next(SplashTips.Length)];
+
+            BuildCategoryPills();
+            RefreshReposList();
+            SetupTrayIcon();
+
+            Loaded += async (_, _) =>
+            {
+                SmoothScrollHelper.Attach(NewsScroll);
+                SmoothScrollHelper.Attach(CatalogScroll);
+                SmoothScrollHelper.Attach(InstalledScroll);
+                SmoothScrollHelper.Attach(SettingsView);
+                await RunBootSplashAsync();
+                _ = RefreshNewsAsync();
+                StartLiveSyncTimer();
+                if (config.AutoCheckUpdatesOnLaunch)
+                    await CheckForUpdatesAsync(silent: true);
+            };
+        }
+
+        private async Task RunBootSplashAsync()
+        {
+            void SetSplash(int pct, string label)
+            {
+                SplashPctText.Text = $"{pct}%";
+                SplashLabelText.Text = label;
+                SplashBarFill.Width = Math.Max(0, 380.0 * pct / 100.0);
+            }
+
+            SetSplash(15, "RESTORING PROFILE");
+            await Task.Delay(120);
+            ModInstallService.EnsureDefaultProfileInitialized(config.GameDir);
+            hasUnsavedProfileChanges = false;
+            UpdateSaveProfileButton();
+            RefreshProfilesCombo();
+            UpdateEnvironmentBadges();
+            RefreshInstalled();
+
+            SetSplash(40, "SYNCING REPOSITORIES");
+            await ModInstallService.SyncRemoteRepositoriesAsync(config);
+            RefreshReposList();
+
+            var revokedHits = await ModInstallService.FetchAndEnforceRevokedAsync(config.GameDir);
+            if (revokedHits.Count > 0)
+            {
+                RefreshInstalled();
+                string details = string.Join("\n", revokedHits.Select(r => $"• {r.Name} v{r.Version}: {r.Reason}"));
+                var ans = MessageBox.Show(
+                    $"NOHub Kill-Switch disabled {revokedHits.Count} revoked malicious mod(s):\n\n{details}\n\nDelete these files now?",
+                    "Security Alert — Revoked Mod Disabled",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (ans == MessageBoxResult.Yes)
+                {
+                    foreach (var r in revokedHits)
+                        ModInstallService.Uninstall(r.ModId, config.GameDir);
+                    RefreshInstalled();
+                }
+            }
+
+            SetSplash(55, "FETCHING REGISTRY");
+            var fetchTask = RefreshCatalogAsync();
+            int animPct = 55;
+            while (!fetchTask.IsCompleted && animPct < 88)
+            {
+                await Task.Delay(70);
+                animPct += 4;
+                SetSplash(Math.Min(88, animPct), "FETCHING REGISTRY");
+            }
+            await fetchTask;
+
+            SetSplash(100, "READY");
+            await Task.Delay(180);
+
+            var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = ease };
+            fade.Completed += (_, _) =>
+            {
+                BootSplashOverlay.Visibility = Visibility.Collapsed;
+                if (GetAllUpdatableRecords().Count > 0)
+                    OpenUpdatesDialog();
+            };
+            BootSplashOverlay.BeginAnimation(OpacityProperty, fade);
+        }
+
+        private List<CatalogCardVm> GetAllUpdatableRecords()
+        {
+            var list = new List<CatalogCardVm>();
+            var installed = ModInstallService.LoadInstalled();
+            foreach (var rec in mergedMods)
+            {
+                if (rec?.Mod == null || rec.Mod.IsCore || rec.Mod.Versions == null || rec.Mod.Versions.Count == 0) continue;
+                var vers = rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).ToList();
+                var (isInst, _, instVer) = ModInstallService.GetInstallState(rec.ModId, rec.Mod, vers[0], installed, config.GameDir);
+                if (!isInst || string.IsNullOrEmpty(instVer) || ModInstallService.CompareVersions(vers[0], instVer) <= 0) continue;
+
+                var existingVm = catalogItems.FirstOrDefault(c => string.Equals(c.ModId, rec.ModId, StringComparison.OrdinalIgnoreCase));
+                if (existingVm != null)
+                {
+                    list.Add(existingVm);
+                }
+                else
+                {
+                    list.Add(BuildCatalogCardVm(rec, vers, installed));
+                }
+            }
+            return list;
+        }
+
+        private void OpenUpdatesDialog()
+        {
+            var updatable = GetAllUpdatableRecords();
+            if (updatable.Count == 0) return;
+
+            var dlg = new UpdatesAvailableDialog(updatable, config.GameDir, config, onStateChanged: () =>
+            {
+                UpdateEnvironmentBadges();
+                RefreshInstalled();
+                SyncCatalogInstallStates();
+                int remaining = GetAllUpdatableRecords().Count;
+                if (remaining > 0)
+                {
+                    UpdateAllBtn.Visibility = Visibility.Visible;
+                    UpdateAllBtn.Content = $"Update All ({remaining})";
+                }
+                else
+                {
+                    UpdateAllBtn.Visibility = Visibility.Collapsed;
+                }
+            })
+            {
+                Owner = this
+            };
+            ModalDimOverlay.Visibility = Visibility.Visible;
+            try
+            {
+                dlg.ShowDialog();
+            }
+            finally
+            {
+                ModalDimOverlay.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void UpdateSaveProfileButton()
+        {
+            if (SaveProfileBtn == null) return;
+            if (hasUnsavedProfileChanges)
+            {
+                SaveProfileBtn.Content = "Save *";
+                SaveProfileBtn.Style = (Style)FindResource("PrimaryBtn");
+            }
+            else
+            {
+                SaveProfileBtn.Content = "Save";
+                SaveProfileBtn.Style = (Style)FindResource("SecondaryBtn");
+            }
+        }
+
+        private void SaveProfileBtn_Click(object sender, RoutedEventArgs e)
+        {
+            profiles = ModInstallService.LoadProfiles();
+            ModInstallService.SaveProfileSnapshot(profiles.ActiveProfile, config.GameDir, mergedMods);
+            hasUnsavedProfileChanges = false;
+            UpdateSaveProfileButton();
+            SetStatus($"Saved profile '{profiles.ActiveProfile}' to profiles.json");
+        }
+
+        private void InstalledViewMode_Changed(object sender, RoutedEventArgs e)
+        {
+            if (InstalledList == null || InstalledGrid == null) return;
+            bool isGrid = InstalledGridViewBtn.IsChecked == true;
+            InstalledList.Visibility = isGrid ? Visibility.Collapsed : Visibility.Visible;
+            InstalledGrid.Visibility = isGrid ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void SetupTrayIcon()
+        {
+            try
+            {
+                trayIcon = new System.Windows.Forms.NotifyIcon
+                {
+                    Text = "NOHub — Nuclear Option Mod Manager",
+                    Visible = false
+                };
+                var res = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"));
+                if (res != null)
+                    trayIcon.Icon = new System.Drawing.Icon(res.Stream);
+
+                var menu = new System.Windows.Forms.ContextMenuStrip();
+                menu.Items.Add("Open NOHub", null, (_, _) => Dispatcher.Invoke(RestoreFromTray));
+                menu.Items.Add("Exit", null, (_, _) => Dispatcher.Invoke(() =>
+                {
+                    isRealExit = true;
+                    trayIcon.Visible = false;
+                    trayIcon.Dispose();
+                    Application.Current.Shutdown();
+                }));
+                trayIcon.ContextMenuStrip = menu;
+                trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(RestoreFromTray);
+            }
+            catch { }
+        }
+
+        private void RestoreFromTray()
+        {
+            Show();
+            WindowState = WindowState.Normal;
+            Activate();
+            if (trayIcon != null) trayIcon.Visible = false;
+        }
+
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            if (config.MinimizeToTrayOnClose && !isRealExit && trayIcon != null)
+            {
+                e.Cancel = true;
+                Hide();
+                trayIcon.Visible = true;
+                return;
+            }
+            if (trayIcon != null)
+            {
+                trayIcon.Visible = false;
+                trayIcon.Dispose();
+                trayIcon = null;
+            }
+            iconCache.Clear();
+            base.OnClosing(e);
+        }
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            try
+            {
+                var hwnd = new WindowInteropHelper(this).Handle;
+                int dark = 1, round = 2;
+                DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
+                DwmSetWindowAttribute(hwnd, 33, ref round, sizeof(int));
+            }
+            catch { }
+        }
+
+        private void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+        private void Maximize_Click(object sender, RoutedEventArgs e)
+        {
+            if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+            else SystemCommands.MaximizeWindow(this);
+        }
+        private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+        private void Window_StateChanged(object sender, EventArgs e)
+        {
+            if (MaxIconPath != null)
+                MaxIconPath.Opacity = WindowState == WindowState.Maximized ? 1.0 : 0.85;
+        }
+
+        private static string GetCurrentSyncSlotKey()
+        {
+            var utc = DateTime.UtcNow;
+            // Sync 1 minute after the :07 / :37 UTC GitHub batch cycle
+            int slot = utc.Minute >= 38 ? 1 : utc.Minute >= 8 ? 0 : -1;
+            if (slot < 0)
+            {
+                var prev = utc.AddHours(-1);
+                return $"{prev:yyyy-MM-dd-HH}-1";
+            }
+            return $"{utc:yyyy-MM-dd-HH}-{slot}";
+        }
+
+        private void StartLiveSyncTimer()
+        {
+            lastSyncSlotKey = GetCurrentSyncSlotKey();
+            liveSyncTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+            liveSyncTimer.Tick += async (_, _) =>
+            {
+                string curSlot = GetCurrentSyncSlotKey();
+                if (curSlot == lastSyncSlotKey) return;
+                if (catalogItems.Any(c => c.IsBusy)) return;
+                lastSyncSlotKey = curSlot;
+                try
+                {
+                    await RefreshCatalogAsync();
+                    await RefreshNewsAsync();
+                    SetStatus("Catalog & News synced");
+                }
+                catch { }
+            };
+            liveSyncTimer.Start();
+        }
+
+        private void UpdateNewsTabBadge()
+        {
+            int unread = newsItems.Count(n => n.IsUnread);
+            if (TabNewsBtn != null)
+                TabNewsBtn.Content = unread > 0 ? $"News ({unread})" : "News";
+        }
+
+        private void MarkAllVisibleNewsRead()
+        {
+            var keys = new List<string>();
+            foreach (var vm in newsItems)
+            {
+                if (vm.IsUnread)
+                {
+                    vm.IsUnread = false;
+                    keys.Add(vm.NewsKey);
+                }
+            }
+            if (keys.Count > 0)
+                ModInstallService.MarkNewsRead(keys);
+            UpdateNewsTabBadge();
+        }
+
+        private void NavTab_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            UIElement target = TabNewsBtn.IsChecked == true ? NewsView
+                             : TabCatalogBtn.IsChecked == true ? CatalogView
+                             : TabInstalledBtn.IsChecked == true ? InstalledView
+                             : SettingsView;
+
+            bool enteringNews = target == NewsView;
+            if (wasViewingNews && !enteringNews)
+            {
+                newsAutoReadTimer?.Stop();
+                MarkAllVisibleNewsRead();
+            }
+            if (enteringNews && !wasViewingNews)
+            {
+                if (newsAutoReadTimer == null)
+                {
+                    newsAutoReadTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3.5) };
+                    newsAutoReadTimer.Tick += (_, _) =>
+                    {
+                        newsAutoReadTimer.Stop();
+                        if (TabNewsBtn.IsChecked == true)
+                            MarkAllVisibleNewsRead();
+                    };
+                }
+                newsAutoReadTimer.Stop();
+                if (newsItems.Any(n => n.IsUnread))
+                    newsAutoReadTimer.Start();
+            }
+            wasViewingNews = enteringNews;
+
+            NewsView.Visibility = target == NewsView ? Visibility.Visible : Visibility.Collapsed;
+            CatalogView.Visibility = target == CatalogView ? Visibility.Visible : Visibility.Collapsed;
+            InstalledView.Visibility = target == InstalledView ? Visibility.Visible : Visibility.Collapsed;
+            SettingsView.Visibility = target == SettingsView ? Visibility.Visible : Visibility.Collapsed;
+
+            target.Opacity = 0;
+            var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            target.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+        }
+
+        private async void RefreshNews_Click(object sender, RoutedEventArgs e) => await RefreshNewsAsync();
+
+        private MergedModRecord FindRecordForNews(string modId, string name, string sourceName)
+        {
+            if (mergedMods.Count == 0) return null;
+            string id = (modId ?? "").Trim();
+            string nomnomId = string.IsNullOrEmpty(id)
+                ? ""
+                : "nomnom_" + System.Text.RegularExpressions.Regex.Replace(id, @"[^a-zA-Z0-9._-]", "_");
+            if (nomnomId.Length > 64) nomnomId = nomnomId[..64];
+
+            bool HasSource(MergedModRecord r) =>
+                string.IsNullOrWhiteSpace(sourceName) ||
+                string.Equals(r.SourceName, sourceName, StringComparison.OrdinalIgnoreCase);
+
+            if (!string.IsNullOrEmpty(id))
+            {
+                var exact = mergedMods.FirstOrDefault(r => string.Equals(r.ModId, id, StringComparison.OrdinalIgnoreCase) && HasSource(r))
+                         ?? mergedMods.FirstOrDefault(r => string.Equals(r.ModId, id, StringComparison.OrdinalIgnoreCase))
+                         ?? mergedMods.FirstOrDefault(r => string.Equals(r.ModId, nomnomId, StringComparison.OrdinalIgnoreCase) && HasSource(r))
+                         ?? mergedMods.FirstOrDefault(r => string.Equals(r.ModId, nomnomId, StringComparison.OrdinalIgnoreCase));
+                if (exact != null) return exact;
+            }
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                return mergedMods.FirstOrDefault(r => string.Equals(r.Mod.Name, name, StringComparison.OrdinalIgnoreCase) && HasSource(r))
+                    ?? mergedMods.FirstOrDefault(r => string.Equals(r.Mod.Name, name, StringComparison.OrdinalIgnoreCase));
+            }
+            return null;
+        }
+
+        private async Task RefreshNewsAsync()
+        {
+            var items = await ModInstallService.FetchNewsAsync(mergedMods);
+            var installed = ModInstallService.LoadInstalled();
+            var readKeys = ModInstallService.LoadReadNewsKeys();
+            newsItems.Clear();
+            // Always sort newest first (descending timestamp)
+            foreach (var it in items.OrderByDescending(i => i.Timestamp ?? "", StringComparer.OrdinalIgnoreCase))
+            {
+                var rec = FindRecordForNews(it.ModId, it.Name, it.Source);
+                if (rec != null && (string.IsNullOrWhiteSpace(it.Author) || string.Equals(it.Author, "Community", StringComparison.OrdinalIgnoreCase)))
+                    it.Author = rec.Mod.Author;
+
+                bool isInst = false;
+                if (rec != null)
+                {
+                    var latest = rec.Mod.Versions?.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).FirstOrDefault() ?? it.Version;
+                    var (inst, _, _) = ModInstallService.GetInstallState(rec.ModId, rec.Mod, latest, installed, config.GameDir);
+                    isInst = inst;
+                }
+                if (!isInst)
+                {
+                    isInst = installed.Mods.Values.Any(e =>
+                        string.Equals(e.ModId, it.ModId, StringComparison.OrdinalIgnoreCase) ||
+                        (!string.IsNullOrWhiteSpace(it.Name) && string.Equals(e.Name, it.Name, StringComparison.OrdinalIgnoreCase)));
+                }
+                string key = $"{it.ModId}|{it.Version}|{it.Timestamp}";
+                newsItems.Add(new NewsRowVm { Item = it, IsInstalled = isInst, IsUnread = !readKeys.Contains(key) });
+            }
+            if (NewsEmpty != null)
+                NewsEmpty.Visibility = newsItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateNewsTabBadge();
+        }
+
+        private async void NewsInstall_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            if (sender is not Button btn || btn.Tag is not NewsRowVm vm || string.IsNullOrEmpty(vm.ModId)) return;
+            if (vm.IsUnread) { vm.IsUnread = false; ModInstallService.MarkNewsRead(new[] { vm.NewsKey }); }
+            var rec = FindRecordForNews(vm.ModId, vm.Name, vm.SourceName);
+            if (rec == null)
+            {
+                SetStatus($"Mod '{vm.Name}' is not in active repositories.", warn: true);
+                return;
+            }
+            var vers = rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).ToList();
+            if (vers.Count == 0) return;
+            string verKey = vers.Contains(vm.Item.Version, StringComparer.OrdinalIgnoreCase) ? vm.Item.Version : vers[0];
+            var ver = rec.Mod.Versions[verKey];
+
+            vm.IsBusy = true;
+            vm.BusyLabel = "0%";
+            try
+            {
+                var prog = new Progress<(int Percent, string Label)>(p => vm.BusyLabel = p.Label);
+                var res = await ModInstallService.InstallFromRegistryAsync(
+                    rec.ModId, rec.Mod, verKey, ver, config.GameDir, prog,
+                    installToActiveProfile: config.InstallToActiveProfile,
+                    verifySha256: true,
+                    isOfficialSource: rec.IsOfficial);
+                vm.IsInstalled = res.Success;
+                SetStatus(res.Message, warn: !res.Success);
+                UpdateEnvironmentBadges();
+                RefreshInstalled();
+                SyncCatalogInstallStates();
+            }
+            finally
+            {
+                vm.IsBusy = false;
+            }
+        }
+
+        private void InstalledItem_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (sender is not FrameworkElement fe || fe.Tag is not InstalledRowVm vm) return;
+            var rec = mergedMods.FirstOrDefault(r => string.Equals(r.ModId, vm.ModId, StringComparison.OrdinalIgnoreCase))
+                   ?? mergedMods.FirstOrDefault(r => string.Equals(r.Mod.Name, vm.Name, StringComparison.OrdinalIgnoreCase));
+            if (rec == null)
+            {
+                SetStatus($"No catalog card found for '{vm.Name}'.", warn: true);
+                return;
+            }
+            var existing = catalogItems.FirstOrDefault(c => string.Equals(c.ModId, rec.ModId, StringComparison.OrdinalIgnoreCase));
+            var vers = rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).ToList();
+            var cardVm = existing ?? BuildCatalogCardVm(rec, vers, ModInstallService.LoadInstalled());
+            OpenDetailsForVm(cardVm);
+        }
+
+        private void NewsItem_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (e.OriginalSource is DependencyObject srcObj)
+            {
+                DependencyObject cur = srcObj;
+                while (cur != null)
+                {
+                    if (cur is Button) return;
+                    cur = VisualTreeHelper.GetParent(cur);
+                }
+            }
+            if (sender is not FrameworkElement fe || fe.Tag is not NewsRowVm vm) return;
+            if (vm.IsUnread) { vm.IsUnread = false; ModInstallService.MarkNewsRead(new[] { vm.NewsKey }); }
+            var rec = FindRecordForNews(vm.ModId, vm.Name, vm.SourceName);
+            if (rec == null)
+            {
+                SetStatus($"Mod '{vm.Name}' is not in active repositories.", warn: true);
+                return;
+            }
+            var existing = catalogItems.FirstOrDefault(c => string.Equals(c.ModId, rec.ModId, StringComparison.OrdinalIgnoreCase));
+            var vers = rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).ToList();
+            var cardVm = existing ?? BuildCatalogCardVm(rec, vers, ModInstallService.LoadInstalled());
+            OpenDetailsForVm(cardVm);
+        }
+
+        private void BuildCategoryPills()
+        {
+            CategoryBar.Children.Clear();
+            string q = (SearchBox?.Text ?? "").Trim();
+            string src = SourceFilterBox?.SelectedItem as string ?? "Source: All";
+            string srcName = src.StartsWith("Source: ", StringComparison.OrdinalIgnoreCase) && src != "Source: All" ? src["Source: ".Length..] : "";
+            string gv = GameVerFilterBox?.SelectedItem as string ?? "Game: All";
+            string ai = AiFilterBox?.SelectedItem as string ?? "AI: All";
+
+            var baseFiltered = mergedMods.Where(r =>
+            {
+                if (!string.IsNullOrEmpty(srcName) && !string.Equals(r.SourceName, srcName, StringComparison.OrdinalIgnoreCase)) return false;
+                if (gv != "Game: All" && !r.Mod.Versions.Values.Any(v => string.Equals(v.GameVersion, gv, StringComparison.OrdinalIgnoreCase))) return false;
+                if (ai == "AI Only" && !r.Mod.IsAiAssisted) return false;
+                if (ai == "No AI" && r.Mod.IsAiAssisted) return false;
+                if (!string.IsNullOrEmpty(q) &&
+                    !r.Mod.Name.Contains(q, StringComparison.OrdinalIgnoreCase) &&
+                    !r.Mod.Author.Contains(q, StringComparison.OrdinalIgnoreCase) &&
+                    !r.ModId.Contains(q, StringComparison.OrdinalIgnoreCase)) return false;
+                return true;
+            }).ToList();
+
+            foreach (var (cat, geoKey) in Categories)
+            {
+                int count = cat == "All"
+                    ? baseFiltered.Count
+                    : baseFiltered.Count(r => string.Equals(r.Mod.Category, cat, StringComparison.OrdinalIgnoreCase));
+
+                var dp = new DockPanel { LastChildFill = true };
+                var countTxt = new TextBlock
+                {
+                    Text = mergedMods.Count > 0 ? count.ToString() : "",
+                    FontSize = 11,
+                    Foreground = (Brush)FindResource("TextMuted"),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                DockPanel.SetDock(countTxt, Dock.Right);
+                dp.Children.Add(countTxt);
+
+                var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                var iconPath = new System.Windows.Shapes.Path
+                {
+                    Data = (Geometry)FindResource(geoKey),
+                    StrokeThickness = 2.0,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    StrokeLineJoin = PenLineJoin.Round,
+                    SnapsToDevicePixels = true
+                };
+                iconPath.SetBinding(System.Windows.Shapes.Shape.StrokeProperty,
+                    new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(RadioButton), 1) });
+                var iconCanvas = new Canvas { Width = 24, Height = 24 };
+                iconCanvas.Children.Add(iconPath);
+                var iconBox = new Viewbox
+                {
+                    Width = 15,
+                    Height = 15,
+                    Margin = new Thickness(0, 0, 9, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = iconCanvas
+                };
+                sp.Children.Add(iconBox);
+                sp.Children.Add(new TextBlock { Text = cat, VerticalAlignment = VerticalAlignment.Center });
+                dp.Children.Add(sp);
+
+                var rb = new RadioButton
+                {
+                    Content = dp,
+                    GroupName = "CatFilter",
+                    Style = (Style)FindResource("SidebarCatRadio"),
+                    IsChecked = cat == selectedCategory
+                };
+                string captured = cat;
+                rb.Checked += (_, _) => { selectedCategory = captured; BuildCategoryPills(); ApplyCatalogFilter(); };
+                CategoryBar.Children.Add(rb);
+            }
+        }
+
+        private async Task RefreshCatalogAsync()
+        {
+            SetStatus("Fetching registries…");
+            var (mods, summary) = await ModInstallService.FetchAllRegistriesAsync(config.Repositories);
+            mergedMods = mods;
+            RefreshReposList();
+            BuildCategoryPills();
+
+            // Refresh Source dropdown
+            var srcNames = mergedMods
+                .Select(r => r.SourceName)
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(s => string.Equals(s, "NOHub Official", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                .ThenBy(s => s, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var srcList = new List<string> { "Source: All" };
+            foreach (var sn in srcNames) srcList.Add($"Source: {sn}");
+            string prevSrc = SourceFilterBox.SelectedItem as string ?? "Source: All";
+            bool prevRefreshingSrc = isRefreshingUi;
+            isRefreshingUi = true;
+            try
+            {
+                SourceFilterBox.ItemsSource = srcList;
+                SourceFilterBox.SelectedItem = srcList.Contains(prevSrc) ? prevSrc : "Source: All";
+            }
+            finally
+            {
+                isRefreshingUi = prevRefreshingSrc;
+            }
+
+            // Refresh Game Version dropdown
+            var gvSet = new SortedSet<string>(StringComparer.OrdinalIgnoreCase) { "0.35", "0.34" };
+            foreach (var rec in mergedMods)
+                foreach (var v in rec.Mod.Versions.Values)
+                    if (!string.IsNullOrWhiteSpace(v.GameVersion)) gvSet.Add(v.GameVersion);
+            var gvList = new List<string> { "Game: All" };
+            gvList.AddRange(gvSet.Reverse());
+            string prevGv = GameVerFilterBox.SelectedItem as string ?? "Game: All";
+            GameVerFilterBox.ItemsSource = gvList;
+            GameVerFilterBox.SelectedItem = gvList.Contains(prevGv) ? prevGv : "Game: All";
+
+            ApplyCatalogFilter();
+            RefreshInstalled();
+            SetStatus($"Loaded {mergedMods.Count} mod(s)");
+        }
+
+        private void ApplyCatalogFilter()
+        {
+            if (CatalogList == null) return;
+            bool prevRefreshing = isRefreshingUi;
+            isRefreshingUi = true;
+            try
+            {
+                ApplyCatalogFilterCore();
+            }
+            finally
+            {
+                isRefreshingUi = prevRefreshing;
+            }
+        }
+
+        private void ApplyCatalogFilterCore()
+        {
+            string q = (SearchBox?.Text ?? "").Trim();
+            string src = SourceFilterBox?.SelectedItem as string ?? "Source: All";
+            string srcName = src.StartsWith("Source: ", StringComparison.OrdinalIgnoreCase) && src != "Source: All" ? src["Source: ".Length..] : "";
+            string gv = GameVerFilterBox?.SelectedItem as string ?? "Game: All";
+            string ai = AiFilterBox?.SelectedItem as string ?? "AI: All";
+            string sort = SortFilterBox?.SelectedItem as string ?? "Newest";
+            var installed = ModInstallService.LoadInstalled();
+
+            IEnumerable<MergedModRecord> query = mergedMods;
+            if (selectedCategory != "All")
+                query = query.Where(r => string.Equals(r.Mod.Category, selectedCategory, StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrEmpty(srcName))
+                query = query.Where(r => string.Equals(r.SourceName, srcName, StringComparison.OrdinalIgnoreCase));
+            if (gv != "Game: All")
+                query = query.Where(r => r.Mod.Versions.Values.Any(v => string.Equals(v.GameVersion, gv, StringComparison.OrdinalIgnoreCase)));
+            if (ai == "AI Only")
+                query = query.Where(r => r.Mod.IsAiAssisted);
+            else if (ai == "No AI")
+                query = query.Where(r => !r.Mod.IsAiAssisted);
+            if (!string.IsNullOrEmpty(q))
+                query = query.Where(r =>
+                    r.Mod.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                    r.Mod.Author.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                    r.ModId.Contains(q, StringComparison.OrdinalIgnoreCase));
+
+            query = sort switch
+            {
+                "Last Updated" => query.OrderByDescending(r => r.Mod.IsCore).ThenByDescending(r => r.Mod.UpdatedAt),
+                "Popular: Day" => query.OrderByDescending(r => r.Mod.IsCore).ThenByDescending(r => r.Stats.DownloadsDay),
+                "Popular: Week" => query.OrderByDescending(r => r.Mod.IsCore).ThenByDescending(r => r.Stats.DownloadsWeek),
+                "Popular: Month" => query.OrderByDescending(r => r.Mod.IsCore).ThenByDescending(r => r.Stats.DownloadsMonth),
+                "Popular: Year" => query.OrderByDescending(r => r.Mod.IsCore).ThenByDescending(r => r.Stats.DownloadsYear > 0 ? r.Stats.DownloadsYear : r.Stats.DownloadsTotal),
+                "Popular: All Time" => query.OrderByDescending(r => r.Mod.IsCore).ThenByDescending(r => r.Stats.DownloadsTotal),
+                _ => query.OrderByDescending(r => r.Mod.IsCore).ThenByDescending(r => r.Mod.PublishedAt)
+            };
+
+            filteredCatalogRecords = query.Where(r => r.Mod?.Versions != null && r.Mod.Versions.Count > 0).ToList();
+            BuildCategoryPills();
+            UpdateFilterHighlights(src, gv, ai, sort, q);
+
+            int updatesCount = 0;
+            foreach (var rec in mergedMods)
+            {
+                if (rec?.Mod == null || rec.Mod.IsCore || rec.Mod.Versions == null || rec.Mod.Versions.Count == 0) continue;
+                var latest = rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).FirstOrDefault();
+                if (string.IsNullOrEmpty(latest)) continue;
+                var (isInst, _, instVer) = ModInstallService.GetInstallState(rec.ModId, rec.Mod, latest, installed, config.GameDir);
+                if (isInst && !string.IsNullOrEmpty(instVer) && ModInstallService.CompareVersions(latest, instVer) > 0)
+                    updatesCount++;
+            }
+
+            catalogItems.Clear();
+            renderedCatalogCount = 0;
+            CatalogScroll?.ScrollToVerticalOffset(0);
+            LoadMoreCatalogCards();
+
+            if (updatesCount > 0)
+            {
+                UpdateAllBtn.Visibility = Visibility.Visible;
+                UpdateAllBtn.Content = $"Update All ({updatesCount})";
+            }
+            else
+            {
+                UpdateAllBtn.Visibility = Visibility.Collapsed;
+            }
+
+            if (CatalogSectionTitle != null)
+                CatalogSectionTitle.Text = sort == "Popular: All Time" ? "Top Downloaded" : selectedCategory == "All" ? "All Mods" : selectedCategory;
+            if (CatalogCountText != null)
+                CatalogCountText.Text = $"({filteredCatalogRecords.Count} {(filteredCatalogRecords.Count == 1 ? "mod" : "mods")})";
+
+            CatalogEmpty.Visibility = filteredCatalogRecords.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private CatalogCardVm BuildCatalogCardVm(MergedModRecord rec, List<string> vers, InstalledManifest installed)
+        {
+            ImageSource iconSrc = null;
+            if (!string.IsNullOrWhiteSpace(rec.Mod.Icon) && rec.Mod.Icon.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!iconCache.TryGetValue(rec.Mod.Icon, out var cached))
+                {
+                    try
+                    {
+                        var bmp = new BitmapImage();
+                        bmp.BeginInit();
+                        bmp.UriSource = new Uri(rec.Mod.Icon);
+                        bmp.DecodePixelWidth = 96;
+                        bmp.CacheOption = BitmapCacheOption.OnLoad;
+                        bmp.EndInit();
+                        if (bmp.CanFreeze) bmp.Freeze();
+                        cached = bmp;
+                        if (iconCache.Count > 150) iconCache.Clear();
+                        iconCache[rec.Mod.Icon] = cached;
+                    }
+                    catch { cached = null; }
+                }
+                iconSrc = cached;
+            }
+
+            var (isInst, _, instVer) = ModInstallService.GetInstallState(rec.ModId, rec.Mod, vers[0], installed, config.GameDir);
+            bool enabled = !isInst
+                ? false
+                : rec.Mod.IsCore
+                    ? ModInstallService.IsCoreEnabled(rec.Mod.CoreType, config.GameDir)
+                    : (!installed.Mods.TryGetValue(rec.ModId, out var ie) || ie.IsEnabled);
+            return new CatalogCardVm
+            {
+                Record = rec,
+                IconSource = iconSrc,
+                Versions = vers,
+                IsInstalled = isInst,
+                InstalledVersion = instVer,
+                IsEnabled = enabled,
+                SelectedVersion = vers[0]
+            };
+        }
+
+        private void LoadMoreCatalogCards()
+        {
+            if (renderedCatalogCount >= filteredCatalogRecords.Count)
+            {
+                if (LoadMoreCatalogBtn != null) LoadMoreCatalogBtn.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            var installed = ModInstallService.LoadInstalled();
+            int end = Math.Min(filteredCatalogRecords.Count, renderedCatalogCount + CatalogPageSize);
+            for (int i = renderedCatalogCount; i < end; i++)
+            {
+                var rec = filteredCatalogRecords[i];
+                var vers = rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).ToList();
+                if (vers.Count == 0) continue;
+                catalogItems.Add(BuildCatalogCardVm(rec, vers, installed));
+            }
+            renderedCatalogCount = end;
+
+            if (LoadMoreCatalogBtn != null)
+            {
+                int remaining = filteredCatalogRecords.Count - renderedCatalogCount;
+                LoadMoreCatalogBtn.Visibility = remaining > 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (remaining > 0)
+                    LoadMoreCatalogBtn.Content = $"Load more mods ({remaining} remaining)";
+            }
+        }
+
+        private void CatalogScroll_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (e.VerticalChange <= 0 || renderedCatalogCount >= filteredCatalogRecords.Count) return;
+            if (CatalogScroll.ScrollableHeight > 0 && e.VerticalOffset >= CatalogScroll.ScrollableHeight - 320)
+                LoadMoreCatalogCards();
+        }
+
+        private void LoadMoreCatalog_Click(object sender, RoutedEventArgs e) => LoadMoreCatalogCards();
+
+        private void RefreshInstalled()
+        {
+            bool prev = isRefreshingUi;
+            isRefreshingUi = true;
+            try
+            {
+                string q = (InstalledSearchBox?.Text ?? "").Trim();
+                var filtered = ModInstallService.GetAllInstalledIncludingGameScan(config.GameDir)
+                    .OrderByDescending(m => m.IsCore).ThenBy(m => m.Name)
+                    .Where(entry => string.IsNullOrEmpty(q) ||
+                                    entry.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                                    entry.Author.Contains(q, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                (string Latest, bool HasUpd) ComputeUpdate(InstalledModEntry entry)
+                {
+                    if (entry.IsCore || entry.IsDetectedExternal || entry.ModId.StartsWith("ext:", StringComparison.OrdinalIgnoreCase))
+                        return ("", false);
+                    var rec = mergedMods.FirstOrDefault(r => string.Equals(r.ModId, entry.ModId, StringComparison.OrdinalIgnoreCase));
+                    if (rec?.Mod?.Versions == null || rec.Mod.Versions.Count == 0)
+                        return ("", false);
+                    string lv = rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).FirstOrDefault() ?? "";
+                    bool upd = !string.IsNullOrEmpty(lv) && ModInstallService.CompareVersions(lv, entry.Version) > 0;
+                    return (lv, upd);
+                }
+
+                bool IsEntryOfficial(InstalledModEntry entry)
+                {
+                    if (entry.IsCore) return true;
+                    var rec = mergedMods.FirstOrDefault(r => string.Equals(r.ModId, entry.ModId, StringComparison.OrdinalIgnoreCase));
+                    return rec != null && rec.IsOfficial;
+                }
+
+                // Update in place when the list of ModIds matches — eliminates toggle flicker on profile switch
+                bool sameOrder = filtered.Count == installedItems.Count &&
+                                 filtered.Select(e => e.ModId).SequenceEqual(installedItems.Select(v => v.ModId), StringComparer.OrdinalIgnoreCase);
+                if (sameOrder)
+                {
+                    for (int i = 0; i < filtered.Count; i++)
+                    {
+                        var entry = filtered[i];
+                        var vm = installedItems[i];
+                        vm.Entry = entry;
+                        vm.IsEnabled = entry.IsEnabled;
+                        vm.IsOfficial = IsEntryOfficial(entry);
+                        var (lv, upd) = ComputeUpdate(entry);
+                        vm.LatestVersion = lv;
+                        vm.HasUpdate = upd;
+                    }
+                }
+                else
+                {
+                    installedItems.Clear();
+                    foreach (var entry in filtered)
+                    {
+                        var (lv, upd) = ComputeUpdate(entry);
+                        installedItems.Add(new InstalledRowVm { Entry = entry, LatestVersion = lv, HasUpdate = upd, IsOfficial = IsEntryOfficial(entry) });
+                    }
+                }
+                InstalledEmpty.Visibility = installedItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                SyncNewsInstallStates();
+            }
+            finally
+            {
+                isRefreshingUi = prev;
+            }
+        }
+
+        private void SyncNewsInstallStates()
+        {
+            if (newsItems.Count == 0) return;
+            var installed = ModInstallService.LoadInstalled();
+            foreach (var vm in newsItems)
+            {
+                var rec = mergedMods.FirstOrDefault(r => string.Equals(r.ModId, vm.ModId, StringComparison.OrdinalIgnoreCase))
+                       ?? mergedMods.FirstOrDefault(r => string.Equals(r.Mod.Name, vm.Name, StringComparison.OrdinalIgnoreCase));
+                bool isInst = false;
+                if (rec != null)
+                {
+                    var latest = rec.Mod.Versions?.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).FirstOrDefault() ?? vm.Item.Version;
+                    var (inst, _, _) = ModInstallService.GetInstallState(rec.ModId, rec.Mod, latest, installed, config.GameDir);
+                    isInst = inst;
+                }
+                if (!isInst)
+                {
+                    isInst = installed.Mods.Values.Any(e =>
+                        string.Equals(e.ModId, vm.ModId, StringComparison.OrdinalIgnoreCase) ||
+                        (!string.IsNullOrWhiteSpace(vm.Name) && string.Equals(e.Name, vm.Name, StringComparison.OrdinalIgnoreCase)));
+                }
+                vm.IsInstalled = isInst;
+            }
+        }
+
+        private void SyncCatalogInstallStates()
+        {
+            if (catalogItems.Count == 0) return;
+            bool prev = isRefreshingUi;
+            isRefreshingUi = true;
+            try
+            {
+                var installed = ModInstallService.LoadInstalled();
+                foreach (var vm in catalogItems)
+                {
+                    var (isInst, _, instVer) = ModInstallService.GetInstallState(vm.ModId, vm.Raw, vm.LatestVersion, installed, config.GameDir);
+                    bool enabled = !isInst
+                        ? false
+                        : vm.Raw.IsCore
+                            ? ModInstallService.IsCoreEnabled(vm.Raw.CoreType, config.GameDir)
+                            : (!installed.Mods.TryGetValue(vm.ModId, out var ie) || ie.IsEnabled);
+                    vm.IsInstalled = isInst;
+                    vm.InstalledVersion = instVer;
+                    vm.IsEnabled = enabled;
+                    vm.NotifyActions();
+                }
+            }
+            finally
+            {
+                isRefreshingUi = prev;
+            }
+        }
+
+        private void InstalledSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (InstalledSearchPlaceholder != null)
+                InstalledSearchPlaceholder.Visibility = string.IsNullOrEmpty(InstalledSearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+            RefreshInstalled();
+        }
+
+        private void RefreshProfilesCombo()
+        {
+            profiles = ModInstallService.LoadProfiles();
+            if (ProfileToggleBtn.Template?.FindName("ProfileActiveLabel", ProfileToggleBtn) is TextBlock lbl)
+                lbl.Text = profiles.ActiveProfile;
+            else
+                ProfileToggleBtn.Loaded += (_, _) =>
+                {
+                    if (ProfileToggleBtn.Template?.FindName("ProfileActiveLabel", ProfileToggleBtn) is TextBlock l)
+                        l.Text = profiles.ActiveProfile;
+                };
+
+            ProfilePopupList.Children.Clear();
+            var names = profiles.ProfilesV2.Keys
+                .Union(profiles.Profiles.Keys, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(k => k)
+                .ToList();
+            foreach (string name in names)
+            {
+                bool isActive = string.Equals(name, profiles.ActiveProfile, StringComparison.OrdinalIgnoreCase);
+                string captured = name;
+
+                var rowBorder = new Border
+                {
+                    CornerRadius = new CornerRadius(6),
+                    Background = isActive ? new SolidColorBrush(Color.FromArgb(0x29, 0xF9, 0x73, 0x16)) : Brushes.Transparent,
+                    Margin = new Thickness(0, 1, 0, 1),
+                    Padding = new Thickness(8, 3, 3, 3),
+                    Cursor = System.Windows.Input.Cursors.Hand
+                };
+                rowBorder.MouseEnter += (_, _) =>
+                {
+                    if (!isActive) rowBorder.Background = new SolidColorBrush(Color.FromRgb(0x24, 0x28, 0x2F));
+                };
+                rowBorder.MouseLeave += (_, _) =>
+                {
+                    if (!isActive) rowBorder.Background = Brushes.Transparent;
+                };
+
+                var dp = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
+
+                // Per-profile ⋮ menu button INSIDE the dropdown row
+                var dotsBtn = new Button
+                {
+                    Width = 24,
+                    Height = 24,
+                    Style = (Style)FindResource("HeaderIconBtn"),
+                    Content = new TextBlock { Text = "\u22EE", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, -2, 0, 0) },
+                    ToolTip = "Profile options"
+                };
+                var cm = new ContextMenu();
+                var renameItem = new MenuItem { Header = "Rename" };
+                renameItem.Click += (_, _) =>
+                {
+                    ProfileToggleBtn.IsChecked = false;
+                    RenameProfileByName(captured);
+                };
+                var deleteItem = new MenuItem
+                {
+                    Header = "Delete",
+                    Foreground = (Brush)FindResource("DangerRed"),
+                    IsEnabled = !string.Equals(captured, "Default", StringComparison.OrdinalIgnoreCase) && profiles.Profiles.Count > 1
+                };
+                deleteItem.Click += (_, _) =>
+                {
+                    ProfileToggleBtn.IsChecked = false;
+                    DeleteProfileByName(captured);
+                };
+                cm.Items.Add(renameItem);
+                cm.Items.Add(deleteItem);
+
+                dotsBtn.Click += (_, e) =>
+                {
+                    e.Handled = true;
+                    cm.PlacementTarget = dotsBtn;
+                    cm.IsOpen = true;
+                };
+                DockPanel.SetDock(dotsBtn, Dock.Right);
+                dp.Children.Add(dotsBtn);
+
+                var nameTxt = new TextBlock
+                {
+                    Text = name,
+                    FontSize = 12.5,
+                    Foreground = isActive ? new SolidColorBrush(Color.FromRgb(0xFD, 0xBA, 0x74)) : new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1)),
+                    FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                dp.Children.Add(nameTxt);
+                rowBorder.Child = dp;
+
+                rowBorder.MouseLeftButtonUp += (_, _) =>
+                {
+                    ProfileToggleBtn.IsChecked = false;
+                    if (!isActive)
+                    {
+                        ModInstallService.ApplyProfile(captured, config.GameDir);
+                        hasUnsavedProfileChanges = false;
+                        UpdateSaveProfileButton();
+                        RefreshProfilesCombo();
+                        UpdateEnvironmentBadges();
+                        RefreshInstalled();
+                        SyncCatalogInstallStates();
+                        SetStatus($"Switched to profile: {captured}");
+                    }
+                };
+                ProfilePopupList.Children.Add(rowBorder);
+            }
+
+            // Tight separator + "+ New Profile"
+            ProfilePopupList.Children.Add(new Border
+            {
+                Height = 1,
+                Background = (Brush)FindResource("BorderHairline"),
+                Margin = new Thickness(6, 3, 6, 3)
+            });
+
+            var newBtn = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                Background = Brushes.Transparent,
+                Padding = new Thickness(10, 6, 10, 6),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                Child = new TextBlock
+                {
+                    Text = "+ New Profile",
+                    FontSize = 12.5,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = (Brush)FindResource("AccentBlueHover")
+                }
+            };
+            newBtn.MouseEnter += (_, _) => newBtn.Background = new SolidColorBrush(Color.FromRgb(0x24, 0x28, 0x2F));
+            newBtn.MouseLeave += (_, _) => newBtn.Background = Brushes.Transparent;
+            newBtn.MouseLeftButtonUp += (_, _) =>
+            {
+                ProfileToggleBtn.IsChecked = false;
+                ProfileNew_Click(this, new RoutedEventArgs());
+            };
+            ProfilePopupList.Children.Add(newBtn);
+        }
+
+        private void RefreshReposList()
+        {
+            repoItems.Clear();
+            foreach (var r in config.Repositories)
+            {
+                ModInstallService.LastRepoStatuses.TryGetValue((r.Url ?? "").Trim(), out var st);
+                repoItems.Add(new RepoRowVm { Source = r, FetchStatus = st });
+            }
+        }
+
+        private void UpdateFilterHighlights(string src, string gv, string ai, string sort, string q)
+        {
+            var activeBd = new SolidColorBrush(Color.FromArgb(0xAA, 0xF9, 0x73, 0x16));
+            var activeBg = new SolidColorBrush(Color.FromArgb(0x1E, 0xE8, 0x63, 0x1A));
+            var normalBd = (Brush)FindResource("BorderHairline");
+            var normalBg = (Brush)FindResource("SurfaceSubtle");
+
+            bool srcOn = src != "Source: All";
+            bool gvOn = gv != "Game: All";
+            bool aiOn = ai != "AI: All";
+            bool sortOn = sort != "Newest";
+
+            if (SourceFilterWrap != null) { SourceFilterWrap.BorderBrush = srcOn ? activeBd : normalBd; SourceFilterWrap.Background = srcOn ? activeBg : normalBg; }
+            if (GameVerFilterWrap != null) { GameVerFilterWrap.BorderBrush = gvOn ? activeBd : normalBd; GameVerFilterWrap.Background = gvOn ? activeBg : normalBg; }
+            if (AiFilterWrap != null) { AiFilterWrap.BorderBrush = aiOn ? activeBd : normalBd; AiFilterWrap.Background = aiOn ? activeBg : normalBg; }
+            if (SortFilterWrap != null) { SortFilterWrap.BorderBrush = sortOn ? activeBd : normalBd; SortFilterWrap.Background = sortOn ? activeBg : normalBg; }
+            if (ResetFiltersBtn != null)
+                ResetFiltersBtn.Visibility = (srcOn || gvOn || aiOn || sortOn || !string.IsNullOrEmpty(q) || selectedCategory != "All") ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void ResetFilters_Click(object sender, RoutedEventArgs e)
+        {
+            selectedCategory = "All";
+            if (SearchBox != null) SearchBox.Text = "";
+            if (SourceFilterBox != null) SourceFilterBox.SelectedIndex = 0;
+            if (GameVerFilterBox != null) GameVerFilterBox.SelectedIndex = 0;
+            if (AiFilterBox != null) AiFilterBox.SelectedIndex = 0;
+            if (SortFilterBox != null) SortFilterBox.SelectedIndex = 0;
+            ApplyCatalogFilter();
+        }
+
+        private void VerifyIntegrity_Click(object sender, RoutedEventArgs e)
+        {
+            var (ok, report) = ModInstallService.VerifyGameIntegrity(config.GameDir);
+            ConfirmDarkDialog(ok ? "Integrity Check Passed" : "Integrity Issues Found", report, "OK", "Close", ok ? "AccentGreen" : "AccentAmber");
+            SetStatus(ok ? "Game integrity verified OK" : "Integrity check found missing files", warn: !ok);
+        }
+
+        private void ExportProfile_Click(object sender, RoutedEventArgs e)
+        {
+            var store = ModInstallService.LoadProfiles();
+            string active = store.ActiveProfile;
+            var dlg = new SaveFileDialog
+            {
+                Title = "Export NOHub Profile",
+                FileName = $"{active}.nohubpack.json",
+                Filter = "NOHub Profile (*.nohubpack.json)|*.nohubpack.json|JSON (*.json)|*.json"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+            try
+            {
+                var def = store.ProfilesV2.TryGetValue(active, out var d) ? d : new ProfileDefinition { Name = active };
+                var payload = new
+                {
+                    schema_version = 1,
+                    profile = active,
+                    exported_at = DateTime.UtcNow.ToString("O"),
+                    enabled_mods = (def.Mods ?? new List<ProfileModRecord>())
+                        .Where(m => m.IsEnabled && !m.IsCore)
+                        .Select(m => new { mod_id = m.ModId, name = m.Name, version = m.Version })
+                        .ToList()
+                };
+                File.WriteAllText(dlg.FileName, System.Text.Json.JsonSerializer.Serialize(payload, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+                SetStatus($"Exported profile '{active}' ({payload.enabled_mods.Count} mods)");
+            }
+            catch (Exception ex)
+            {
+                SetStatus($"Export failed: {ex.Message}", warn: true);
+            }
+        }
+
+        private async void ImportProfile_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = "Import NOHub Profile",
+                Filter = "NOHub Profile (*.nohubpack.json)|*.nohubpack.json|JSON (*.json)|*.json"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(dlg.FileName));
+                var root = doc.RootElement;
+                string name = root.TryGetProperty("profile", out var pEl) ? (pEl.GetString() ?? "Imported").Trim() : "Imported";
+                if (string.IsNullOrWhiteSpace(name)) name = "Imported";
+                var store = ModInstallService.LoadProfiles();
+                string targetName = name;
+                int suffix = 2;
+                while (store.ProfilesV2.ContainsKey(targetName))
+                    targetName = $"{name} ({suffix++})";
+
+                var enabledIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                int installedNew = 0;
+                if (root.TryGetProperty("enabled_mods", out var arr) && arr.ValueKind == System.Text.Json.JsonValueKind.Array)
+                {
+                    foreach (var el in arr.EnumerateArray())
+                    {
+                        string mid = el.TryGetProperty("mod_id", out var idEl) ? idEl.GetString() ?? "" : "";
+                        string mver = el.TryGetProperty("version", out var vEl) ? vEl.GetString() ?? "" : "";
+                        if (string.IsNullOrWhiteSpace(mid)) continue;
+                        enabledIds.Add(mid);
+                        var manifest = ModInstallService.LoadInstalled();
+                        if (!manifest.Mods.ContainsKey(mid))
+                        {
+                            var rec = mergedMods.FirstOrDefault(r => string.Equals(r.ModId, mid, StringComparison.OrdinalIgnoreCase));
+                            if (rec?.Mod?.Versions != null && rec.Mod.Versions.Count > 0)
+                            {
+                                string vKey = !string.IsNullOrEmpty(mver) && rec.Mod.Versions.ContainsKey(mver)
+                                    ? mver
+                                    : rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).First();
+                                var res = await ModInstallService.InstallFromRegistryAsync(rec.ModId, rec.Mod, vKey, rec.Mod.Versions[vKey], config.GameDir, installToActiveProfile: false, verifySha256: true, isOfficialSource: rec.IsOfficial);
+                                if (res.Success) installedNew++;
+                            }
+                        }
+                    }
+                }
+
+                var records = new List<ProfileModRecord>();
+                foreach (var entry in ModInstallService.GetAllInstalledIncludingGameScan(config.GameDir))
+                {
+                    records.Add(new ProfileModRecord
+                    {
+                        ModId = entry.ModId,
+                        Name = entry.Name,
+                        Version = entry.Version,
+                        IsCore = entry.IsCore,
+                        IsEnabled = entry.IsCore || enabledIds.Contains(entry.ModId)
+                    });
+                }
+                store = ModInstallService.LoadProfiles();
+                store.ProfilesV2[targetName] = new ProfileDefinition { Name = targetName, UpdatedAtUtc = DateTime.UtcNow, Mods = records };
+                store.Profiles[targetName] = records.Where(r => r.IsEnabled).Select(r => r.ModId).ToList();
+                store.ActiveProfile = targetName;
+                ModInstallService.SaveProfiles(store);
+                ModInstallService.ApplyProfile(targetName, config.GameDir);
+                RefreshProfilesCombo();
+                RefreshInstalled();
+                SyncCatalogInstallStates();
+                SetStatus($"Imported profile '{targetName}' ({installedNew} newly installed)");
+            }
+            catch (Exception ex)
+            {
+                SetStatus($"Import failed: {ex.Message}", warn: true);
+            }
+        }
+
+        private void OpenGameLog_Click(object sender, RoutedEventArgs e)
+        {
+            var (ok, msg) = ModInstallService.OpenGameLog(config.GameDir);
+            SetStatus(msg, warn: !ok);
+        }
+
+        private void UpdateEnvironmentBadges()
+        {
+            bool bep = ModInstallService.HasBepInEx(config.GameDir);
+            string bepVer = ModInstallService.GetBepInExVersion(config.GameDir);
+            BepStatusText.Text = bep ? $"✓ BepInEx: OK (v{bepVer})" : "BepInEx: Missing";
+            BepStatusText.Foreground = (Brush)FindResource(bep ? "AccentGreen" : "AccentAmber");
+
+            bool bp = ModInstallService.HasBlueprinter(config.GameDir);
+            string bpVer = ModInstallService.GetBlueprinterVersion(config.GameDir);
+            BpStatusText.Text = bp ? $"✓ Blueprinter: OK (v{bpVer})" : "Blueprinter: Optional";
+            BpStatusText.Foreground = (Brush)FindResource(bp ? "AccentGreen" : "TextMuted");
+
+            bool exe = ModInstallService.HasGameExe(config.GameDir);
+            GameExeText.Text = exe ? "✓ Nuclear Option Detected" : "NuclearOption.exe Missing";
+            GameExeText.Foreground = exe ? new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8)) : (Brush)FindResource("AccentAmber");
+        }
+
+        private async void RefreshCatalog_Click(object sender, RoutedEventArgs e) => await RefreshCatalogAsync();
+        private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (SearchPlaceholder != null)
+                SearchPlaceholder.Visibility = string.IsNullOrEmpty(SearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+            ApplyCatalogFilter();
+        }
+        private void CatalogFilter_Changed(object sender, SelectionChangedEventArgs e) { if (IsLoaded) ApplyCatalogFilter(); }
+
+        private void UpdateAll_Click(object sender, RoutedEventArgs e)
+        {
+            OpenUpdatesDialog();
+        }
+
+        private ModDetailDialog activeDetailDialog;
+
+        private void OpenDetailsForVm(CatalogCardVm vm)
+        {
+            var dlg = new ModDetailDialog(
+                vm.Record,
+                mergedMods,
+                vm.SelectedVersion,
+                config.GameDir,
+                onStateChanged: () =>
+                {
+                    UpdateEnvironmentBadges();
+                    RefreshInstalled();
+                    SyncCatalogInstallStates();
+                },
+                onInstallProgress: (modId, busy, label) =>
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        var target = catalogItems.FirstOrDefault(c => string.Equals(c.ModId, modId, StringComparison.OrdinalIgnoreCase));
+                        if (target != null)
+                        {
+                            target.IsBusy = busy;
+                            target.ProgressText = label;
+                        }
+                        if (busy && !string.IsNullOrEmpty(label))
+                            SetStatus($"Installing {vm.Name}: {label}");
+                    });
+                },
+                cardVm: vm)
+            {
+                Owner = this
+            };
+            activeDetailDialog = dlg;
+            ModalDimOverlay.Visibility = Visibility.Visible;
+            try
+            {
+                dlg.ShowDialog();
+            }
+            finally
+            {
+                ModalDimOverlay.Visibility = Visibility.Collapsed;
+                activeDetailDialog = null;
+            }
+        }
+
+        private void CatalogCard_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (sender is not FrameworkElement fe || fe.Tag is not CatalogCardVm vm) return;
+            OpenDetailsForVm(vm);
+        }
+
+        private void CardToggle_Click(object sender, RoutedEventArgs e)
+        {
+            if (isRefreshingUi) return;
+            if (sender is not CheckBox cb || cb.Tag is not CatalogCardVm vm) return;
+            if (vm.Raw.IsCore)
+                ModInstallService.SetCoreEnabled(vm.Raw.CoreType, vm.IsEnabled, config.GameDir);
+            else
+                ModInstallService.SetEnabled(vm.ModId, vm.IsEnabled, config.GameDir, syncProfile: false);
+            hasUnsavedProfileChanges = true;
+            UpdateSaveProfileButton();
+            UpdateEnvironmentBadges();
+            RefreshInstalled();
+            SetStatus($"{vm.Name} {(vm.IsEnabled ? "enabled" : "disabled")} (unsaved)");
+        }
+
+        private void CardDelete_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.Tag is not CatalogCardVm vm) return;
+            if (vm.Raw.IsCore)
+            {
+                if (!ConfirmDarkDialog("Remove Core Component", $"Remove {vm.Name} from your game folder?\nDependent mods may stop working until reinstalled.", "Remove", "Cancel", "DangerRed"))
+                    return;
+                ModInstallService.UninstallCore(vm.Raw.CoreType, config.GameDir);
+            }
+            else
+            {
+                ModInstallService.Uninstall(vm.ModId, config.GameDir);
+            }
+            UpdateEnvironmentBadges();
+            RefreshInstalled();
+            ApplyCatalogFilter();
+            SetStatus($"Removed {vm.Name}");
+        }
+
+        private async void CatalogInstall_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.Tag is not CatalogCardVm vm || vm.IsBusy) return;
+            await InstallCatalogVmAsync(vm);
+        }
+
+        private async Task InstallCatalogVmAsync(CatalogCardVm vm)
+        {
+            if (string.IsNullOrEmpty(vm.SelectedVersion) || !vm.Raw.Versions.TryGetValue(vm.SelectedVersion, out var ver)) return;
+
+            if (!vm.Raw.IsCore)
+            {
+                var missingDeps = ModInstallService.GetMissingCoreDependencies(ver, config.GameDir);
+                if (missingDeps.Count > 0)
+                {
+                    string depNames = string.Join(", ", missingDeps);
+                    bool installDeps = ConfirmDarkDialog(
+                        "Missing Required Dependency",
+                        $"{vm.Name} requires: {depNames}.\nInstall missing core component(s) automatically before installing this mod?",
+                        "Install All",
+                        "Cancel",
+                        accentBrushKey: "AccentBlue");
+                    if (!installDeps) return;
+
+                    vm.IsBusy = true;
+                    foreach (string depId in missingDeps)
+                    {
+                        var depRec = mergedMods.FirstOrDefault(m => string.Equals(m.ModId, depId, StringComparison.OrdinalIgnoreCase));
+                        if (depRec == null) continue;
+                        string depVerKey = depRec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).FirstOrDefault();
+                        if (depVerKey == null) continue;
+                        var depProg = new Progress<(int Percent, string Label)>(p =>
+                        {
+                            vm.ProgressText = p.Label;
+                            SetStatus($"Installing {depRec.Mod.Name}: {p.Label}");
+                        });
+                        var depRes = await ModInstallService.InstallFromRegistryAsync(depRec.ModId, depRec.Mod, depVerKey, depRec.Mod.Versions[depVerKey], config.GameDir, depProg, isOfficialSource: depRec.IsOfficial);
+                        if (!depRes.Success)
+                        {
+                            vm.IsBusy = false;
+                            SetStatus(depRes.Message, warn: true);
+                            return;
+                        }
+                    }
+                    UpdateEnvironmentBadges();
+                }
+            }
+
+            vm.IsBusy = true;
+            vm.ProgressText = "0%";
+            SetStatus($"Downloading {vm.Name} v{vm.SelectedVersion}: 0%");
+            var progress = new Progress<(int Percent, string Label)>(p =>
+            {
+                vm.ProgressText = p.Label;
+                SetStatus($"Installing {vm.Name}: {p.Label}");
+            });
+            var res = await ModInstallService.InstallFromRegistryAsync(
+                vm.ModId, vm.Raw, vm.SelectedVersion, ver, config.GameDir, progress,
+                installToActiveProfile: config.InstallToActiveProfile,
+                verifySha256: config.VerifySha256BeforeInstall,
+                isOfficialSource: vm.Record.IsOfficial);
+            vm.IsBusy = false;
+
+            if (!res.Success)
+            {
+                SetStatus(res.Message, warn: true);
+                if (res.Report != null && res.Report.Violations.Count > 0)
+                    new ScanResultDialog(res.Message, res.Report) { Owner = this }.ShowDialog();
+                return;
+            }
+            SetStatus(res.Message);
+            UpdateEnvironmentBadges();
+            RefreshInstalled();
+            ApplyCatalogFilter();
+        }
+
+        // Drag & Drop (unified zone + window drop)
+        private void Window_DragOver(object sender, DragEventArgs e)
+        {
+            e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private void DropZone_DragEnter(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+                UnifiedDropZone.BorderBrush = (Brush)FindResource("AccentBlueHover");
+        }
+
+        private void DropZone_DragLeave(object sender, DragEventArgs e)
+        {
+            UnifiedDropZone.BorderBrush = (Brush)FindResource("BorderHairline");
+        }
+
+        private async void DropZone_Drop(object sender, DragEventArgs e)
+        {
+            UnifiedDropZone.BorderBrush = (Brush)FindResource("BorderHairline");
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+            if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+            e.Handled = true;
+            await InstallLocalFilesAsync(files);
+        }
+
+        private async void Window_Drop(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+            if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+            await InstallLocalFilesAsync(files);
+        }
+
+        private async void AddLocalMod_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = "Select mod file (.dll, .zip, .7z, .rar, .nobp)",
+                Filter = "Nuclear Option Mods (*.dll;*.zip;*.7z;*.rar;*.tar;*.gz;*.tgz;*.nobp)|*.dll;*.zip;*.7z;*.rar;*.tar;*.gz;*.tgz;*.nobp|All files (*.*)|*.*",
+                Multiselect = true
+            };
+            if (dlg.ShowDialog(this) == true)
+                await InstallLocalFilesAsync(dlg.FileNames);
+        }
+
+        private async Task InstallLocalFilesAsync(string[] files)
+        {
+            foreach (string f in files)
+            {
+                string ext = Path.GetExtension(f).ToLowerInvariant();
+                if (ext is not (".dll" or ".zip" or ".7z" or ".rar" or ".tar" or ".gz" or ".tgz" or ".nobp")) continue;
+
+                SetStatus($"Zero-Trust scanning {Path.GetFileName(f)}…");
+                var res = await Task.Run(() => ModInstallService.InstallLocalFile(f, config.GameDir));
+                if (!res.Success)
+                {
+                    SetStatus(res.Message, warn: true);
+                    new ScanResultDialog(res.Message, res.Report) { Owner = this }.ShowDialog();
+                }
+                else
+                {
+                    SetStatus(res.Message);
+                }
+            }
+            RefreshInstalled();
+            TabInstalledBtn.IsChecked = true;
+        }
+
+        // Profiles
+        private void ProfileNew_Click(object sender, RoutedEventArgs e)
+        {
+            string name = PromptText("New Profile", "Enter profile name (e.g. PVP, Testing):", okText: "Create");
+            if (string.IsNullOrWhiteSpace(name)) return;
+            name = name.Trim();
+            profiles = ModInstallService.LoadProfiles();
+            if (profiles.ProfilesV2.ContainsKey(name) || profiles.Profiles.ContainsKey(name))
+            {
+                SetStatus($"Profile '{name}' already exists", warn: true);
+                return;
+            }
+            ModInstallService.SaveProfileSnapshot(name, config.GameDir, mergedMods);
+            hasUnsavedProfileChanges = false;
+            UpdateSaveProfileButton();
+            RefreshProfilesCombo();
+            SetStatus($"Created profile: {name}");
+        }
+
+        private void RenameProfileByName(string oldName)
+        {
+            string newName = PromptText("Rename Profile", $"New name for '{oldName}':", oldName, okText: "Rename");
+            if (string.IsNullOrWhiteSpace(newName)) return;
+            newName = newName.Trim();
+            if (string.Equals(oldName, newName, StringComparison.OrdinalIgnoreCase)) return;
+
+            profiles = ModInstallService.LoadProfiles();
+            if (profiles.ProfilesV2.ContainsKey(newName) || profiles.Profiles.ContainsKey(newName))
+            {
+                SetStatus($"Profile '{newName}' already exists", warn: true);
+                return;
+            }
+            bool renamed = false;
+            if (profiles.ProfilesV2.TryGetValue(oldName, out var def))
+            {
+                profiles.ProfilesV2.Remove(oldName);
+                def.Name = newName;
+                profiles.ProfilesV2[newName] = def;
+                renamed = true;
+            }
+            if (profiles.Profiles.TryGetValue(oldName, out var list))
+            {
+                profiles.Profiles.Remove(oldName);
+                profiles.Profiles[newName] = list;
+                renamed = true;
+            }
+            if (renamed)
+            {
+                if (string.Equals(profiles.ActiveProfile, oldName, StringComparison.OrdinalIgnoreCase))
+                    profiles.ActiveProfile = newName;
+                ModInstallService.SaveProfiles(profiles);
+                RefreshProfilesCombo();
+                SetStatus($"Renamed profile to: {newName}");
+            }
+        }
+
+        private void DeleteProfileByName(string targetName)
+        {
+            profiles = ModInstallService.LoadProfiles();
+            int total = profiles.ProfilesV2.Keys.Union(profiles.Profiles.Keys, StringComparer.OrdinalIgnoreCase).Count();
+            if (total <= 1 || string.Equals(targetName, "Default", StringComparison.OrdinalIgnoreCase))
+            {
+                SetStatus("Cannot delete the Default profile", warn: true);
+                return;
+            }
+            if (!ConfirmDarkDialog("Delete Profile", $"Delete profile '{targetName}'?\nInstalled mods will stay on disk.", "Delete", "Cancel", "DangerRed"))
+                return;
+
+            profiles.Profiles.Remove(targetName);
+            profiles.ProfilesV2.Remove(targetName);
+            bool deletedActive = string.Equals(profiles.ActiveProfile, targetName, StringComparison.OrdinalIgnoreCase);
+            string next = deletedActive
+                ? (profiles.ProfilesV2.Keys.FirstOrDefault() ?? profiles.Profiles.Keys.First())
+                : profiles.ActiveProfile;
+            ModInstallService.SaveProfiles(profiles);
+            if (deletedActive)
+            {
+                ModInstallService.ApplyProfile(next, config.GameDir);
+                hasUnsavedProfileChanges = false;
+                UpdateSaveProfileButton();
+            }
+            RefreshProfilesCombo();
+            UpdateEnvironmentBadges();
+            RefreshInstalled();
+            ApplyCatalogFilter();
+            SetStatus($"Deleted profile '{targetName}'");
+        }
+
+        private string PromptText(string title, string label, string initial = "", string okText = "OK")
+        {
+            var win = new Window
+            {
+                Title = title, Width = 380, Height = 170, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = this, ResizeMode = ResizeMode.NoResize, Background = (Brush)FindResource("WindowBg"),
+                Foreground = (Brush)FindResource("TextPrimary"), WindowStyle = WindowStyle.None
+            };
+            var outer = new Border { BorderBrush = new SolidColorBrush(Color.FromRgb(0x33, 0x4A, 0x70)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12) };
+            var sp = new StackPanel { Margin = new Thickness(18) };
+            sp.Children.Add(new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 6) });
+            sp.Children.Add(new TextBlock { Text = label, FontSize = 12, Margin = new Thickness(0, 0, 0, 10), Foreground = (Brush)FindResource("TextSecondary") });
+            var tbBorder = new Border { Background = (Brush)FindResource("SurfaceSubtle"), BorderBrush = (Brush)FindResource("BorderHairline"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(8, 5, 8, 5) };
+            var tb = new TextBox { Text = initial, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = Brushes.White, CaretBrush = Brushes.White, FontSize = 13 };
+            tbBorder.Child = tb;
+            sp.Children.Add(tbBorder);
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+            var cancel = new Button { Content = "Cancel", Width = 78, Margin = new Thickness(0, 0, 8, 0), Style = (Style)FindResource("SecondaryBtn"), IsCancel = true };
+            var ok = new Button { Content = okText, Width = 84, Style = (Style)FindResource("PrimaryBtn"), IsDefault = true };
+            ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
+            btns.Children.Add(cancel); btns.Children.Add(ok);
+            sp.Children.Add(btns);
+            outer.Child = sp;
+            win.Content = outer;
+            win.Loaded += (_, _) => { tb.Focus(); tb.SelectAll(); };
+            return win.ShowDialog() == true ? tb.Text : null;
+        }
+
+        private bool ConfirmDarkDialog(string title, string message, string confirmText, string cancelText, string accentBrushKey = "AccentAmber")
+        {
+            var win = new Window
+            {
+                Title = title, Width = 440, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = this, ResizeMode = ResizeMode.NoResize, Background = (Brush)FindResource("WindowBg"),
+                Foreground = (Brush)FindResource("TextPrimary"), WindowStyle = WindowStyle.None
+            };
+            var outer = new Border { BorderBrush = new SolidColorBrush(Color.FromRgb(0x33, 0x4A, 0x70)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12) };
+            var sp = new StackPanel { Margin = new Thickness(20) };
+            var header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+            header.Children.Add(new TextBlock { Text = "\uE7BA", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 18, Foreground = (Brush)FindResource(accentBrushKey), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
+            header.Children.Add(new TextBlock { Text = title, FontSize = 15.5, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
+            sp.Children.Add(header);
+            sp.Children.Add(new TextBlock { Text = message, FontSize = 12.5, Foreground = (Brush)FindResource("TextSecondary"), TextWrapping = TextWrapping.Wrap, LineHeight = 19, Margin = new Thickness(0, 0, 0, 18) });
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var cancel = new Button { Content = cancelText, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0), Style = (Style)FindResource("SecondaryBtn"), IsCancel = true };
+            var ok = new Button { Content = confirmText, Padding = new Thickness(16, 6, 16, 6), Style = (Style)FindResource("PrimaryBtn"), IsDefault = true };
+            if (accentBrushKey == "DangerRed") ok.Background = new SolidColorBrush(Color.FromRgb(0xDC, 0x26, 0x26));
+            ok.Click += (_, _) => { win.DialogResult = true; win.Close(); };
+            btns.Children.Add(cancel); btns.Children.Add(ok);
+            sp.Children.Add(btns);
+            outer.Child = sp;
+            win.Content = outer;
+            return win.ShowDialog() == true;
+        }
+
+        private void RefreshCatalogUpdateButton()
+        {
+            int updatesCount = catalogItems.Count(c => c.HasUpdate);
+            if (updatesCount > 0)
+            {
+                UpdateAllBtn.Visibility = Visibility.Visible;
+                UpdateAllBtn.Content = $"Update All ({updatesCount})";
+            }
+            else
+            {
+                UpdateAllBtn.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private async void InstalledUpdate_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.Tag is not InstalledRowVm vm || vm.IsUpdating) return;
+            var rec = mergedMods.FirstOrDefault(r => string.Equals(r.ModId, vm.ModId, StringComparison.OrdinalIgnoreCase));
+            if (rec == null || string.IsNullOrEmpty(vm.LatestVersion) || !rec.Mod.Versions.TryGetValue(vm.LatestVersion, out var ver))
+                return;
+
+            vm.IsUpdating = true;
+            vm.UpdateProgressText = "0%";
+            var catalogVm = catalogItems.FirstOrDefault(c => string.Equals(c.ModId, vm.ModId, StringComparison.OrdinalIgnoreCase));
+            if (catalogVm != null) { catalogVm.IsBusy = true; catalogVm.ProgressText = "0%"; }
+
+            var progress = new Progress<(int Percent, string Label)>(p =>
+            {
+                vm.UpdateProgressText = p.Label;
+                if (catalogVm != null) catalogVm.ProgressText = p.Label;
+                SetStatus($"Updating {vm.Name}: {p.Label}");
+            });
+
+            var res = await ModInstallService.InstallFromRegistryAsync(
+                rec.ModId, rec.Mod, vm.LatestVersion, ver, config.GameDir, progress,
+                installToActiveProfile: config.InstallToActiveProfile,
+                verifySha256: config.VerifySha256BeforeInstall,
+                isOfficialSource: rec.IsOfficial);
+
+            vm.IsUpdating = false;
+            if (catalogVm != null) catalogVm.IsBusy = false;
+
+            if (!res.Success)
+            {
+                SetStatus(res.Message, warn: true);
+                if (res.Report != null && res.Report.Violations.Count > 0)
+                    new ScanResultDialog(res.Message, res.Report) { Owner = this }.ShowDialog();
+            }
+            else
+            {
+                SetStatus($"Updated {vm.Name} to v{vm.LatestVersion}");
+            }
+
+            UpdateEnvironmentBadges();
+            RefreshInstalled();
+            SyncCatalogInstallStates();
+            RefreshCatalogUpdateButton();
+        }
+
+        private void InstalledToggle_Click(object sender, RoutedEventArgs e)
+        {
+            if (isRefreshingUi) return;
+            if (sender is not CheckBox cb || cb.Tag is not InstalledRowVm vm) return;
+            ModInstallService.SetEntryEnabled(vm.Entry, vm.IsEnabled, config.GameDir);
+            hasUnsavedProfileChanges = true;
+            UpdateSaveProfileButton();
+            UpdateEnvironmentBadges();
+            SyncCatalogInstallStates();
+            SetStatus($"{vm.Name} {(vm.IsEnabled ? "enabled" : "disabled")} (unsaved)");
+        }
+
+        private void InstalledFolder_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.Tag is not InstalledRowVm vm) return;
+            string first = vm.Entry.Files.FirstOrDefault();
+            if (string.IsNullOrEmpty(first)) return;
+            string abs = Path.Combine(config.GameDir, first);
+            try
+            {
+                if (File.Exists(abs)) Process.Start("explorer.exe", $"/select,\"{abs}\"");
+                else if (Directory.Exists(Path.GetDirectoryName(abs))) Process.Start("explorer.exe", $"\"{Path.GetDirectoryName(abs)}\"");
+            }
+            catch { }
+        }
+
+        private void InstalledRemove_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.Tag is not InstalledRowVm vm) return;
+            if (vm.Entry.IsCore)
+            {
+                if (!ConfirmDarkDialog("Remove Core Component", $"Remove {vm.Name} from your game folder?\nDependent mods may stop working until reinstalled.", "Remove", "Cancel", "DangerRed"))
+                    return;
+            }
+            ModInstallService.UninstallEntry(vm.Entry, config.GameDir);
+            UpdateEnvironmentBadges();
+            RefreshInstalled();
+            ApplyCatalogFilter();
+            SetStatus($"Removed {vm.Name}");
+        }
+
+        // Settings & Multi-Repo
+        private void BrowseGame_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = "Select NuclearOption.exe",
+                Filter = "NuclearOption.exe|NuclearOption.exe|Executables (*.exe)|*.exe"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+            config.GameDir = Path.GetDirectoryName(dlg.FileName);
+            ModInstallService.SaveConfig(config);
+            SettingsGameDir.Text = config.GameDir;
+            UpdateEnvironmentBadges();
+            SetStatus("Game directory saved");
+        }
+
+        private async void AddRepo_Click(object sender, RoutedEventArgs e)
+        {
+            string url = (AddRepoUrlBox.Text ?? "").Trim();
+            if (!url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || !url.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            {
+                SetStatus("Repository URL must start with https:// and end with .json", warn: true);
+                return;
+            }
+            if (config.Repositories.Count(r => !r.IsOfficial && !r.IsManaged) >= 3)
+            {
+                SetStatus("Maximum 3 custom repositories allowed (4 total with Official).", warn: true);
+                return;
+            }
+            if (config.Repositories.Any(r => string.Equals(r.Url, url, StringComparison.OrdinalIgnoreCase)))
+            {
+                SetStatus("Repository already added", warn: true);
+                return;
+            }
+
+            bool confirmed = ConfirmDarkDialog(
+                "Third-Party Repository Warning",
+                "Warning: Third-party repositories are not officially verified by NOHub. Use them at your own risk.\n\nBuilt-in ModScanner will still scan downloaded .dll files before installation.",
+                "Add Anyway",
+                "Cancel",
+                "AccentAmber");
+            if (!confirmed) return;
+
+            string name = new Uri(url).Host;
+            try
+            {
+                var segs = new Uri(url).Segments;
+                if (segs.Length >= 3) name = $"{segs[1].Trim('/')}/{segs[2].Trim('/')}";
+            }
+            catch { }
+
+            config.Repositories.Add(new RepositorySource { Name = name, Url = url, IsEnabled = true, IsOfficial = false });
+            ModInstallService.SaveConfig(config);
+            AddRepoUrlBox.Text = "";
+            RefreshReposList();
+            await RefreshCatalogAsync();
+        }
+
+        private async void ToggleRepo_Click(object sender, RoutedEventArgs e)
+        {
+            ModInstallService.SaveConfig(config);
+            await RefreshCatalogAsync();
+        }
+
+        private async void RemoveRepo_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.Tag is not RepoRowVm vm || vm.Source.IsOfficial) return;
+            config.Repositories.Remove(vm.Source);
+            ModInstallService.SaveConfig(config);
+            RefreshReposList();
+            await RefreshCatalogAsync();
+        }
+
+        private void AppSetting_Changed(object sender, RoutedEventArgs e)
+        {
+            config.AutoCheckUpdatesOnLaunch = ChkAutoUpdate.IsChecked == true;
+            config.MinimizeToTrayOnClose = ChkMinimizeTray.IsChecked == true;
+            config.InstallToActiveProfile = ChkActiveProfile.IsChecked == true;
+            config.VerifySha256BeforeInstall = true;
+            ModInstallService.SaveConfig(config);
+            SetStatus("Application settings saved");
+        }
+
+        private void AddRepoUrlBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            AddRepoPlaceholder.Visibility = string.IsNullOrEmpty(AddRepoUrlBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void OpenRepoHome_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            try { Process.Start(new ProcessStartInfo { FileName = "https://github.com/nonze-inz8/NOHUB", UseShellExecute = true }); } catch { }
+        }
+
+        private async void CheckUpdate_Click(object sender, RoutedEventArgs e) => await CheckForUpdatesAsync(silent: false);
+
+        private async void InstallAppUpdate_Click(object sender, RoutedEventArgs e)
+        {
+            if (pendingAppRelease == null || isUpdatingApp) return;
+            await RunAppSelfUpdateAsync(pendingAppRelease);
+        }
+
+        private async Task CheckForUpdatesAsync(bool silent)
+        {
+            if (!silent)
+            {
+                SettingsUpdateStatus.Text = "Checking…";
+                SettingsUpdateStatus.Foreground = (Brush)FindResource("TextSecondary");
+            }
+            var latest = await ModInstallService.CheckLatestAppReleaseAsync(HubConfig.OfficialRepoSlug);
+            if (latest == null || string.IsNullOrEmpty(latest.TagName))
+            {
+                pendingAppRelease = null;
+                InstallAppUpdateBtn.Visibility = Visibility.Collapsed;
+                SettingsUpdateStatus.Text = $"✓ Up to date (v{CurrentAppVersion})";
+                SettingsUpdateStatus.Foreground = (Brush)FindResource("AccentGreen");
+                return;
+            }
+            if (ModInstallService.CompareVersions(latest.TagName, CurrentAppVersion) > 0)
+            {
+                pendingAppRelease = latest;
+                SettingsUpdateStatus.Text = $"Update available: {latest.TagName}";
+                SettingsUpdateStatus.Foreground = (Brush)FindResource("AccentAmber");
+                InstallAppUpdateBtn.Content = $"Update to {latest.TagName}";
+                InstallAppUpdateBtn.Visibility = Visibility.Visible;
+
+                if (!string.IsNullOrEmpty(latest.DownloadUrl))
+                {
+                    string notes = (latest.ReleaseNotes ?? "").Trim();
+                    if (notes.Length > 420) notes = notes[..420].TrimEnd() + "…";
+                    string msg = $"A new version of NOHub is available: v{CurrentAppVersion} → {latest.TagName}\n\n"
+                               + (string.IsNullOrEmpty(notes) ? "" : $"{notes}\n\n")
+                               + "Your settings, installed list, and profiles inside data\\ will be preserved.";
+                    if (ConfirmDarkDialog($"NOHub {latest.TagName} Available", msg, "Update & Restart", "Later", "AccentAmber"))
+                        await RunAppSelfUpdateAsync(latest);
+                }
+            }
+            else
+            {
+                pendingAppRelease = null;
+                InstallAppUpdateBtn.Visibility = Visibility.Collapsed;
+                SettingsUpdateStatus.Text = $"✓ Up to date (v{CurrentAppVersion})";
+                SettingsUpdateStatus.Foreground = (Brush)FindResource("AccentGreen");
+            }
+        }
+
+        private async Task RunAppSelfUpdateAsync(ModInstallService.AppReleaseInfo release)
+        {
+            if (isUpdatingApp || release == null) return;
+            isUpdatingApp = true;
+            InstallAppUpdateBtn.IsEnabled = false;
+            var prog = new Progress<(int Percent, string Label)>(p =>
+            {
+                SettingsUpdateStatus.Text = p.Label;
+                SettingsUpdateStatus.Foreground = (Brush)FindResource("AccentAmber");
+                InstallAppUpdateBtn.Content = $"{p.Percent}%";
+                SetStatus($"NOHub update: {p.Label}");
+            });
+
+            var (ok, message) = await ModInstallService.DownloadAndApplyPortableUpdateAsync(release, prog);
+            if (ok)
+            {
+                SetStatus(message);
+                await Task.Delay(250);
+                isRealExit = true;
+                Application.Current.Shutdown();
+            }
+            else
+            {
+                isUpdatingApp = false;
+                InstallAppUpdateBtn.IsEnabled = true;
+                InstallAppUpdateBtn.Content = $"Update to {release.TagName}";
+                SettingsUpdateStatus.Text = "Update failed";
+                SettingsUpdateStatus.Foreground = (Brush)FindResource("DangerRed");
+                SetStatus(message, warn: true);
+            }
+        }
+
+        // Launch buttons
+        private void PlayModded_Click(object sender, RoutedEventArgs e)
+        {
+            var (ok, msg) = ModInstallService.LaunchGame(config.GameDir, modded: true);
+            SetStatus(msg, warn: !ok);
+        }
+
+        private void PlayVanilla_Click(object sender, RoutedEventArgs e)
+        {
+            var (ok, msg) = ModInstallService.LaunchGame(config.GameDir, modded: false);
+            SetStatus(msg, warn: !ok);
+        }
+
+        private void SetStatus(string text, bool warn = false)
+        {
+            StatusText.Text = text;
+            StatusDot.Fill = (Brush)FindResource(warn ? "AccentAmber" : "AccentGreen");
+            if (statusResetTimer == null)
+            {
+                statusResetTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4.5) };
+                statusResetTimer.Tick += (_, _) =>
+                {
+                    statusResetTimer.Stop();
+                    int enabled = config.Repositories.Count(r => r.IsEnabled);
+                    int online = ModInstallService.LastRepoStatuses.Values.Count(s => s.IsOnline);
+                    StatusText.Text = mergedMods.Count > 0
+                        ? $"{mergedMods.Count} mods · {online}/{enabled} sources online"
+                        : "Ready";
+                    StatusDot.Fill = (Brush)FindResource(enabled > 0 && online == enabled ? "AccentGreen" : "AccentAmber");
+                };
+            }
+            statusResetTimer.Stop();
+            statusResetTimer.Start();
+        }
+    }
+}

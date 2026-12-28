@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+v*/
+builds/
+data/
+dist/
+out/
+NOHub.exe
+/NOHub_Author_Guide.pdf
+NOHub_Security_And_Verification_Audit.txt
+# Security scanner source lives in private repo nonze-inz8/NOHUB-Scanner
+src/ModScanner/
+src/ModScanner.Cli/

@@ -1,0 +1,347 @@
+{
+  "schema_version": 2,
+  "next_id": 8,
+  "updated_at": "2026-12-28T16:34:30Z",
+  "mods": {
+    "bepinex": {
+      "name": "BepInEx",
+      "author": "BepInEx Team",
+      "owner_github_id": 0,
+      "category": "Other",
+      "is_core": true,
+      "core_type": "bepinex",
+      "core_badge": "Required",
+      "description": "Core Unity modding framework required by almost all Nuclear Option plugins (Doorstop + BepInEx 5 win-x64).",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-27T00:00:00Z",
+      "updated_at": "2026-12-27T00:00:00Z",
+      "discussion_issue_number": null,
+      "discussion_url": "",
+      "versions": {
+        "5.4.23.6": {
+          "download_url": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip",
+          "sha256": "6c57a714a892efb4e9e1fef63d608a3391f30ec984031c465404e4ee381a0755",
+          "size_bytes": 642076,
+          "game_version": "0.35",
+          "dependencies": [],
+          "dlls_scanned": 0,
+          "changelog": "Official BepInEx 5.4.23.6 (win_x64) release.",
+          "published_at": "2026-12-27T00:00:00Z",
+          "signature": "KF+pssp5b1yX6IkqgBK2YVG6NRP29Ufc9xcuvWGBdCuaq1C/AgY7sneyUSDow17ZZvVheNRh23CpgDY+tJ3TDw=="
+        }
+      },
+      "is_ai_assisted": false,
+      "preview_3d_url": ""
+    },
+    "blueprinter": {
+      "name": "Blueprinter",
+      "author": "nikkorap",
+      "owner_github_id": 0,
+      "category": "Other",
+      "is_core": true,
+      "core_type": "blueprinter",
+      "core_badge": "Core",
+      "description": "Content loader mod for Nuclear Option that adds custom vehicles, weapons, and .nobp addon packages.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-27T00:00:00Z",
+      "updated_at": "2026-12-27T00:00:00Z",
+      "discussion_issue_number": null,
+      "discussion_url": "",
+      "versions": {
+        "2.2.2": {
+          "download_url": "https://github.com/nikkorap/NOBlueprinter-Releases/releases/download/2.2.2/Blueprinter_2.2.2.dll",
+          "sha256": "565f76e22aa4284bb5e6b463be3601660a9ae6976a5658e5418e3ef3fec84945",
+          "size_bytes": 124416,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "dlls_scanned": 1,
+          "changelog": "Official Blueprinter 2.2.2 release for Nuclear Option.",
+          "published_at": "2026-12-27T00:00:00Z",
+          "signature": "J96jeYXtnEjxtiB/38G/On5uWbBRMvTWmKcbBUTPSYxNF9uOhU9enDBcDl2IdPOCLhS0ZOVDkAaPlIarm5ccBA=="
+        }
+      },
+      "is_ai_assisted": false,
+      "preview_3d_url": ""
+    },
+    "1": {
+      "name": "WinterMod",
+      "author": "nonze-inz8",
+      "owner_github_id": 353422575,
+      "category": "Maps",
+      "description": "Winter atmosphere and snow weather overhaul for Nuclear Option.",
+      "icon": "https://raw.githubusercontent.com/nonze-inz8/WinterMod/main/media/wintermod.png",
+      "screenshots": [],
+      "published_at": "2026-12-27T04:25:45Z",
+      "updated_at": "2026-12-27T04:25:45Z",
+      "discussion_issue_number": 4,
+      "discussion_url": "https://github.com/nonze-inz8/NOHUB/issues/4",
+      "versions": {
+        "1.0.0": {
+          "download_url": "https://github.com/nonze-inz8/WinterMod/releases/download/v1.0.0/WinterMod_v1.0.0.dll",
+          "sha256": "e109f8a4b84c90dd3d7d9a792529c673e0639e1030502cb7a25d8b29f7f4083a",
+          "size_bytes": 182272,
+          "game_version": "0.34",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "dlls_scanned": 1,
+          "changelog": "Winter atmosphere and snow weather overhaul for Nuclear Option.",
+          "published_at": "2026-12-27T04:25:45Z",
+          "signature": "LNeeTU8Plxh2DZMM9KYnPOAlD3GjsmEylebYRnqBmwjQok5Gi2po3QuWoQWv5AOylyJe9vtO5VZ1o4kTfQHiAQ=="
+        }
+      },
+      "is_ai_assisted": false,
+      "preview_3d_url": ""
+    },
+    "2": {
+      "name": "Atlas-8x8",
+      "author": "nonze-inz8",
+      "owner_github_id": 353422575,
+      "category": "Vehicles",
+      "description": "Atlas 8x8 ground vehicle mod for Nuclear Option by NONZE.",
+      "icon": "https://raw.githubusercontent.com/nonze-inz8/Atlas-8x8/main/media/atlas-8x8.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/nonze-inz8/Atlas-8x8/main/media/atlas-8x8_1.png",
+        "https://raw.githubusercontent.com/nonze-inz8/Atlas-8x8/main/media/atlas-8x8_2.png",
+        "https://raw.githubusercontent.com/nonze-inz8/Atlas-8x8/main/media/atlas-8x8_3.png"
+      ],
+      "published_at": "2026-12-27T06:06:15Z",
+      "updated_at": "2026-12-27T06:06:15Z",
+      "versions": {
+        "1.2.0": {
+          "download_url": "https://github.com/nonze-inz8/Atlas-8x8/releases/download/v1.2.0/Atlas8x8_v1.2.0.dll",
+          "sha256": "34ced7ec226734e04178ee37dac1d8bb0352db81f445e42f0dfb28221bd485a4",
+          "size_bytes": 8941568,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "scanner_version": "2.5.0",
+          "policy_version": "2026.12.27-v2.5",
+          "changelog": "Atlas 8x8 ground vehicle mod for Nuclear Option by NONZE.",
+          "published_at": "2026-12-27T06:06:15Z",
+          "signature": "fBQti+2gcHyQ5k3Anne0m9FFOuzojMxw5aByYjUVLIsZ93ilPonlM3NTpmr72Bk+Yz0C7EdjV1IOOTwFw4wSBA=="
+        }
+      },
+      "is_ai_assisted": false,
+      "preview_3d_url": ""
+    },
+    "3": {
+      "name": "Drone Pack",
+      "author": "nonze-inz8",
+      "owner_github_id": 353422575,
+      "category": "Vehicles",
+      "description": "NONZE Drone Pack for Nuclear Option.",
+      "icon": "https://raw.githubusercontent.com/nonze-inz8/Drone-Pack/main/media/drone-pack.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/nonze-inz8/Drone-Pack/main/media/drone-pack_1.png",
+        "https://raw.githubusercontent.com/nonze-inz8/Drone-Pack/main/media/drone-pack_2.png",
+        "https://raw.githubusercontent.com/nonze-inz8/Drone-Pack/main/media/drone-pack_3.png"
+      ],
+      "published_at": "2026-12-27T06:06:15Z",
+      "updated_at": "2026-12-27T06:06:15Z",
+      "versions": {
+        "1.0.0": {
+          "download_url": "https://github.com/nonze-inz8/Drone-Pack/releases/download/v1.0.0/NONZE_DRONE_pack_V1.0.0.dll",
+          "sha256": "8695df5b11e2f71c80a96c8a70d52a2edc63b6efdf54711e7e66c63045746007",
+          "size_bytes": 8077312,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "scanner_version": "2.5.0",
+          "policy_version": "2026.12.27-v2.5",
+          "changelog": "NONZE Drone Pack for Nuclear Option.",
+          "published_at": "2026-12-27T06:06:15Z",
+          "signature": "JomS0uWUew54B870w860vwnh1nWWx/r/e8OkZfRXyoGg5BT1wi4kbFCXZfZ4Qkhg1GQauCcEdjJtnsrY2s5hDw=="
+        }
+      },
+      "is_ai_assisted": false,
+      "preview_3d_url": ""
+    },
+    "4": {
+      "name": "MiG-31KBM",
+      "author": "nonze-inz8",
+      "owner_github_id": 353422575,
+      "category": "Vehicles",
+      "description": "MiG-31KBM interceptor aircraft mod for Nuclear Option by NONZE.",
+      "icon": "https://raw.githubusercontent.com/nonze-inz8/MiG-31KBM/main/media/mig-31kbm.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/nonze-inz8/MiG-31KBM/main/media/mig-31kbm_1.png",
+        "https://raw.githubusercontent.com/nonze-inz8/MiG-31KBM/main/media/mig-31kbm_2.png",
+        "https://raw.githubusercontent.com/nonze-inz8/MiG-31KBM/main/media/mig-31kbm_3.png"
+      ],
+      "published_at": "2026-12-27T06:06:15Z",
+      "updated_at": "2026-12-27T06:06:15Z",
+      "versions": {
+        "2.0.0": {
+          "download_url": "https://github.com/nonze-inz8/MiG-31KBM/releases/download/v2.0.0/MiG31KBM_v2.0.0.dll",
+          "sha256": "f82aa69887e6a1d488c96f693d15fec20f8fddb7f7cc084ba64bbe0be2452297",
+          "size_bytes": 16056832,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "scanner_version": "2.5.0",
+          "policy_version": "2026.12.27-v2.5",
+          "changelog": "MiG-31KBM interceptor aircraft mod for Nuclear Option by NONZE.",
+          "published_at": "2026-12-27T06:06:15Z",
+          "signature": "0c5/ki9Y8ooRa8cVFc/zPH1CB2czMLm7JY9tO/0Pph/SfdzXMgFxXNlSve+l8WvXXe74UPN3Gzp1emOzYuFICA=="
+        }
+      },
+      "is_ai_assisted": false,
+      "preview_3d_url": "https://raw.githubusercontent.com/nonze-inz8/MiG-31KBM/main/media/mig-31kbm.glb"
+    },
+    "5": {
+      "name": "Su-34 Fullback",
+      "author": "nonze-inz8",
+      "owner_github_id": 353422575,
+      "category": "Vehicles",
+      "description": "Su-34 Fullback strike aircraft mod for Nuclear Option by NONZE.",
+      "icon": "https://raw.githubusercontent.com/nonze-inz8/Su-34-Fullback/main/media/su-34-fullback.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/nonze-inz8/Su-34-Fullback/main/media/su-34-fullback_1.png",
+        "https://raw.githubusercontent.com/nonze-inz8/Su-34-Fullback/main/media/su-34-fullback_2.png",
+        "https://raw.githubusercontent.com/nonze-inz8/Su-34-Fullback/main/media/su-34-fullback_3.png"
+      ],
+      "published_at": "2026-12-27T06:06:15Z",
+      "updated_at": "2026-12-27T06:06:15Z",
+      "versions": {
+        "2.0.0": {
+          "download_url": "https://github.com/nonze-inz8/Su-34-Fullback/releases/download/v2.0.0/Su34Fullback_V2.0.0.dll",
+          "sha256": "b79a00786540b682671d3d76eca83d8ea105f14a63af4e4b9fbcf3d24396ee22",
+          "size_bytes": 28353024,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "scanner_version": "2.5.0",
+          "policy_version": "2026.12.27-v2.5",
+          "changelog": "Su-34 Fullback strike aircraft mod for Nuclear Option by NONZE.",
+          "published_at": "2026-12-27T06:06:15Z",
+          "signature": "03z2DITYPzQfe1wT9moPzfMauHq/rHOlRTRuprQ/GLwgdT4C8lz3g6RiLYd6+HoyTtT8+CY0MEtORptv2e/WAg=="
+        }
+      },
+      "is_ai_assisted": false,
+      "preview_3d_url": "https://raw.githubusercontent.com/nonze-inz8/Su-34-Fullback/main/media/su-34-fullback.glb"
+    },
+    "6": {
+      "name": "Submarine Pack",
+      "author": "nonze-inz8",
+      "owner_github_id": 353422575,
+      "category": "Vehicles",
+      "description": "Submarine Pack naval mod for Nuclear Option by NONZE.",
+      "icon": "https://raw.githubusercontent.com/nonze-inz8/submarine-pack/main/media/submarine-pack.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/nonze-inz8/submarine-pack/main/media/submarine-pack_1.png",
+        "https://raw.githubusercontent.com/nonze-inz8/submarine-pack/main/media/submarine-pack_2.png",
+        "https://raw.githubusercontent.com/nonze-inz8/submarine-pack/main/media/submarine-pack_3.png"
+      ],
+      "published_at": "2026-12-27T06:06:15Z",
+      "updated_at": "2026-12-27T16:50:22Z",
+      "versions": {
+        "2.0.0": {
+          "download_url": "https://github.com/nonze-inz8/submarine-pack/releases/download/v2.0.0/Submarine_pack_v2.0.0.dll",
+          "sha256": "0ac2566b65f70112baead3dfaecb0a1a2cd2fc93b3adc19b2dc9a59c81e0d540",
+          "size_bytes": 117621760,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "scanner_version": "2.5.0",
+          "policy_version": "2026.12.27-v2.5",
+          "changelog": "Submarine Pack naval mod for Nuclear Option by NONZE.",
+          "published_at": "2026-12-27T06:06:15Z",
+          "signature": "DABORDI9qlH5vzx0XGhqrE2t+btCDiO4v5DvSjaygs/X789ehBhGlgS/XKUU8RrBN9jXzy7JPuNRCuFcYFaEAw=="
+        },
+        "3.0.0": {
+          "download_url": "https://github.com/nonze-inz8/submarine-pack/releases/download/v3.0.0/Submarine_pack_v3.0.0.dll",
+          "sha256": "a4b76caaeb88c2bad01c82eaf4409ae5e5de30a977e97d69790c31d17cb585b9",
+          "size_bytes": 117622272,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "scanner_version": "2.5.0",
+          "policy_version": "2026.12.27-v2.5",
+          "changelog": "bug fix",
+          "published_at": "2026-12-27T16:50:22Z",
+          "signature": "0FxflfzNz7ovjCkn2iR/3G91vw81ewatURq1G851Jb1h7hh+5K6G9p67xR1JS0obgvbqckuGDwb1sc2iNlP/CA=="
+        }
+      },
+      "is_ai_assisted": true,
+      "preview_3d_url": "https://raw.githubusercontent.com/nonze-inz8/submarine-pack/main/media/sub-akula.glb",
+      "preview_3d_models": [
+        {
+          "name": "Akula 941",
+          "url": "https://raw.githubusercontent.com/nonze-inz8/submarine-pack/main/media/sub-akula.glb"
+        },
+        {
+          "name": "Belgorod",
+          "url": "https://raw.githubusercontent.com/nonze-inz8/submarine-pack/main/media/sub-belgorod.glb"
+        },
+        {
+          "name": "Borei",
+          "url": "https://raw.githubusercontent.com/nonze-inz8/submarine-pack/main/media/sub-borei.glb"
+        },
+        {
+          "name": "Columbia",
+          "url": "https://raw.githubusercontent.com/nonze-inz8/submarine-pack/main/media/sub-columbia.glb"
+        },
+        {
+          "name": "Ohio",
+          "url": "https://raw.githubusercontent.com/nonze-inz8/submarine-pack/main/media/sub-ohio.glb"
+        }
+      ]
+    },
+    "7": {
+      "name": "NO-Bridge",
+      "author": "nonze-inz8",
+      "owner_github_id": 353422575,
+      "category": "Scripts",
+      "is_ai_assisted": false,
+      "preview_3d_url": "",
+      "description": "NO-Bridge utility for Nuclear Option by NONZE.",
+      "icon": "https://raw.githubusercontent.com/nonze-inz8/NO-Bridge/main/media/no-bridge.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/nonze-inz8/NO-Bridge/main/media/no-bridge.png"
+      ],
+      "published_at": "2026-12-28T16:34:30Z",
+      "updated_at": "2026-12-28T16:34:30Z",
+      "versions": {
+        "2.3.0": {
+          "download_url": "https://github.com/nonze-inz8/NO-Bridge/releases/download/v2.3.0/NO-Bridge_v2.3.0_DLLsOnly.zip",
+          "sha256": "9da40e214581ebd3627933f6d42c3cd21a7ddad349cdcc3ae48959662f3bd313",
+          "size_bytes": 39752,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 2,
+          "scanner_version": "3.2.0",
+          "policy_version": "2026.12.28-v3.2",
+          "changelog": "NO-Bridge utility for Nuclear Option by NONZE.",
+          "published_at": "2026-12-28T16:34:30Z",
+          "signature": "Ap/1vUC2K7ZWs1J5JOC9T/XHetsi+vTupwmpmLNiylHFuQolHWayoQ9PkrATUG+79nsjKHROHvXGhwMH6111Ag=="
+        }
+      }
+    }
+  }
+}

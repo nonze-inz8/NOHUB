@@ -1,0 +1,120 @@
+name: Submit Mod
+description: Submit a new Nuclear Option mod to NOHub.
+title: "New Mod Submission"
+labels: ["mod-submission"]
+body:
+  - type: input
+    id: mod-name
+    attributes:
+      label: "📦 Mod Name"
+      description: Display name shown in NOHub and on the website.
+      placeholder: My Awesome Mod
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "📝 Description"
+      description: Short description of what your mod adds or changes.
+      placeholder: Describe your mod here...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: "🏷️ Category"
+      description: Required — select a real category.
+      options:
+        - "None (Select Category)"
+        - Vehicles
+        - Weapons
+        - UI/HUD
+        - Sound
+        - Maps
+        - Scripts
+        - Server
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: ai-assisted
+    attributes:
+      label: "🤖 AI Assisted"
+      description: Required — specify whether this mod was created with AI assistance.
+      options:
+        - "None (Select)"
+        - "No — Human-made"
+        - "Yes — AI-assisted"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: "🔖 Version (SemVer)"
+      description: Exact immutable version (`MAJOR.MINOR.PATCH`).
+      placeholder: 1.0.0
+    validations:
+      required: true
+
+  - type: input
+    id: download-url
+    attributes:
+      label: "🔗 Direct Release Download URL"
+      description: Direct GitHub Releases asset ending in `.zip`, `.dll`, or `.nobp`.
+      placeholder: https://github.com/user/repo/releases/download/v1.0.0/Mod_1.0.0.zip
+    validations:
+      required: true
+
+  - type: input
+    id: game-version
+    attributes:
+      label: "🎮 Nuclear Option Version"
+      description: Compatible game version (e.g. `0.35`).
+      placeholder: "0.35"
+      value: "0.35"
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "📸 Images (up to 10)"
+      description: Drag & drop up to 10 images, paste repo paths (e.g. `media/shot1.png`), GitHub links, or direct `https://...` URLs. The first image is used as the mod icon.
+      placeholder: |
+        media/icon.png
+        media/screenshot1.png
+    validations:
+      required: false
+
+  - type: textarea
+    id: preview-3d
+    attributes:
+      label: "🧊 3D Preview Models (.glb, optional)"
+      description: Repo path (e.g. `media/model.glb`), GitHub `/blob/` or `raw.githubusercontent.com` URL, or GitHub Releases `.glb` URL. For packs, put one `.glb` per line (up to 10).
+      placeholder: media/model.glb
+    validations:
+      required: false
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: "🧩 Dependencies (optional)"
+      description: One or multiple dependencies, comma or newline separated (e.g. `bepinex@5.4.23.6, blueprinter@2.2.2`).
+      placeholder: |
+        bepinex@5.4.23.6
+        blueprinter@2.2.2
+    validations:
+      required: false
+
+  - type: textarea
+    id: conflicts
+    attributes:
+      label: "⚠️ Conflicting Mods (optional)"
+      description: Incompatible mod IDs or names, comma or newline separated.
+      placeholder: "e.g. 2, old-weather-mod"
+    validations:
+      required: false

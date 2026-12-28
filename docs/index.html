@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOHub — Nuclear Option Mod Manager</title>
+  <link rel="icon" type="image/png" href="./logo-mark.png?v=2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Oxanium:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <style>
+    :root {
+      --bg: #111315;
+      --nav-bg: rgba(17, 19, 21, 0.90);
+      --hero-bg: #0d0f11;
+      --surface: #171a1e;
+      --surface-2: #121518;
+      --surface-hover: #1d2126;
+      --surface-active: rgba(245, 158, 11, 0.11);
+      --border: #262a30;
+      --border-hi: #383e47;
+      --accent: #e8631a;
+      --accent-hover: #f97316;
+      --accent-fg: #ffffff;
+      --accent-soft: #fb923c;
+      --text: #f3f4f6;
+      --text-2: #b8bfc9;
+      --desc: #9ea6b2;
+      --muted: #767f8c;
+      --green: #34d399;
+      --amber: #f59e0b;
+      --red: #f87171;
+      --mono: "Oxanium", "Segoe UI", sans-serif;
+      --sans: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+      --code: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      scrollbar-color: #30353e #111315;
+      scrollbar-width: thin;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #111315; }
+    ::-webkit-scrollbar-thumb { background: #30353e; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #434a57; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+
+    /* Sticky Top Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 80;
+      height: 60px;
+      width: 100%;
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1560px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-icon img { width: 34px; height: 34px; object-fit: contain; display: block; }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+    .brand-name { font-family: var(--mono); font-size: 15.5px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border-hi);
+      background: #1c1f24;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .btn:hover {
+      background: #24282f;
+      border-color: #4a515e;
+    }
+    .btn.primary {
+      background: var(--accent);
+      border-color: #f97316;
+      color: var(--accent-fg);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    .btn.primary:hover {
+      background: var(--accent-hover);
+      border-color: #fb923c;
+    }
+    .btn.green {
+      background: #0d6e4e;
+      border-color: #14855f;
+      color: #fff;
+    }
+    .btn.green:hover {
+      background: #10825c;
+      border-color: #18a173;
+    }
+    .btn svg { width: 14px; height: 14px; fill: currentColor; flex-shrink: 0; }
+
+    /* High-Craft Tactical Hero */
+    .hero {
+      position: relative;
+      width: 100%;
+      background: var(--hero-bg);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      min-height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hero-bg-img {
+      position: absolute;
+      inset: 0;
+      background: url('./hero-banner.jpg?v=3') center center / cover no-repeat;
+      opacity: 0.90;
+      pointer-events: none;
+    }
+    .hero-sheen {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 38% 78% at 50% 50%, rgba(13, 15, 17, 0.55) 0%, rgba(13, 15, 17, 0.12) 60%, rgba(13, 15, 17, 0.35) 100%),
+        linear-gradient(to bottom, rgba(17, 19, 21, 0.12) 0%, rgba(17, 19, 21, 0) 20%, rgba(17, 19, 21, 0) 80%, rgba(17, 19, 21, 0.90) 100%);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 58px 24px 54px;
+      max-width: 720px;
+    }
+    .hero-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid #353942;
+      background: rgba(20, 22, 26, 0.80);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 400;
+      letter-spacing: 0.07em;
+      color: #d6dae2;
+      margin-bottom: 18px;
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18);
+      animation: statusPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes statusPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .hero h1 {
+      font-family: var(--mono);
+      font-size: 50px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      color: #f8fafc;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75);
+    }
+    .hero-sub {
+      margin-top: 12px;
+      font-size: 16px;
+      font-weight: 400;
+      color: #d2d7df;
+      line-height: 1.5;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+    }
+    .hero-telemetry {
+      margin-top: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid #2e333c;
+      background: rgba(20, 22, 26, 0.80);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .hero-telemetry strong {
+      color: #fb923c;
+      font-weight: 700;
+      margin-right: 5px;
+    }
+    .tel-sep {
+      width: 1px;
+      height: 12px;
+      background: #3b3f4a;
+    }
+
+    /* Main Two-Column Catalog Layout */
+    .main {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* Left Sticky Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 84px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cat-item {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px 8px 12px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-2);
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      text-align: left;
+    }
+    .cat-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .cat-item svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.8;
+    }
+    .cat-item:hover {
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text);
+    }
+    .cat-item.active {
+      background: rgba(249, 115, 22, 0.12);
+      border-color: rgba(249, 115, 22, 0.28);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .cat-item.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      bottom: 7px;
+      width: 2px;
+      border-radius: 2px;
+      background: #f97316;
+    }
+    .cat-item.active svg { opacity: 1; color: #fb923c; }
+    .cat-count {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .cat-item.active .cat-count { color: #d6dae2; }
+
+    .sidebar-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 12px 2px;
+    }
+    .sidebar-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Custom Dropdown */
+    .cdd { position: relative; width: 100%; user-select: none; }
+    .cdd-btn {
+      width: 100%;
+      height: 36px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0 11px;
+      color: #d4d4d8;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .cdd-btn:hover, .cdd.open .cdd-btn {
+      border-color: var(--border-hi);
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+    .cdd.active-filter .cdd-btn {
+      border-color: rgba(249, 115, 22, 0.72);
+      background: rgba(232, 99, 26, 0.14);
+      color: #fff;
+    }
+    .news-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 13px 15px;
+      cursor: pointer;
+      transition: border-color .14s ease, background .14s ease;
+    }
+    .news-card:hover {
+      border-color: rgba(249, 115, 22, 0.45);
+      background: var(--surface-hover);
+    }
+    .news-badge-new {
+      font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+      background: rgba(232,99,26,0.18); border: 1px solid rgba(249,115,22,0.55); color: #fb923c;
+    }
+    .news-badge-type {
+      font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+    }
+    .news-badge-type.rel { background: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.45); color: #34d399; }
+    .news-badge-type.upd { background: rgba(2,132,199,0.14); border: 1px solid rgba(56,189,248,0.45); color: #38bdf8; }
+    .news-badge-src {
+      font-size: 9.5px; font-weight: 600; padding: 2px 6px; border-radius: 4px;
+      background: #1d222a; border: 1px solid #2e3642; color: #b8bfc9;
+    }
+    .official-shield { width: 13px; height: 13px; stroke: #34d399; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .tag.compat-warn { border-color: rgba(245,158,11,0.42); background: rgba(245,158,11,0.14); color: #fbbf24; font-size: 9.5px; height: 18px; padding: 0 5px; }
+    .cdd-btn .chev {
+      display: flex;
+      align-items: center;
+      color: var(--muted);
+      transition: transform 0.14s ease;
+    }
+    .cdd-btn .chev svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .cdd.open .cdd-btn .chev { transform: rotate(180deg); color: #fafafa; }
+    .cdd-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 100%;
+      background: #1e2024;
+      border: 1px solid var(--border-hi);
+      border-radius: 7px;
+      padding: 4px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      z-index: 60;
+      display: none;
+      max-height: 240px;
+      overflow-y: auto;
+      white-space: nowrap;
+    }
+    .modal .cdd-menu { top: auto; bottom: calc(100% + 4px); }
+    .cdd.open .cdd-menu { display: block; }
+    .cdd-opt {
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      color: var(--text-2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cdd-opt:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+    .cdd-opt.active { background: rgba(249, 115, 22, 0.16); color: #fdba74; font-weight: 600; }
+
+    /* Right Catalog Column */
+    .catalog-col { min-width: 0; }
+    .search-wrap {
+      position: relative;
+      margin-bottom: 22px;
+    }
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search {
+      width: 100%;
+      height: 42px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 14px 0 40px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .search::placeholder { color: #646d7a; }
+    .search:focus {
+      border-color: #f97316;
+      background: #14171b;
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .section-head h2 {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .count {
+      font-size: 13.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 4-Column Card Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 15px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+      min-width: 0;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .card:hover {
+      border-color: rgba(249, 115, 22, 0.45);
+      background: var(--surface-hover);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .card.core {
+      border-color: #2f2f38;
+    }
+    .card.core:hover {
+      border-color: #454552;
+    }
+    .card-top {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      min-width: 0;
+    }
+    .icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 7px;
+      flex-shrink: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #d4d4d8;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .icon.core-bep { background: #1c1915; border-color: #383026; color: #e2c79a; }
+    .icon.core-bp { background: #1c2430; border-color: #303d4f; color: #f4f4f5; }
+    .card-title-wrap { min-width: 0; flex: 1; }
+    .card h3 {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+    .meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow: hidden;
+      font-variant-numeric: tabular-nums;
+    }
+    .meta-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .meta .tag {
+      height: 18px;
+      padding: 0 6px;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    .tags {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 21px;
+      padding: 0 7px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      border: 1px solid var(--border-hi);
+      background: rgba(255, 255, 255, 0.045);
+      color: #d6dae2;
+      white-space: nowrap;
+    }
+    .tag.green {
+      border-color: rgba(52, 211, 153, 0.30);
+      background: rgba(16, 185, 129, 0.11);
+      color: #6ee7b7;
+    }
+    .tag.req {
+      border-color: rgba(248, 113, 113, 0.36);
+      background: rgba(220, 38, 38, 0.15);
+      color: #fca5a5;
+    }
+    .tag.core-tag {
+      border-color: #34343e;
+      background: #1b1b21;
+      color: #d4d4d8;
+    }
+    .tag.amber {
+      border-color: rgba(234, 179, 8, 0.36);
+      background: rgba(234, 179, 8, 0.12);
+      color: #fde047;
+    }
+    .tag.gray {
+      border-color: #292932;
+      background: var(--surface-2);
+      color: #a1a1aa;
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+    .tag.ai {
+      border-color: rgba(168, 85, 247, 0.38);
+      background: rgba(168, 85, 247, 0.13);
+      color: #d8b4fe;
+    }
+
+    .desc {
+      font-size: 12.5px;
+      color: var(--desc);
+      line-height: 1.48;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 37px;
+    }
+    .card-stats {
+      margin-top: auto;
+      padding-top: 9px;
+      border-top: 1px solid #292c33;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .dl-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .empty {
+      grid-column: 1 / -1;
+      text-align: left;
+      color: var(--muted);
+      padding: 28px 2px;
+      font-size: 13.5px;
+    }
+
+    /* Footer */
+    .site-footer {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .site-footer a { color: var(--text-2); text-decoration: none; }
+    .site-footer a:hover { color: var(--text); }
+
+    /* Modals */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 5, 7, 0.80);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 120;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+    .backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .modal {
+      width: 100%;
+      max-width: 920px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 22px 24px 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      opacity: 0;
+      transform: translateY(14px) scale(0.975);
+      transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .backdrop.open .modal {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .modal.narrow { max-width: 540px; }
+    .modal-head {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .modal-tab {
+      position: relative;
+      background: none;
+      border: none;
+      padding: 9px 14px 10px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: color 0.14s ease;
+      white-space: nowrap;
+    }
+    .modal-tab:hover { color: var(--text); }
+    .modal-tab.active { color: #f8fafc; }
+    .modal-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: #f97316;
+      border-radius: 2px 2px 0 0;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active {
+      display: block;
+      animation: tabFade 0.16s ease;
+    }
+    @keyframes tabFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .modal-head .icon { width: 56px; height: 56px; border-radius: 8px; }
+    .close-btn {
+      margin-left: auto;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .close-btn:hover { color: var(--text); border-color: var(--border-hi); background: var(--surface-hover); }
+
+    .modal-cols { display: grid; grid-template-columns: 1.85fr 1fr; gap: 16px; }
+    .modal-section-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+    .info-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+    }
+    .info-row { margin-bottom: 10px; }
+    .info-row:last-child { margin-bottom: 0; }
+    .info-k { font-size: 11px; color: var(--muted); }
+    .info-v { font-size: 13px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .sha-line { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+    .sha-mono { font-family: var(--code); font-size: 11.5px; color: var(--green); }
+    .copy-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      border-radius: 5px;
+      padding: 3px 8px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .copy-btn:hover { background: var(--surface-hover); border-color: var(--border-hi); color: var(--text); }
+
+    .modal-desc {
+      font-size: 13.5px;
+      color: #b8bfc9;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 15px 16px;
+      min-height: 180px;
+    }
+    .gallery-wrap {
+      display: grid;
+      grid-template-columns: 34px 1fr 34px;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .gal-nav {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      cursor: pointer;
+      font-size: 18px;
+    }
+    .gal-nav:hover { color: var(--text); border-color: var(--border-hi); }
+    .gallery-main {
+      width: 100%;
+      height: 310px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #131417;
+      display: block;
+    }
+    .thumbs { display: flex; gap: 8px; overflow-x: auto; margin-top: 8px; }
+    .thumbs img {
+      height: 50px;
+      width: 86px;
+      object-fit: cover;
+      border-radius: 5px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.12s, border-color 0.12s;
+    }
+    .thumbs img.active, .thumbs img:hover { opacity: 1; border-color: #fafafa; }
+
+    .m3d-stage {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      background: #0f1114;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .m3d-stage:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      border: none;
+      border-radius: 0;
+    }
+    .m3d-stage model-viewer {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #0f1114;
+    }
+    .m3d-fs-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 12;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid #30353e;
+      background: rgba(17, 19, 21, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--text-2);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .m3d-fs-btn:hover {
+      color: var(--text);
+      border-color: rgba(249, 115, 22, 0.55);
+      background: rgba(26, 29, 34, 0.94);
+    }
+    .m3d-tabs-bar {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 24px);
+      display: none;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding: 5px;
+      border-radius: 8px;
+      background: rgba(17, 19, 21, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid #30353e;
+      z-index: 12;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .m3d-tabs-bar .pill {
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-2);
+    }
+    .m3d-tabs-bar .pill:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .m3d-tabs-bar .pill.active {
+      background: rgba(249, 115, 22, 0.18);
+      border-color: rgba(249, 115, 22, 0.45);
+      color: #fff;
+    }
+    .m3d-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      background: rgba(13, 15, 17, 0.96);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+    .m3d-loader.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .m3d-loader-top {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .m3d-pct {
+      color: #fb923c;
+      font-weight: 700;
+      min-width: 38px;
+      text-align: right;
+    }
+    .m3d-bar {
+      width: 240px;
+      max-width: 72%;
+      height: 6px;
+      border-radius: 999px;
+      background: #23272e;
+      overflow: hidden;
+      border: 1px solid #2e333c;
+    }
+    .m3d-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #e8631a, #fb923c);
+      border-radius: 999px;
+      transition: width 0.10s ease-out;
+    }
+    .m3d-loader-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 5px 11px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+      cursor: pointer;
+    }
+    .pill:hover { color: var(--text); border-color: var(--border-hi); }
+    .pill.active { background: var(--surface-active); border-color: #52525b; color: var(--text); }
+
+    .dep-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      margin: 4px 0;
+    }
+    .ver-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ver-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ver-card.latest {
+      border-color: rgba(52, 211, 153, 0.30);
+    }
+    .ver-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ver-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .ver-num {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .ver-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .ver-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .ver-actions .btn {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 11.5px;
+    }
+    .ver-changelog {
+      font-size: 12.5px;
+      color: #b8bfc9;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      padding-top: 8px;
+      border-top: 1px solid #1f2329;
+    }
+    .ver-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .modal-footer {
+      border-top: 1px solid var(--border);
+      margin-top: 16px;
+      padding-top: 14px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .footer-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    /* Startup Loading Splash */
+    #bootSplash {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background:
+        radial-gradient(ellipse 52% 48% at 50% 42%, rgba(232, 99, 26, 0.09), transparent 70%),
+        #0d0f11;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 20px;
+      transition: opacity 0.34s ease, visibility 0.34s ease;
+    }
+    #bootSplash.done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-logo {
+      width: 148px;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.55));
+    }
+    .splash-progress-wrap {
+      width: 340px;
+      max-width: 86vw;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .splash-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      color: var(--text-2);
+    }
+    .splash-pct {
+      color: #fb923c;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 38px;
+      text-align: right;
+    }
+    .splash-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #1c1f24;
+      border: 1px solid #2b3038;
+      overflow: hidden;
+    }
+    .splash-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e8631a, #fb923c);
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.45);
+    }
+    .splash-tip-box {
+      max-width: 500px;
+      text-align: center;
+      margin-top: 8px;
+      padding: 12px 18px;
+      border-radius: 8px;
+      border: 1px solid #23272e;
+      background: rgba(23, 26, 30, 0.72);
+    }
+    .splash-tip-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #fb923c;
+      margin-bottom: 5px;
+    }
+    .splash-tip-text {
+      font-size: 13.5px;
+      color: #d2d7df;
+      line-height: 1.48;
+    }
+
+    /* Responsive */
+    @media (max-width: 1340px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 1020px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .main { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .cat-list { flex-direction: row; flex-wrap: wrap; }
+      .cat-item { width: auto; }
+      .cat-item.active::before { display: none; }
+      .hero-svg-left, .hero-svg-right { opacity: 0.4; }
+    }
+    @media (max-width: 680px) {
+      .grid { grid-template-columns: 1fr; }
+      .modal-cols { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 40px; }
+      .hero-sub { font-size: 14px; }
+      .brand-sub { display: none; }
+      .nav-inner { padding: 0 16px; }
+      .main { padding: 20px 16px 48px; }
+      .tel-sep { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Startup Loading Screen (0% -> 100% + Tactical Tips) -->
+  <div id="bootSplash" aria-live="polite">
+    <img class="splash-logo" src="./logo.png?v=2" alt="NOHub" />
+    <div class="splash-progress-wrap">
+      <div class="splash-row">
+        <span id="splashLabel">INITIALIZING REGISTRY</span>
+        <span id="splashPct" class="splash-pct">0%</span>
+      </div>
+      <div class="splash-bar"><div id="splashBarFill" class="splash-bar-fill"></div></div>
+    </div>
+    <div class="splash-tip-box">
+      <div class="splash-tip-label">TACTICAL TIP</div>
+      <div id="splashTip" class="splash-tip-text"></div>
+    </div>
+  </div>
+
+  <!-- Sticky Top Navbar -->
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a class="brand" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
+        <span class="brand-icon" aria-hidden="true">
+          <img src="./logo-mark.png?v=2" alt="NOHub" />
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">NOHub</span>
+          <span class="brand-sub">Nuclear Option Mod Manager</span>
+        </span>
+      </a>
+
+      <div class="nav-actions">
+        <button type="button" id="newsNavBtn" class="btn" onclick="openNewsModal()">News</button>
+        <a id="dlAppBtn" class="btn primary" href="https://github.com/nonze-inz8/NOHUB/releases/latest" target="_blank" rel="noopener">Download NOHub</a>
+        <button type="button" class="btn" onclick="openSubmitChoice()">Submit Mod</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- High-Craft Tactical Hero -->
+  <header class="hero" id="top">
+    <div class="hero-bg-img" aria-hidden="true"></div>
+    <div class="hero-sheen" aria-hidden="true"></div>
+
+    <div class="hero-content">
+      <div class="hero-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        REGISTRY ONLINE
+      </div>
+      <h1>NOHub</h1>
+      <p class="hero-sub">Community Mod Hub &amp; Manager for Nuclear Option</p>
+      <div class="hero-telemetry">
+        <span><strong id="statMods">—</strong>Mods</span>
+        <span class="tel-sep" aria-hidden="true"></span>
+        <span><strong id="statDls">—</strong>Downloads</span>
+        <span class="tel-sep" aria-hidden="true"></span>
+        <span><strong id="statGameVer">NO 0.35</strong>Compatible</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Two-Column Catalog Layout -->
+  <main class="main" id="catalog">
+    <!-- Left Sticky Sidebar -->
+    <aside class="sidebar">
+      <div id="catBar" class="cat-list"></div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-filters">
+        <div class="cdd" id="sourceDropdown" style="display:none;">
+          <button type="button" class="cdd-btn">
+            <span class="cdd-label">Source: All</span>
+            <span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+          </button>
+          <div class="cdd-menu"></div>
+        </div>
+        <div class="cdd" id="gvDropdown">
+          <button type="button" class="cdd-btn">
+            <span class="cdd-label">Game Version: All</span>
+            <span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+          </button>
+          <div class="cdd-menu"></div>
+        </div>
+        <div class="cdd" id="aiDropdown">
+          <button type="button" class="cdd-btn">
+            <span class="cdd-label">AI Policy: All</span>
+            <span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+          </button>
+          <div class="cdd-menu"></div>
+        </div>
+        <div class="cdd" id="sortDropdown">
+          <button type="button" class="cdd-btn">
+            <span class="cdd-label">Sort: Newest</span>
+            <span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+          </button>
+          <div class="cdd-menu"></div>
+        </div>
+        <button type="button" id="resetFiltersBtn" class="btn" style="display:none;width:100%;height:34px;font-size:12px;" onclick="resetFilters()">Reset Filters</button>
+      </div>
+    </aside>
+
+    <!-- Right Catalog Column -->
+    <section class="catalog-col">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input id="searchBox" class="search" type="search" placeholder="Search mods by name, author, or #ID..." />
+      </div>
+
+      <div class="section-head">
+        <h2 id="sectionTitle">All Mods</h2>
+        <span id="modCount" class="count"></span>
+      </div>
+      <div id="list" class="grid"><div class="empty">Loading registry…</div></div>
+      <div id="loadMoreWrap" style="display:none;justify-content:center;margin-top:20px;">
+        <button type="button" id="loadMoreBtn" class="btn" onclick="loadMoreMods()">Load more mods</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>NOHub — Community Mod Registry for Nuclear Option</span>
+    <span style="display:flex;gap:18px;">
+      <a href="https://github.com/nonze-inz8/NOHUB" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/nonze-inz8/NOHUB#readme" target="_blank" rel="noopener">Rules &amp; Docs</a>
+    </span>
+  </footer>
+
+  <!-- 2-Column Mod Detail Modal -->
+  <div id="modalBackdrop" class="backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="icon" id="mIcon"></div>
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h2 id="mTitle" style="font-size:20px;font-weight:700;letter-spacing:-0.015em;"></h2>
+            <div id="mTags" class="tags"></div>
+          </div>
+          <div id="mMeta" class="meta" style="margin-top:5px;"></div>
+        </div>
+        <button class="close-btn" onclick="closeModal()" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab active" id="tabBtnDesc" onclick="switchModalTab('desc')">Description</button>
+        <button type="button" class="modal-tab" id="tabBtnShots" onclick="switchModalTab('shots')" style="display:none;">Screenshots</button>
+        <button type="button" class="modal-tab" id="tabBtn3d" onclick="switchModalTab('3d')" style="display:none;">3D Model</button>
+        <button type="button" class="modal-tab" id="tabBtnVersions" onclick="switchModalTab('versions')">Versions</button>
+      </div>
+
+      <div class="modal-cols">
+        <div style="min-width:0;">
+          <div id="tabDesc" class="tab-pane active">
+            <div class="modal-section-label">Description</div>
+            <div id="mDesc" class="modal-desc"></div>
+          </div>
+
+          <div id="tabVersions" class="tab-pane">
+            <div class="modal-section-label">Releases &amp; Changelog</div>
+            <div id="mVersionsList" class="ver-list"></div>
+          </div>
+
+          <div id="tabShots" class="tab-pane">
+            <div class="modal-section-label">Screenshots</div>
+            <div class="gallery-wrap">
+              <button class="gal-nav" onclick="stepShot(-1)" aria-label="Previous">&#x2039;</button>
+              <img id="mMainImg" class="gallery-main" src="" alt="Screenshot" />
+              <button class="gal-nav" onclick="stepShot(1)" aria-label="Next">&#x203A;</button>
+            </div>
+            <div id="mThumbs" class="thumbs"></div>
+          </div>
+
+          <div id="tab3d" class="tab-pane">
+            <div class="modal-section-label">Interactive 3D Preview</div>
+            <div id="m3dStage" class="m3d-stage">
+              <model-viewer id="m3dViewer" camera-controls auto-rotate environment-image="neutral" shadow-intensity="0.85" exposure="1.15">
+                <div slot="progress-bar"></div>
+              </model-viewer>
+              <button type="button" id="m3dFsBtn" class="m3d-fs-btn" onclick="toggle3dFullscreen()">Fullscreen</button>
+              <div id="m3dTabs" class="m3d-tabs-bar"></div>
+              <div id="m3dLoader" class="m3d-loader">
+                <div class="m3d-loader-top">
+                  <span id="m3dLoaderText">Loading model…</span>
+                  <span id="m3dPct" class="m3d-pct">0%</span>
+                </div>
+                <div class="m3d-bar"><div id="m3dBarFill" class="m3d-bar-fill"></div></div>
+                <div class="m3d-loader-hint">Fetching .glb preview from repository</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="min-width:0;">
+          <div class="modal-section-label">Requirements</div>
+          <div id="mDeps" class="info-card"></div>
+
+          <div id="mConflictsWrap" style="display:none;">
+            <div class="modal-section-label" style="color:var(--red);">Conflicts</div>
+            <div id="mConflicts" class="info-card" style="background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.35);"></div>
+          </div>
+
+          <div class="modal-section-label">Info</div>
+          <div class="info-card">
+            <div class="info-row"><div class="info-k">Source</div><div class="info-v" id="iSource"></div></div>
+            <div class="info-row"><div class="info-k">Compatibility</div><div class="info-v" id="iCompat"></div></div>
+            <div class="info-row"><div class="info-k">File Size</div><div class="info-v" id="iSize"></div></div>
+            <div class="info-row"><div class="info-k">Category</div><div class="info-v" id="iCat"></div></div>
+            <div class="info-row">
+              <div class="info-k">SHA-256</div>
+              <div class="sha-line">
+                <span class="sha-mono" id="iSha"></span>
+                <button class="copy-btn" id="copyShaBtn" onclick="copySha()" title="Copy full SHA-256">Copy</button>
+              </div>
+            </div>
+            <div class="info-row"><div class="info-k">Last Updated</div><div class="info-v" id="iUpdated"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-right">
+          <a id="mGhBtn" class="btn" href="#" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+            GitHub
+          </a>
+          <a id="mDlBtn" class="btn green" href="#" target="_blank" rel="noopener">Download Latest</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- News Modal -->
+  <div id="newsBackdrop" class="backdrop" onclick="if(event.target===this) closeNewsModal()">
+    <div class="modal" style="max-width:780px;">
+      <div class="modal-head" style="margin-bottom:14px;">
+        <div>
+          <h2 style="font-size:18px;font-weight:700;">What's New</h2>
+          <p style="font-size:12px;color:var(--muted);margin-top:2px;">Recent mod releases &amp; updates across all repositories (synced every 30 min)</p>
+        </div>
+        <button class="close-btn" onclick="closeNewsModal()" aria-label="Close">&times;</button>
+      </div>
+      <div id="newsModalList" style="display:flex;flex-direction:column;gap:10px;max-height:66vh;overflow-y:auto;padding-right:4px;"></div>
+    </div>
+  </div>
+
+  <!-- Submit / Update Choice Modal -->
+  <div id="submitBackdrop" class="backdrop" onclick="if(event.target===this) closeSubmitModal()">
+    <div class="modal narrow">
+      <div class="modal-head" style="margin-bottom:14px;">
+        <h2 id="submitTitle" style="font-size:18px;font-weight:700;">Submit or Update a Mod</h2>
+        <button class="close-btn" onclick="closeSubmitModal()" aria-label="Close">&times;</button>
+      </div>
+
+      <div id="submitStep1">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <a class="btn primary" style="width:100%;height:42px;" target="_blank" rel="noopener"
+             href="https://github.com/nonze-inz8/NOHUB/issues/new?template=submit-mod.yml&amp;title=New+Mod+Submission">New Mod</a>
+          <button type="button" class="btn" style="width:100%;height:42px;"
+                  onclick="showUpdatePicker()">Update Mod</button>
+        </div>
+      </div>
+
+      <div id="submitStep2" style="display:none;">
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <input id="updateSearchBox" type="text" placeholder="Filter by mod name, #ID, or author…"
+                 style="flex:1;height:38px;padding:0 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:13px;outline:none;" />
+          <button type="button" class="btn" style="height:38px;" onclick="showSubmitStep1()">← Back</button>
+        </div>
+        <div id="updatePickerList" style="max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;"></div>
+        <p style="font-size:11.5px;color:var(--muted);margin-top:12px;line-height:1.45;">
+          Only the verified GitHub owner can publish updates to a mod. Updates are published manually via Update Mod submissions.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Website loads the hourly snapshot (updated at :00 every hour) and site-config.json.
+    // The NOHub desktop app reads registry/mods.json directly for instant updates.
+    const CATALOG_URL = `./catalog.json?t=${Date.now()}`;
+    const CONFIG_URL = `./site-config.json?t=${Date.now()}`;
+    const LATEST_RELEASE_API = "https://api.github.com/repos/nonze-inz8/NOHUB/releases/latest";
+    const DEFAULT_RELEASE_URL = "https://github.com/nonze-inz8/NOHUB/releases/latest";
+    let latestGameVersion = "0.35";
+    const CATEGORIES = ["All", "Vehicles", "Weapons", "UI/HUD", "Sound", "Maps", "Scripts", "Server", "Other"];
+    const CAT_ICONS = {
+      "All": `<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>`,
+      "Vehicles": `<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/>`,
+      "Weapons": `<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>`,
+      "UI/HUD": `<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>`,
+      "Sound": `<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`,
+      "Maps": `<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z"/><path d="M9 3v15M15 6v15"/>`,
+      "Scripts": `<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>`,
+      "Server": `<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>`,
+      "Other": `<circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>`
+    };
+    const SORT_OPTS = [
+      { value: "newest", label: "Sort: Newest" },
+      { value: "updated", label: "Sort: Last Updated" },
+      { value: "pop_day", label: "Popular: Day" },
+      { value: "pop_week", label: "Popular: Week" },
+      { value: "pop_month", label: "Popular: Month" },
+      { value: "pop_year", label: "Popular: Year" },
+      { value: "pop_all", label: "Popular: All Time" }
+    ];
+    const CAT_COLORS = {
+      "vehicles": { bg: "rgba(113,113,122,.14)", fg: "#e4e4e7", bd: "rgba(161,161,170,.32)" },
+      "weapons":  { bg: "rgba(248,113,113,.11)", fg: "#fca5a5", bd: "rgba(248,113,113,.30)" },
+      "ui/hud":   { bg: "rgba(45,212,191,.11)",  fg: "#5eead4", bd: "rgba(45,212,191,.30)" },
+      "sound":    { bg: "rgba(244,114,182,.11)", fg: "#f9a8d4", bd: "rgba(244,114,182,.30)" },
+      "maps":     { bg: "rgba(52,211,153,.11)",  fg: "#6ee7b7", bd: "rgba(52,211,153,.30)" },
+      "scripts":  { bg: "rgba(234,179,8,.11)",   fg: "#fde047", bd: "rgba(234,179,8,.30)" },
+      "server":   { bg: "rgba(167,139,250,.11)", fg: "#ddd6fe", bd: "rgba(167,139,250,.30)" },
+      "other":    { bg: "rgba(161,161,170,.10)", fg: "#d4d4d8", bd: "rgba(161,161,170,.28)" }
+    };
+
+    const DL_SVG = `<svg style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>`;
+
+    let allMods = [];
+    let filteredMods = [];
+    let renderedCount = 0;
+    const PAGE_SIZE = 48;
+    let statsMap = {};
+    let selectedCat = "All";
+    let selectedSource = "All";
+    let selectedGv = "All";
+    let selectedAi = "all";
+    let selectedSort = "newest";
+    let selectedModalVer = "";
+    let activeMod = null;
+    let activeShots = [];
+    let activeModels3d = [];
+    let shotIdx = 0;
+    let fullSha = "";
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function fmtBytes(b) {
+      b = Number(b || 0);
+      return b >= 1048576 ? `${(b/1048576).toFixed(1)} MB` : b >= 1024 ? `${Math.round(b/1024)} KB` : `${b} B`;
+    }
+    function ghReleaseUrl(dlUrl) {
+      const m = String(dlUrl || "").match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/download\/([^/]+)\//);
+      return m ? `https://github.com/${m[1]}/${m[2]}/releases/tag/${m[3]}` : "";
+    }
+    function catTagHtml(cat) {
+      const c = CAT_COLORS[(cat || "other").toLowerCase()] || CAT_COLORS.other;
+      return `<span class="tag" style="background:${c.bg};color:${c.fg};border-color:${c.bd};">${esc(cat || "Other")}</span>`;
+    }
+    function coreBadgeHtml(m) {
+      if (!m.is_core) return "";
+      const label = m.core_badge || "Core";
+      const cls = label.toLowerCase() === "required" ? "req" : "core-tag";
+      return `<span class="tag ${cls}">${esc(label)}</span>`;
+    }
+    function iconClass(m) {
+      if (m.core_type === "bepinex") return "icon core-bep";
+      if (m.core_type === "blueprinter") return "icon core-bp";
+      return "icon";
+    }
+    function iconHtml(mod) {
+      if (mod.icon && mod.icon.startsWith("https://")) {
+        return `<img src="${esc(mod.icon)}" alt="" loading="lazy" onerror="this.remove();" />`;
+      }
+      if (mod.core_type === "bepinex" || mod.core_type === "blueprinter" || mod.is_core) {
+        return `<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:#e4e4e7;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;"><path d="M12 2L4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z"/><path d="M9 12l2 2 4-4"/></svg>`;
+      }
+      const cat = (mod.category || "Other");
+      const c = CAT_COLORS[cat.toLowerCase()] || CAT_COLORS.other;
+      const svg = CAT_ICONS[CATEGORIES.find(x => x.toLowerCase() === cat.toLowerCase()) || "Other"] || CAT_ICONS.Other;
+      return `<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:${c.fg};fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;">${svg}</svg>`;
+    }
+    function latestVersionKey(mod) {
+      const vers = Object.keys(mod.versions || {});
+      vers.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+      return vers[0] || "";
+    }
+
+    function createDropdown(id, options, currentVal, onSelect) {
+      const root = document.getElementById(id);
+      const btn = root.querySelector(".cdd-btn");
+      const label = root.querySelector(".cdd-label");
+      const menu = root.querySelector(".cdd-menu");
+      function draw(val) {
+        const cur = options.find(o => o.value === val) || options[0];
+        if (cur) label.textContent = cur.label;
+        menu.innerHTML = options.map(o =>
+          `<div class="cdd-opt ${o.value === val ? "active" : ""}" data-val="${esc(o.value)}">
+            <span>${esc(o.label)}</span><span>${o.value === val ? "✓" : ""}</span>
+          </div>`
+        ).join("");
+        menu.querySelectorAll(".cdd-opt").forEach(el => {
+          el.onclick = (e) => {
+            e.stopPropagation();
+            root.classList.remove("open");
+            draw(el.dataset.val);
+            onSelect(el.dataset.val);
+          };
+        });
+      }
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const wasOpen = root.classList.contains("open");
+        document.querySelectorAll(".cdd.open").forEach(x => x.classList.remove("open"));
+        if (!wasOpen) root.classList.add("open");
+      };
+      draw(currentVal);
+      return { setVal: draw };
+    }
+
+    document.addEventListener("click", () => document.querySelectorAll(".cdd.open").forEach(x => x.classList.remove("open")));
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        if (document.fullscreenElement) return;
+        document.querySelectorAll(".cdd.open").forEach(x => x.classList.remove("open"));
+        closeModal();
+        closeSubmitModal();
+        closeNewsModal();
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const btn = document.getElementById("m3dFsBtn");
+      if (btn) btn.textContent = document.fullscreenElement ? "Exit Fullscreen" : "Fullscreen";
+    });
+
+    function buildCategorySidebar() {
+      const q = (document.getElementById("searchBox").value || "").trim().toLowerCase();
+      const base = allMods.filter(m => {
+        if (selectedSource !== "All" && (m.source || "NOHub Official") !== selectedSource) return false;
+        if (selectedGv !== "All" && !Object.values(m.versions || {}).some(v => (v.game_version || "") === selectedGv)) return false;
+        if (selectedAi === "ai" && !m.is_ai_assisted) return false;
+        if (selectedAi === "human" && m.is_ai_assisted) return false;
+        if (q && !`#${m.id} ${m.name} ${m.author} ${m.description}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const counts = { All: base.length };
+      CATEGORIES.slice(1).forEach(c => { counts[c] = 0; });
+      base.forEach(m => {
+        const match = CATEGORIES.find(c => c !== "All" && c.toLowerCase() === (m.category || "").toLowerCase());
+        if (match) counts[match]++;
+      });
+      document.getElementById("catBar").innerHTML = CATEGORIES.map(c => `
+        <button type="button" class="cat-item ${c === selectedCat ? "active" : ""}" onclick="setCat('${c}')">
+          <span class="cat-item-left">
+            <svg viewBox="0 0 24 24">${CAT_ICONS[c] || CAT_ICONS.Other}</svg>
+            <span>${esc(c)}</span>
+          </span>
+          <span class="cat-count">${allMods.length ? counts[c] : ""}</span>
+        </button>
+      `).join("");
+    }
+    function setCat(c) {
+      selectedCat = c;
+      buildCategorySidebar();
+      render();
+    }
+    function updateFilterHighlights() {
+      const q = (document.getElementById("searchBox").value || "").trim();
+      const srcEl = document.getElementById("sourceDropdown");
+      const gvEl = document.getElementById("gvDropdown");
+      const aiEl = document.getElementById("aiDropdown");
+      const sortEl = document.getElementById("sortDropdown");
+      if (srcEl) srcEl.classList.toggle("active-filter", selectedSource !== "All");
+      if (gvEl) gvEl.classList.toggle("active-filter", selectedGv !== "All");
+      if (aiEl) aiEl.classList.toggle("active-filter", selectedAi !== "all");
+      if (sortEl) sortEl.classList.toggle("active-filter", selectedSort !== "newest");
+      const rb = document.getElementById("resetFiltersBtn");
+      if (rb) rb.style.display = (selectedCat !== "All" || selectedSource !== "All" || selectedGv !== "All" || selectedAi !== "all" || selectedSort !== "newest" || q) ? "inline-flex" : "none";
+    }
+    function resetFilters() {
+      selectedCat = "All"; selectedSource = "All"; selectedGv = "All"; selectedAi = "all"; selectedSort = "newest";
+      document.getElementById("searchBox").value = "";
+      document.querySelectorAll("#sourceDropdown .cdd-label").forEach(e => e.textContent = "Source: All");
+      document.querySelectorAll("#gvDropdown .cdd-label").forEach(e => e.textContent = "Game Version: All");
+      document.querySelectorAll("#aiDropdown .cdd-label").forEach(e => e.textContent = "AI Policy: All");
+      document.querySelectorAll("#sortDropdown .cdd-label").forEach(e => e.textContent = "Sort: Newest");
+      render();
+    }
+
+    function updateTelemetry() {
+      const totalDls = allMods.reduce((sum, m) => sum + Number((statsMap[m.id] || {}).downloads_total || 0), 0);
+      const modsEl = document.getElementById("statMods");
+      const dlsEl = document.getElementById("statDls");
+      if (modsEl) modsEl.textContent = allMods.length.toLocaleString();
+      if (dlsEl) dlsEl.textContent = totalDls.toLocaleString();
+    }
+
+    function cardHtml(m, s) {
+      const metaPrefix = m.is_core ? `by ${esc(m.author)}` : `by ${esc(m.author)}`;
+      const primaryBadge = m.is_core ? coreBadgeHtml(m) : catTagHtml(m.category);
+      const aiTag = m.is_ai_assisted ? `<span class="tag ai" style="height:18px;font-size:9.5px;padding:0 5px;">AI</span>` : "";
+      const isOff = (m.source || "NOHub Official") === "NOHub Official";
+      const shield = isOff ? `<svg class="official-shield" viewBox="0 0 24 24" title="NOHub Official — Verified"><path d="M12 2L4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z"/><path d="M9 12l2 2 4-4"/></svg>` : "";
+      const lv = latestVersionKey(m);
+      const gv = (!m.is_core && lv && m.versions[lv] && m.versions[lv].game_version) ? String(m.versions[lv].game_version) : "";
+      const compatWarn = (gv && gv.localeCompare(latestGameVersion, undefined, { numeric: true }) < 0)
+        ? `<span class="tag compat-warn" title="Built for an older Nuclear Option version">For ${esc(gv)}</span>` : "";
+      return `
+        <article class="card ${m.is_core ? "core" : ""}" onclick="openModal('${esc(m.id)}')">
+          <div class="card-top">
+            <div class="${iconClass(m)}">${iconHtml(m)}</div>
+            <div class="card-title-wrap">
+              <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+                <h3 style="flex:1;">${esc(m.name)}</h3>
+                ${shield}
+              </div>
+              <div class="meta">
+                <span class="meta-text">${metaPrefix}</span>
+                ${primaryBadge}
+              </div>
+            </div>
+          </div>
+          <p class="desc">${esc(m.description || "No description provided.")}</p>
+          <div class="card-stats">
+            <span class="dl-stat">${DL_SVG} ${Number(s.downloads_total || 0).toLocaleString()}</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;">${aiTag}${compatWarn}</span>
+          </div>
+        </article>`;
+    }
+
+    function loadMoreMods() {
+      const list = document.getElementById("list");
+      const wrap = document.getElementById("loadMoreWrap");
+      const btn = document.getElementById("loadMoreBtn");
+      if (!list || renderedCount >= filteredMods.length) {
+        if (wrap) wrap.style.display = "none";
+        return;
+      }
+      const st = id => statsMap[id] || { downloads_total: 0, downloads_day: 0, downloads_week: 0, downloads_month: 0 };
+      const slice = filteredMods.slice(renderedCount, renderedCount + PAGE_SIZE);
+      list.insertAdjacentHTML("beforeend", slice.map(m => cardHtml(m, st(m.id))).join(""));
+      renderedCount += slice.length;
+      const rem = filteredMods.length - renderedCount;
+      if (wrap) wrap.style.display = rem > 0 ? "flex" : "none";
+      if (btn && rem > 0) btn.textContent = `Load more mods (${rem} remaining)`;
+    }
+
+    window.addEventListener("scroll", () => {
+      if (renderedCount >= filteredMods.length) return;
+      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 420) {
+        loadMoreMods();
+      }
+    }, { passive: true });
+
+    function render() {
+      const q = (document.getElementById("searchBox").value || "").trim().toLowerCase();
+      let items = allMods.filter(m => {
+        if (selectedSource !== "All" && (m.source || "NOHub Official") !== selectedSource) return false;
+        if (selectedCat !== "All" && (m.category || "").toLowerCase() !== selectedCat.toLowerCase()) return false;
+        if (selectedGv !== "All" && !Object.values(m.versions || {}).some(v => (v.game_version || "") === selectedGv)) return false;
+        if (selectedAi === "ai" && !m.is_ai_assisted) return false;
+        if (selectedAi === "human" && m.is_ai_assisted) return false;
+        if (q && !`#${m.id} ${m.name} ${m.author} ${m.description}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const st = id => statsMap[id] || { downloads_total: 0, downloads_day: 0, downloads_week: 0, downloads_month: 0 };
+      items.sort((a, b) => {
+        if (Boolean(a.is_core) !== Boolean(b.is_core)) return a.is_core ? -1 : 1;
+        const sa = st(a.id), sb = st(b.id);
+        if (selectedSort === "updated") return (b.updated_at || "").localeCompare(a.updated_at || "");
+        if (selectedSort === "pop_day") return sb.downloads_day - sa.downloads_day;
+        if (selectedSort === "pop_week") return sb.downloads_week - sa.downloads_week;
+        if (selectedSort === "pop_month") return sb.downloads_month - sa.downloads_month;
+        if (selectedSort === "pop_year") return (sb.downloads_year || sb.downloads_total) - (sa.downloads_year || sa.downloads_total);
+        if (selectedSort === "pop_all") return sb.downloads_total - sa.downloads_total;
+        return (b.published_at || "").localeCompare(a.published_at || "");
+      });
+
+      buildCategorySidebar();
+      updateFilterHighlights();
+
+      const titleEl = document.getElementById("sectionTitle");
+      if (selectedSort === "pop_all") titleEl.textContent = "Top Downloaded";
+      else if (selectedCat !== "All") titleEl.textContent = selectedCat;
+      else titleEl.textContent = "All Mods";
+
+      filteredMods = items;
+      renderedCount = 0;
+      document.getElementById("modCount").textContent = `(${items.length} ${items.length === 1 ? "mod" : "mods"})`;
+      const list = document.getElementById("list");
+      const wrap = document.getElementById("loadMoreWrap");
+      if (!items.length) {
+        list.innerHTML = `<div class="empty">No mods match the current filters.</div>`;
+        if (wrap) wrap.style.display = "none";
+        return;
+      }
+      list.innerHTML = "";
+      loadMoreMods();
+    }
+
+    let m3dHideTimer = null;
+    let m3dCurrentUrl = "";
+    let m3dLoadedUrl = "";
+
+    function show3dLoader(label, pct, hint) {
+      if (m3dHideTimer) { clearTimeout(m3dHideTimer); m3dHideTimer = null; }
+      const loader = document.getElementById("m3dLoader");
+      document.getElementById("m3dLoaderText").textContent = label;
+      document.getElementById("m3dPct").textContent = pct === null ? "" : `${pct}%`;
+      document.getElementById("m3dBarFill").style.width = `${pct === null ? 0 : pct}%`;
+      const hEl = loader.querySelector(".m3d-loader-hint");
+      if (hEl && hint !== undefined) hEl.textContent = hint;
+      loader.classList.add("visible");
+    }
+    function hide3dLoader() {
+      document.getElementById("m3dLoader").classList.remove("visible");
+    }
+    function load3dModel(url, label) {
+      const viewer3d = document.getElementById("m3dViewer");
+      if (!viewer3d || !url) return;
+      if (m3dLoadedUrl === url && viewer3d.getAttribute("src") === url) {
+        hide3dLoader();
+        return;
+      }
+      m3dCurrentUrl = url;
+      m3dLoadedUrl = "";
+      show3dLoader(`Loading ${label || "model"}…`, 0, "Fetching .glb preview from repository");
+      viewer3d.removeAttribute("src");
+      requestAnimationFrame(() => {
+        if (m3dCurrentUrl === url) viewer3d.setAttribute("src", url);
+      });
+    }
+    (function init3dViewerEvents() {
+      const v = document.getElementById("m3dViewer");
+      if (!v) return;
+      v.addEventListener("progress", e => {
+        if (!m3dCurrentUrl) return;
+        const raw = (e.detail && typeof e.detail.totalProgress === "number") ? e.detail.totalProgress : 0;
+        const pct = Math.round(Math.min(1, Math.max(0, raw)) * 100);
+        document.getElementById("m3dPct").textContent = `${pct}%`;
+        document.getElementById("m3dBarFill").style.width = `${pct}%`;
+      });
+      v.addEventListener("load", () => {
+        const src = v.getAttribute("src") || "";
+        if (!src || src !== m3dCurrentUrl) return;
+        m3dLoadedUrl = src;
+        document.getElementById("m3dPct").textContent = "100%";
+        document.getElementById("m3dBarFill").style.width = "100%";
+        if (m3dHideTimer) clearTimeout(m3dHideTimer);
+        m3dHideTimer = setTimeout(hide3dLoader, 130);
+      });
+      v.addEventListener("error", () => {
+        if (!m3dCurrentUrl) return;
+        m3dLoadedUrl = "";
+        show3dLoader("Failed to load 3D model", null, "Check connection or try another model");
+      });
+    })();
+
+    function switchModalTab(name) {
+      const map = {
+        desc: ["tabBtnDesc", "tabDesc"],
+        versions: ["tabBtnVersions", "tabVersions"],
+        shots: ["tabBtnShots", "tabShots"],
+        "3d": ["tabBtn3d", "tab3d"]
+      };
+      Object.entries(map).forEach(([k, [btnId, paneId]]) => {
+        document.getElementById(btnId).classList.toggle("active", k === name);
+        document.getElementById(paneId).classList.toggle("active", k === name);
+      });
+      if (name === "3d" && activeModels3d.length && !m3dCurrentUrl) {
+        load3dModel(activeModels3d[0].url, activeModels3d[0].name);
+      }
+    }
+
+    function openModal(id) {
+      const m = allMods.find(x => x.id === id);
+      if (!m) return;
+      activeMod = m;
+      const st = statsMap[id] || { downloads_total: 0 };
+      const mIcon = document.getElementById("mIcon");
+      mIcon.className = iconClass(m);
+      mIcon.innerHTML = iconHtml(m);
+      document.getElementById("mTitle").textContent = m.name;
+      document.getElementById("mTags").innerHTML =
+        (m.is_core ? coreBadgeHtml(m) : "") +
+        catTagHtml(m.category) +
+        (m.is_ai_assisted ? `<span class="tag ai">AI Assisted</span>` : "");
+      document.getElementById("mMeta").innerHTML = `by ${esc(m.author)} · ${m.is_core ? "Official Core" : "Mod #" + esc(m.id)} · ${Number(st.downloads_total || 0).toLocaleString()} downloads`;
+      document.getElementById("mDesc").textContent = m.description || "No description provided.";
+
+      const tabs3d = document.getElementById("m3dTabs");
+      const viewer3d = document.getElementById("m3dViewer");
+      const tabBtn3d = document.getElementById("tabBtn3d");
+      m3dCurrentUrl = "";
+      m3dLoadedUrl = "";
+      hide3dLoader();
+      viewer3d.removeAttribute("src");
+      activeModels3d = (Array.isArray(m.preview_3d_models) && m.preview_3d_models.length)
+        ? m.preview_3d_models.filter(x => x && x.url && x.url.startsWith("https://"))
+        : (m.preview_3d_url && m.preview_3d_url.startsWith("https://") ? [{ name: m.name, url: m.preview_3d_url }] : []);
+      if (activeModels3d.length) {
+        tabBtn3d.style.display = "inline-flex";
+        tabBtn3d.textContent = activeModels3d.length > 1 ? `3D Models (${activeModels3d.length})` : "3D Model";
+        if (activeModels3d.length > 1) {
+          tabs3d.style.display = "flex";
+          tabs3d.innerHTML = activeModels3d.map((md, idx) =>
+            `<button type="button" class="pill ${idx === 0 ? "active" : ""}" onclick="select3dModel('${esc(md.url)}', '${esc(md.name)}', this)">${esc(md.name)}</button>`
+          ).join("");
+        } else {
+          tabs3d.style.display = "none";
+          tabs3d.innerHTML = "";
+        }
+      } else {
+        tabBtn3d.style.display = "none";
+        tabs3d.style.display = "none";
+        tabs3d.innerHTML = "";
+      }
+
+      activeShots = (m.screenshots || []).filter(u => u && u.startsWith("https://")).slice(0, 10);
+      const tabBtnShots = document.getElementById("tabBtnShots");
+      if (activeShots.length) {
+        tabBtnShots.style.display = "inline-flex";
+        tabBtnShots.textContent = `Screenshots (${activeShots.length})`;
+        shotIdx = 0;
+        showShot(0);
+        document.getElementById("mThumbs").innerHTML = activeShots.map((u, idx) =>
+          `<img src="${esc(u)}" class="${idx === 0 ? "active" : ""}" onclick="showShot(${idx})" alt="" />`
+        ).join("");
+      } else {
+        tabBtnShots.style.display = "none";
+      }
+
+      switchModalTab("desc");
+
+      const vers = Object.keys(m.versions || {}).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+      selectedModalVer = vers[0] || "";
+      document.getElementById("tabBtnVersions").textContent = `Versions (${vers.length})`;
+      renderVersionsTab(m, vers);
+      updateModalLatest();
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function renderVersionsTab(m, vers) {
+      const el = document.getElementById("mVersionsList");
+      if (!vers.length) {
+        el.innerHTML = `<span style="font-size:13px;color:var(--muted);">No releases published yet.</span>`;
+        return;
+      }
+      el.innerHTML = vers.map((v, idx) => {
+        const vo = (m.versions || {})[v] || {};
+        const gh = ghReleaseUrl(vo.download_url);
+        const dateStr = (vo.published_at || "").slice(0, 10) || "—";
+        const sha = vo.sha256 || "";
+        const shaShort = sha.length >= 16 ? `${sha.slice(0, 8)}…${sha.slice(-5)}` : (sha || "—");
+        const isLatest = idx === 0;
+        const changelog = (vo.changelog || "").trim() || "No changelog provided.";
+        return `
+          <div class="ver-card ${isLatest ? "latest" : ""}">
+            <div class="ver-head">
+              <div class="ver-left">
+                <span class="ver-num">v${esc(v)}</span>
+                ${isLatest ? `<span class="tag green">Latest</span>` : ""}
+                <span class="tag gray">NO ${esc(vo.game_version || latestGameVersion)}</span>
+                <span class="ver-meta">${fmtBytes(vo.size_bytes)} · ${esc(dateStr)}</span>
+              </div>
+              <div class="ver-actions">
+                ${gh ? `<a class="btn" href="${esc(gh)}" target="_blank" rel="noopener">GitHub</a>` : ""}
+                <a class="btn green" href="${esc(vo.download_url || "#")}" target="_blank" rel="noopener">Download</a>
+              </div>
+            </div>
+            <div class="ver-changelog">${esc(changelog)}</div>
+            <div class="ver-foot">
+              <div class="sha-line">
+                <span>SHA-256:</span>
+                <span class="sha-mono">${esc(shaShort)}</span>
+                ${sha ? `<button type="button" class="copy-btn" onclick="copyText('${esc(sha)}', this)">Copy</button>` : ""}
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function copyText(val, btn) {
+      if (!val) return;
+      navigator.clipboard.writeText(val).then(() => {
+        if (!btn) return;
+        const old = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      });
+    }
+
+    function showShot(idx) {
+      if (!activeShots.length) return;
+      shotIdx = (idx + activeShots.length) % activeShots.length;
+      document.getElementById("mMainImg").src = activeShots[shotIdx];
+      document.querySelectorAll("#mThumbs img").forEach((el, i) => el.classList.toggle("active", i === shotIdx));
+    }
+    function stepShot(d) { showShot(shotIdx + d); }
+
+    function updateModalLatest() {
+      if (!activeMod) return;
+      const vObj = (activeMod.versions || {})[selectedModalVer];
+      if (!vObj) return;
+      document.getElementById("mDlBtn").href = vObj.download_url;
+      const gh = ghReleaseUrl(vObj.download_url);
+      const ghBtn = document.getElementById("mGhBtn");
+      ghBtn.style.display = gh ? "inline-flex" : "none";
+      if (gh) ghBtn.href = gh;
+
+      const srcEl = document.getElementById("iSource");
+      if (srcEl) {
+        const srcName = activeMod.source || "NOHub Official";
+        srcEl.textContent = srcName;
+        srcEl.style.color = srcName === "NOHub Official" ? "#34d399" : "";
+      }
+      document.getElementById("iCompat").textContent = `Nuclear Option ${vObj.game_version || latestGameVersion}`;
+      document.getElementById("iSize").textContent = fmtBytes(vObj.size_bytes);
+      document.getElementById("iCat").textContent = activeMod.category || "Other";
+      fullSha = vObj.sha256 || "";
+      document.getElementById("iSha").textContent = fullSha.length >= 16 ? `${fullSha.slice(0,8)}…${fullSha.slice(-5)}` : (fullSha || "—");
+      document.getElementById("copyShaBtn").textContent = "Copy";
+      const upd = activeMod.updated_at || vObj.published_at || "";
+      document.getElementById("iUpdated").textContent = upd ? upd.slice(0, 10) : "—";
+
+      const deps = vObj.dependencies || [];
+      const prettyDep = d => {
+        const s = String(d || "").trim();
+        const at = s.indexOf("@");
+        const rawName = at >= 0 ? s.slice(0, at) : s;
+        const ver = at >= 0 ? s.slice(at + 1) : "";
+        const map = { bepinex: "BepInEx", blueprinter: "Blueprinter" };
+        const name = map[rawName.toLowerCase()] || rawName;
+        return ver
+          ? `<span style="font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--text);">${esc(name)} <span style="color:var(--muted);font-weight:400;">${esc(ver)}</span></span>`
+          : `<span style="font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--text);">${esc(name)}</span>`;
+      };
+      document.getElementById("mDeps").innerHTML = deps.length
+        ? deps.map(d => `<div class="dep-row">${prettyDep(d)}<span class="tag amber">Required</span></div>`).join("")
+        : `<span style="font-size:12px;color:var(--muted);">None required</span>`;
+
+      const confs = vObj.conflicts || [];
+      const cw = document.getElementById("mConflictsWrap");
+      if (confs.length) {
+        cw.style.display = "block";
+        document.getElementById("mConflicts").innerHTML = confs.map(c => `<div style="font-size:12.5px;color:#fca5a5;">• ${esc(c)}</div>`).join("");
+      } else {
+        cw.style.display = "none";
+      }
+    }
+
+    function copySha() {
+      if (!fullSha) return;
+      navigator.clipboard.writeText(fullSha).then(() => {
+        document.getElementById("copyShaBtn").textContent = "Copied";
+      });
+    }
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+      m3dCurrentUrl = "";
+      m3dLoadedUrl = "";
+      if (m3dHideTimer) { clearTimeout(m3dHideTimer); m3dHideTimer = null; }
+      hide3dLoader();
+      const viewer3d = document.getElementById("m3dViewer");
+      if (viewer3d) viewer3d.removeAttribute("src");
+    }
+
+    function buildUpdateIssueUrl(mod) {
+      const title = encodeURIComponent(`[UPDATE] #${mod.id} ${mod.name}`);
+      return `https://github.com/nonze-inz8/NOHUB/issues/new?template=update-mod.yml&title=${title}`;
+    }
+    function buildCustomizeIssueUrl(mod) {
+      const title = encodeURIComponent(`[CUSTOMIZE] #${mod.id} ${mod.name}`);
+      return `https://github.com/nonze-inz8/NOHUB/issues/new?template=customize-mod.yml&title=${title}`;
+    }
+    function getRecentList(key) {
+      try {
+        const arr = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(arr) ? arr.filter(Boolean).map(String) : [];
+      } catch { return []; }
+    }
+    function pushRecentItem(key, val, limit = 5) {
+      const s = String(val || "").trim();
+      if (!s) return;
+      const next = [s, ...getRecentList(key).filter(x => x.toLowerCase() !== s.toLowerCase())].slice(0, limit);
+      try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+    }
+    function rememberRecentMod(modId, searchQuery) {
+      pushRecentItem("nohub_recent_update_mods", modId, 5);
+      const q = (searchQuery !== undefined ? searchQuery : (document.getElementById("updateSearchBox").value || "")).trim();
+      if (q) pushRecentItem("nohub_recent_update_searches", q, 5);
+    }
+    function clearRecentUpdates() {
+      try {
+        localStorage.removeItem("nohub_recent_update_mods");
+        localStorage.removeItem("nohub_recent_update_searches");
+      } catch {}
+      renderUpdatePicker();
+    }
+    function applyRecentSearch(q) {
+      const box = document.getElementById("updateSearchBox");
+      box.value = q;
+      renderUpdatePicker();
+      box.focus();
+    }
+
+    function openSubmitChoice() {
+      showSubmitStep1();
+      document.getElementById("submitBackdrop").classList.add("open");
+    }
+    function closeSubmitModal() { document.getElementById("submitBackdrop").classList.remove("open"); }
+    function showSubmitStep1() {
+      document.getElementById("submitTitle").textContent = "Submit or Update a Mod";
+      document.getElementById("submitStep1").style.display = "block";
+      document.getElementById("submitStep2").style.display = "none";
+    }
+    function showUpdatePicker() {
+      document.getElementById("submitTitle").textContent = "Update Existing Mod";
+      document.getElementById("submitStep1").style.display = "none";
+      document.getElementById("submitStep2").style.display = "block";
+      document.getElementById("updateSearchBox").value = "";
+      renderUpdatePicker();
+      setTimeout(() => document.getElementById("updateSearchBox").focus(), 40);
+    }
+    function renderUpdatePicker() {
+      const rawQ = (document.getElementById("updateSearchBox").value || "").trim();
+      const q = rawQ.toLowerCase();
+      const listEl = document.getElementById("updatePickerList");
+
+      const rowHtml = m => {
+        const lv = latestVersionKey(m);
+        return `<div style="display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--border);border-radius:7px;background:var(--surface-2);">
+          <div class="icon" style="width:36px;height:36px;min-width:36px;font-size:13px;border-radius:6px;">${iconHtml(m)}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.name)} <span style="color:var(--muted);font-weight:400;font-size:11.5px;">#${esc(m.id)}</span></div>
+            <div style="font-size:11.5px;color:var(--muted);">by ${esc(m.author)} · v${esc(lv || "—")} · ${esc(m.category || "Other")}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <a class="btn" style="height:30px;padding:0 10px;font-size:12px;" target="_blank" rel="noopener"
+               onclick="rememberRecentMod('${esc(m.id)}')" href="${buildCustomizeIssueUrl(m)}">Customize</a>
+            <a class="btn primary" style="height:30px;padding:0 11px;font-size:12px;" target="_blank" rel="noopener"
+               onclick="rememberRecentMod('${esc(m.id)}')" href="${buildUpdateIssueUrl(m)}">Update →</a>
+          </div>
+        </div>`;
+      };
+
+      if (!q) {
+        const recentSearches = getRecentList("nohub_recent_update_searches");
+        const recentModIds = getRecentList("nohub_recent_update_mods");
+        const recentMods = recentModIds
+          .map(id => allMods.find(m => !m.is_core && (m.source || "NOHub Official") === "NOHub Official" && String(m.id) === String(id)))
+          .filter(Boolean);
+
+        if (!recentSearches.length && !recentMods.length) {
+          listEl.innerHTML = `<div style="padding:20px 12px;text-align:center;color:var(--muted);font-size:13px;">
+            Search by your mod name, #ID, or GitHub username.
+          </div>`;
+          return;
+        }
+
+        let html = "";
+        if (recentSearches.length) {
+          html += `<div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 4px;">
+            <span style="font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;">Recent Searches</span>
+            <button type="button" onclick="clearRecentUpdates()" style="background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;padding:0;">Clear</button>
+          </div>`;
+          html += `<div class="pills" style="margin-bottom:8px;">` +
+            recentSearches.map(s => `<button type="button" class="pill" data-q="${esc(s)}" onclick="applyRecentSearch(this.dataset.q)">${esc(s)}</button>`).join("") +
+            `</div>`;
+        }
+        if (recentMods.length) {
+          html += `<div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0;">
+            <span style="font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#e4e4e7;font-weight:600;">Recently Opened</span>
+            ${!recentSearches.length ? `<button type="button" onclick="clearRecentUpdates()" style="background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;padding:0;">Clear</button>` : ""}
+          </div>`;
+          html += recentMods.map(rowHtml).join("");
+        }
+        listEl.innerHTML = html;
+        return;
+      }
+
+      const items = allMods.filter(m => !m.is_core && (m.source || "NOHub Official") === "NOHub Official" && `#${m.id} ${m.name} ${m.author} ${m.category}`.toLowerCase().includes(q));
+      if (!items.length) {
+        listEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">
+          No matching mods found.<br/>
+          <a class="btn primary" style="margin-top:12px;" target="_blank" rel="noopener"
+             href="https://github.com/nonze-inz8/NOHUB/issues/new?template=submit-mod.yml&amp;title=New+Mod+Submission">Submit New Mod</a>
+        </div>`;
+        return;
+      }
+      listEl.innerHTML = items.map(rowHtml).join("");
+    }
+
+    function select3dModel(url, label, btn) {
+      document.querySelectorAll("#m3dTabs .pill").forEach(el => el.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      load3dModel(url, label);
+    }
+    function toggle3dFullscreen() {
+      const stage = document.getElementById("m3dStage");
+      if (!stage) return;
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (stage.requestFullscreen) stage.requestFullscreen();
+    }
+
+    buildCategorySidebar();
+    createDropdown("aiDropdown", [
+      { value: "all", label: "AI Policy: All" },
+      { value: "human", label: "No AI" },
+      { value: "ai", label: "AI Assisted" }
+    ], selectedAi, v => { selectedAi = v; render(); });
+    createDropdown("sortDropdown", SORT_OPTS, selectedSort, v => { selectedSort = v; render(); });
+    document.getElementById("searchBox").addEventListener("input", render);
+    document.getElementById("updateSearchBox").addEventListener("input", renderUpdatePicker);
+
+    // Startup splash screen (0% -> 100%) with 100 War Thunder / Nuclear Option / NOHub tips
+    const SPLASH_TIPS = [
+      // Pilot wisdom & irony
+      "Never save love for old age, or wheel brakes for the end of the runway.",
+      "Do not stand near the bomb. Especially if it's measured in kilotons.",
+      "Flying is the second greatest thrill known to man. Landing is the first.",
+      "Speed is life. Altitude is life insurance.",
+      "There are old pilots, and there are bold pilots. There are no old, bold pilots.",
+      "Any landing you can walk away from is a good landing. If you can reuse the plane, it's a great one.",
+      "If the enemy is in range, so are you.",
+      "Incoming fire always has the right of way.",
+      "The runway behind you and the altitude above you are completely useless.",
+      "When in doubt, pull the ejection handle. The jet is insured; your dignity is not.",
+      "Teamwork is essential — it gives the SAM batteries someone else to shoot at.",
+      "Friendly fire isn't.",
+      "No battle plan survives first contact with a Stratolance battery.",
+      "If your attack is going too smoothly, you're probably flying into an ambush.",
+      "Gravity always wins in the end. Your job is just to delay the meeting.",
+      "Remember: missiles don't care how expensive your paint job is.",
+      "The only time you have too much fuel is when you're on fire.",
+      "Never fly straight and level for more than ten seconds in contested airspace.",
+      "If you hear a lock tone and can't see the shooter, stop looking and start turning.",
+      "A retreating pilot is just repositioning for a better firing solution.",
+      "Look on the bright side: if the sky suddenly turns white, your repair bill is no longer your problem.",
+      "Keep your wings level, your eyes on the RWR, and your fingers near the flares.",
+      "Terrain is your best friend — until you meet it at Mach 1.2.",
+      "Always check your six. Someone else already is.",
+      "Superior airmanship is knowing when to press the attack and when to run for the hills.",
+      "Tracers work both ways.",
+      "Don't pick a turn fight with a helicopter unless you enjoy humiliation.",
+      "Every aircraft is a one-time-use stealth bomber if your aim is bad enough.",
+      "Trust your instruments, unless they're currently on fire.",
+      "Victory favors the pilot who remembered to retract the landing gear.",
+      // Tactics, radar & survival
+      "Cut your afterburner before popping flares — IR missiles love hot exhaust more than decoys.",
+      "Turn 90 degrees perpendicular to an enemy radar to notch it and break the lock.",
+      "Flying below the radar horizon behind hills breaks locks without spending a single countermeasure.",
+      "High-altitude launches give your radar missiles dramatically more kinetic range.",
+      "A missile climbing from sea level to 8,000 meters burns most of its energy before it reaches you.",
+      "External weapon pylons increase your radar cross-section — stealth aircraft shine brightest when clean.",
+      "Internal weapons bays preserve your stealth profile right up until the doors open.",
+      "Electronic warfare jamming works best when pointed directly at the threat radar.",
+      "Anti-radiation missiles track active emitters. If a SAM shuts down its radar, your ARAD goes blind.",
+      "Destroy enemy radar vehicles first — blind SAM launchers are harmless.",
+      "Use terrain masking to pop up, fire, and drop back below the ridge before the enemy can react.",
+      "Don't bleed all your speed in a single panic turn; save energy for the final evasion.",
+      "Pull too many Gs for too long and G-LOC will fly the jet straight into the ground for you.",
+      "Watch your AoA in low-speed dogfights — stalling at 300 meters leaves no room to recover.",
+      "Optical and infrared sensors don't trigger enemy RWR warnings. Use them for silent ambushes.",
+      "Cruise missiles hug the ground to slip under air defenses, but slow targets are easy prey for CIWS.",
+      "Saturate naval air defenses with salvos — a lone missile rarely gets past a destroyer.",
+      "Warships carry some of the deadliest SAM and CIWS nets on the map. Never fly high over an enemy fleet.",
+      "Airfield defenses protect you on the ground — drag pursuing fighters straight into your own SAM umbrella.",
+      "Turn off your radar when sneaking through valleys so you don't announce yourself on enemy RWRs.",
+      "Diving into denser air at low altitude forces pursuing missiles to bleed energy fast.",
+      "Lead your gun bursts — modern jets move faster than your instincts expect.",
+      "Keep track of your countermeasure loadouts when flying into mixed IR and radar threats.",
+      "Heavy ordnance ruins maneuverability. Jettison dead weight if you get jumped by an interceptor.",
+      "Short-range IR missiles are deadliest from rear-aspect, where engine heat is highest.",
+      "A damaged engine doesn't mean the sortie is over — throttle back, trim out, and nurse it home.",
+      "Ejecting over friendly territory preserves your score and softens the blow to your budget.",
+      "Check the tactical map before takeoff — a runway under cruise missile fire makes for a short career.",
+      "Clear the SAM network with SEAD strikes before sending heavy bombers into a sector.",
+      "High speed shrinks enemy reaction windows, especially during low-altitude strike runs.",
+      // Vehicles & Nuclear Option facts
+      "Never underestimate a CI-22 Cricket hiding in the trees — it can still put an AGM through your roof.",
+      "The T/A-30 Compass is cheap, agile, and hits far above its price tag in ground attack roles.",
+      "The SAH-46 Chicane thrives on ambush tactics: hover behind a ridge, peek, fire, and vanish.",
+      "The EW-25 Medusa doesn't need kills to turn the tide — blinding the enemy radar network wins wars.",
+      "An unescorted SFB-81 Darkreach is just a very expensive target. Bring fighter cover.",
+      "The FS-12 Revoker was built to own the sky — keep it fast and keep it high.",
+      "The KR-67 Ifrit pairs stealth with raw thrust; use both before committing to a close-in merge.",
+      "The VL-49 Tarantula can drop reinforcements, haul supplies, and chew through armor with its cannon.",
+      "Tactical nuclear weapons unlock once escalation crosses the threshold — keep an eye on the meter.",
+      "Always pull away and dive behind terrain after dropping a tactical nuke. Shockwaves catch up fast.",
+      "The flash of a 250kt detonation is visible across the entire theater. Don't stare into the sun you just made.",
+      "Nuclear shockwaves can rip the wings off an aircraft kilometers from ground zero.",
+      "High-yield warheads aren't just for bases — they can erase an advancing armored column in one pass.",
+      "Intercepting a bomber carrying a nuclear payload can save your entire front line.",
+      "Destroying enemy factories and depots slows down their vehicle production and war economy.",
+      "Capturing forward airbases moves the front line and cuts your rearming flight time in half.",
+      "Airbases can be knocked out by cratering runways or leveling hangars — pick your targets wisely.",
+      "Carrier decks don't forgive sloppy approaches. Watch your sink rate and line up early.",
+      "Helicopters can rearm and repair at forward pads, keeping pressure on without long return flights.",
+      "Armored convoys stick to roads — ambush them at bridges and choke points for maximum effect.",
+      "Anti-aircraft guns shred low-flying planes that linger over targets. Make one clean pass and leave.",
+      "Precision glide bombs let you strike defended targets from outside short-range SAM envelopes.",
+      "Even a tiny recon drone can call an entire artillery battery down on your position.",
+      "Boscali and Primeva may disagree on borders, but both agree that high-explosive ordnance settles arguments.",
+      "Escalation starts with autocannons and ends with mushroom clouds. Manage your budget accordingly.",
+      // NOHub, mods & hangar
+      "Every mod on NOHub is scanned automatically before reaching your hangar.",
+      "Use the 3D preview before downloading — inspect the airframe before you fly it.",
+      "Keep BepInEx and Blueprinter updated so custom aircraft and systems load cleanly.",
+      "Check the game version badge before launching a modded sortie.",
+      "Custom airframes bring new tactics — learn their radar signature before taking them into combat.",
+      "Clean profiles prevent mod conflicts. Switch entire loadouts in one click with NOHub.",
+      "Good mods expand the sandbox; great mods feel like they belonged in the hangar all along.",
+      "Back up your favorite missions before testing experimental builds.",
+      "AI-assisted tags keep the registry transparent — filter the catalog the way you prefer.",
+      "Verified SHA-256 checksums guarantee the file you install is the exact build that passed inspection.",
+      "Half the fun of modding is building a dream fleet. The other half is watching it survive a Stratolance salvo.",
+      "If a custom jet breaks Mach 3 and explodes, congratulations — you've built a manned cruise missile.",
+      "Checking dependencies takes two seconds. Troubleshooting a missing loader takes twenty minutes.",
+      "Telemetry synced, checksums verified, hangar doors opening...",
+      "All systems green. Cleared for takeoff."
+    ];
+    let catalogReady = false;
+    let splashDone = false;
+    (function runBootSplash() {
+      const splash = document.getElementById("bootSplash");
+      const pctEl = document.getElementById("splashPct");
+      const fillEl = document.getElementById("splashBarFill");
+      const lblEl = document.getElementById("splashLabel");
+      const tipEl = document.getElementById("splashTip");
+      if (tipEl) {
+        let lastIdx = -1;
+        try { lastIdx = Number(sessionStorage.getItem("nohub_last_tip")); } catch {}
+        let idx = Math.floor(Math.random() * SPLASH_TIPS.length);
+        if (SPLASH_TIPS.length > 1 && idx === lastIdx) {
+          idx = (idx + 1 + Math.floor(Math.random() * (SPLASH_TIPS.length - 1))) % SPLASH_TIPS.length;
+        }
+        try { sessionStorage.setItem("nohub_last_tip", String(idx)); } catch {}
+        tipEl.textContent = SPLASH_TIPS[idx];
+      }
+
+      const start = performance.now();
+      let current = 0;
+      let finishStart = null;
+      let finishFrom = 0;
+
+      function tick(now) {
+        if (splashDone) return;
+        const elapsed = now - start;
+        if (!catalogReady || elapsed < 920) {
+          const target = Math.min(88, (elapsed / 920) * 88);
+          current = Math.max(current, target);
+          if (current > 35 && current < 75) lblEl.textContent = "SYNCING CATALOG";
+          else if (current >= 75) lblEl.textContent = "LOADING HANGAR";
+        } else {
+          if (finishStart === null) {
+            finishStart = now;
+            finishFrom = current;
+            lblEl.textContent = "READY";
+          }
+          const t = Math.min(1, (now - finishStart) / 260);
+          current = finishFrom + (100 - finishFrom) * t;
+          if (t >= 1) {
+            pctEl.textContent = "100%";
+            fillEl.style.width = "100%";
+            splashDone = true;
+            setTimeout(() => splash.classList.add("done"), 90);
+            return;
+          }
+        }
+        const shown = Math.round(current);
+        pctEl.textContent = `${shown}%`;
+        fillEl.style.width = `${shown}%`;
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+
+    function applyAppVersion(ver, url) {
+      const btn = document.getElementById("dlAppBtn");
+      if (!btn) return;
+      if (ver) btn.textContent = `Download NOHub ${ver}`;
+      if (url && String(url).startsWith("https://")) btn.href = url;
+    }
+
+    Promise.all([
+      fetch(CATALOG_URL, { cache: "no-store" }).then(r => r.json()).catch(() => ({ mods: {}, stats: {} })),
+      fetch(CONFIG_URL, { cache: "no-store" }).then(r => r.json()).catch(() => ({}))
+    ]).then(([cat, cfg]) => {
+      cfg = cfg || {};
+      if (cfg.app_version || cfg.app_download_url) {
+        applyAppVersion(cfg.app_version || "", cfg.app_download_url || DEFAULT_RELEASE_URL);
+      }
+      if (cfg.latest_game_version) {
+        latestGameVersion = String(cfg.latest_game_version);
+      }
+      const statGv = document.getElementById("statGameVer");
+      if (statGv) statGv.textContent = `NO ${latestGameVersion}`;
+
+      statsMap = cat.stats || {};
+      allMods = Object.entries(cat.mods || {}).map(([id, m]) => ({ id, source: m.source || "NOHub Official", ...m }));
+      const sourceSet = new Set(Array.isArray(cat.repositories) && cat.repositories.length ? cat.repositories : allMods.map(m => m.source || "NOHub Official"));
+      const srcDrop = document.getElementById("sourceDropdown");
+      if (srcDrop && sourceSet.size > 1) {
+        srcDrop.style.display = "block";
+        const srcOpts = [{ value: "All", label: "Source: All" }]
+          .concat(Array.from(sourceSet).map(s => ({ value: s, label: `Source: ${s}` })));
+        createDropdown("sourceDropdown", srcOpts, selectedSource, v => { selectedSource = v; render(); });
+      }
+      buildCategorySidebar();
+      updateTelemetry();
+
+      const gvSet = new Set(Array.isArray(cfg.game_versions) && cfg.game_versions.length ? cfg.game_versions.map(String) : [latestGameVersion]);
+      allMods.forEach(m => Object.values(m.versions || {}).forEach(v => { if (v.game_version) gvSet.add(String(v.game_version)); }));
+      const gvOpts = [{ value: "All", label: "Game Version: All" }]
+        .concat(Array.from(gvSet).sort((a, b) => b.localeCompare(a, undefined, { numeric: true })).map(g => ({ value: g, label: `Game Version: ${g}` })));
+      createDropdown("gvDropdown", gvOpts, selectedGv, v => { selectedGv = v; render(); });
+      render();
+      catalogReady = true;
+      const modParam = new URLSearchParams(location.search).get("mod");
+      if (modParam) openModal(modParam);
+    });
+
+    let siteNewsItems = [];
+    let newsAutoReadTimer = null;
+    function getReadNewsKeys() {
+      try { return new Set(JSON.parse(localStorage.getItem("nohub_news_read") || "[]")); } catch { return new Set(); }
+    }
+    function markAllSiteNewsRead() {
+      if (!siteNewsItems.length) return;
+      const set = getReadNewsKeys();
+      siteNewsItems.forEach(it => set.add(`${it.mod_id}|${it.version}|${it.timestamp}`));
+      try { localStorage.setItem("nohub_news_read", JSON.stringify(Array.from(set).slice(-500))); } catch {}
+      updateSiteNewsBadge();
+    }
+    function updateSiteNewsBadge() {
+      const btn = document.getElementById("newsNavBtn");
+      if (!btn) return;
+      const read = getReadNewsKeys();
+      const unread = siteNewsItems.filter(it => !read.has(`${it.mod_id}|${it.version}|${it.timestamp}`)).length;
+      btn.textContent = unread > 0 ? `News (${unread})` : "News";
+    }
+    function openNewsModal() {
+      const list = document.getElementById("newsModalList");
+      const read = getReadNewsKeys();
+      if (!siteNewsItems.length) {
+        list.innerHTML = `<div style="color:var(--muted);font-size:13px;">No recent announcements yet.</div>`;
+      } else {
+        list.innerHTML = siteNewsItems.map(it => {
+          const key = `${it.mod_id}|${it.version}|${it.timestamp}`;
+          const isUnread = !read.has(key);
+          const isRel = String(it.type || "update").toLowerCase() === "new";
+          const dt = (it.timestamp || "").replace("T", " ").slice(0, 16);
+          return `
+            <div class="news-card" onclick="closeNewsModal(); openModal('${esc(it.mod_id)}');">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:5px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  ${isUnread ? `<span class="news-badge-new">NEW</span>` : ""}
+                  <span class="news-badge-type ${isRel ? "rel" : "upd"}">${isRel ? "RELEASE" : "UPDATE"}</span>
+                  <span class="news-badge-src">${esc(it.source || "NOHub Official")}</span>
+                  <strong style="font-size:13.5px;color:var(--text);">${esc(it.name || it.mod_id)}</strong>
+                  ${it.version ? `<span style="font-size:11.5px;color:#fb923c;font-weight:600;">v${esc(it.version)}</span>` : ""}
+                </div>
+                <span style="font-size:11px;color:var(--muted);">${esc(dt)}</span>
+              </div>
+              <div style="font-size:12px;color:#b8bfc9;line-height:1.45;">${esc(it.changelog || "Published to NOHub.")}</div>
+            </div>`;
+        }).join("");
+      }
+      document.getElementById("newsBackdrop").classList.add("open");
+      if (newsAutoReadTimer) clearTimeout(newsAutoReadTimer);
+      newsAutoReadTimer = setTimeout(() => { markAllSiteNewsRead(); }, 3000);
+    }
+    function closeNewsModal() {
+      document.getElementById("newsBackdrop").classList.remove("open");
+      if (newsAutoReadTimer) { clearTimeout(newsAutoReadTimer); newsAutoReadTimer = null; }
+      markAllSiteNewsRead();
+    }
+    fetch(`./news.json?t=${Date.now()}`, { cache: "no-store" })
+      .then(r => r.ok ? r.json() : { items: [] })
+      .then(nf => {
+        siteNewsItems = Array.isArray(nf.items) ? nf.items.slice().sort((a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || ""))) : [];
+        updateSiteNewsBadge();
+      })
+      .catch(() => {});
+
+    // Non-blocking live check for newest GitHub Release tag so button never goes stale
+    fetch(LATEST_RELEASE_API, { headers: { Accept: "application/vnd.github+json" } })
+      .then(r => r.ok ? r.json() : null)
+      .then(rel => {
+        if (rel && rel.tag_name) {
+          applyAppVersion(rel.tag_name, rel.html_url || DEFAULT_RELEASE_URL);
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

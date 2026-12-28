@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-27T16:15:00Z",
+  "latest_app_version": "2.0.0",
+  "min_app_version": "1.1.0",
+  "max_custom_repositories": 3,
+  "repositories": [
+    {
+      "name": "NOHub Official",
+      "url": "https://raw.githubusercontent.com/nonze-inz8/NOHUB/main/registry/mods.json",
+      "is_official": true,
+      "is_enabled": true
+    },
+    {
+      "name": "NOMNOM Community",
+      "url": "https://kopterbuzz.github.io/NOMNOM/manifest/manifest.json",
+      "is_official": false,
+      "is_enabled": true
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+name: Build & Publish NOHub App
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build/update (e.g. v2.0.0)'
+        required: false
+        default: 'v2.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows (win-x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Resolve tag
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.tag }}") {
+            "${{ inputs.tag }}"
+          } else {
+            "${{ github.ref_name }}"
+          }
+          if (-not $tag -or -not $tag.StartsWith("v")) { $tag = "v2.0.0" }
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Publish NOHub single-file exe
+        shell: pwsh
+        run: |
+          dotnet publish src/NOHub/NOHub.csproj -c Release -r win-x64 --no-self-contained -p:PublishSingleFile=true -o out
+
+      - name: Package zip & generate SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $zipName = "NOHub-$tag-win-x64.zip"
+          Compress-Archive -Path "out\NOHub.exe" -DestinationPath $zipName -CompressionLevel Optimal
+          $zipHash = (Get-FileHash $zipName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $exeHash = (Get-FileHash "out\NOHub.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          @(
+            "$zipHash  $zipName"
+            "$exeHash  NOHub.exe"
+          ) | Set-Content -Path "SHA256SUMS.txt" -Encoding ASCII
+          Get-Content "SHA256SUMS.txt"
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $zipName = "NOHub-$tag-win-x64.zip"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag $zipName SHA256SUMS.txt --title "NOHub $tag" --notes "Automated Windows build from source. Verify checksums in SHA256SUMS.txt."
+          } else {
+            gh release upload $tag $zipName SHA256SUMS.txt --clobber
+          }

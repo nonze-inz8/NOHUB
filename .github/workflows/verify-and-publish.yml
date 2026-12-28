@@ -1,0 +1,807 @@
+name: Verify and Publish Mod
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+# Shared serialization lock with batch-publish.yml & update-stats.yml
+concurrency:
+  group: nohub-registry-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # JOB 1: ISOLATED SCAN (NO contents:write, NO issues:write!)
+  # ---------------------------------------------------------------------------
+  scan:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'mod-submission') &&
+      github.event.issue.state == 'open' &&
+      (
+        github.event_name == 'issues' ||
+        (
+          github.event_name == 'issue_comment' &&
+          github.event.comment.user.id == github.event.issue.user.id &&
+          startsWith(github.event.comment.body, '/recheck')
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout private Zero-Trust scanner
+        uses: actions/checkout@v4
+        with:
+          repository: nonze-inz8/NOHUB-Scanner
+          token: ${{ secrets.SCANNER_TOKEN }}
+          path: _private_scanner
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build ModScanner.Cli (from private repo)
+        run: dotnet build _private_scanner/src/ModScanner.Cli/ModScanner.Cli.csproj -c Release -o out/scanner
+
+      - name: Parse submission and run isolated security scanner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_FULL: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_USER_ID: ${{ github.event.issue.user.id }}
+          ISSUE_USER_LOGIN: ${{ github.event.issue.user.login }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys, urllib.parse, urllib.request
+          from datetime import datetime, timezone, timedelta
+
+          SEMVER_RE = re.compile(
+              r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+              r"(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?"
+              r"(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$"
+          )
+          RELEASE_URL_RE = re.compile(
+              r"^https://github\.com/([a-zA-Z0-9_.-]+)/([a-zA-Z0-9_.-]+)/releases/download/([^/\s]+)/[^/\s]+\.(zip|7z|rar|dll|nobp)$"
+          )
+
+          def write_result(ok, reasons, payload=None, scan_report=None):
+              out = {
+                  "ok": ok,
+                  "reasons": reasons[:10],
+                  "payload": payload or {},
+                  "scan_report": scan_report or {}
+              }
+              with open("scan_result.json", "w", encoding="utf-8") as fp:
+                  json.dump(out, fp, indent=2, ensure_ascii=False)
+              sys.exit(0)
+
+          # Oracle protection: map granular scanner rule names to high-level categories
+          RULE_CATEGORY_MAP = {
+              "BlockedApi": "Blocked: Unauthorized System or Network API",
+              "PInvoke": "Blocked: Native Code",
+              "NativeDll": "Blocked: Native Code",
+              "EmbeddedPE": "Blocked: Native Code",
+              "DisguisedExecutable": "Blocked: Forbidden File",
+              "EmbeddedExecutable": "Blocked: Forbidden File",
+              "ForbiddenExtension": "Blocked: Forbidden File",
+              "ExtensionNotAllowed": "Blocked: Forbidden File",
+              "DynamicCode": "Blocked: Dynamic Code Execution",
+              "IndirectCall": "Blocked: Dynamic Code Execution",
+              "SuspiciousReflection": "Blocked: Dynamic Code Execution",
+              "Obfuscation": "Blocked: Obfuscation",
+              "EncodedPayload": "Blocked: Suspicious Payload",
+              "SuspiciousUtf8Data": "Blocked: Suspicious Payload",
+              "SuspiciousString": "Blocked: Suspicious Payload",
+              "ZipBomb": "Blocked: Archive Policy Violation",
+              "ZipSlip": "Blocked: Archive Policy Violation",
+              "ArchiveError": "Blocked: Archive Policy Violation",
+              "InvalidNobp": "Blocked: Archive Policy Violation",
+              "InvalidAssembly": "Blocked: Invalid Assembly",
+          }
+
+          def normalize_header(h):
+              h = re.sub(r"[^\x20-\x7E]+", "", h)
+              return re.sub(r"\s+", " ", h).strip().lower()
+
+          EXACT_MAP = {
+              "select mod to update": "existing_id",
+              "existing mod id (only for updates)": "existing_id",
+              "mod id (optional auto-detected from release url)": "existing_id",
+              "mod id (optional - auto-detected from release url)": "existing_id",
+              "mod id": "existing_id",
+              "mod name": "mod_name",
+              "mod name (optional)": "mod_name",
+              "ai assisted": "ai_assisted",
+              "ai assisted (optional)": "ai_assisted",
+              "3d preview model (.glb, optional)": "preview_3d_url",
+              "3d preview models (.glb, optional)": "preview_3d_url",
+              "version (semver)": "version",
+              "new version (semver)": "version",
+              "new version (semver, optional)": "version",
+              "category": "category",
+              "category (optional)": "category",
+              "direct release download url": "download_url",
+              "nuclear option version": "game_version",
+              "nuclear option version (optional)": "game_version",
+              "dependencies (optional)": "deps",
+              "conflicting mods (optional)": "conflicts",
+              "icon (optional)": "icon",
+              "screenshots (3-5 images)": "screenshots",
+              "images (up to 10)": "screenshots",
+              "images (up to 10, optional)": "screenshots",
+              "images": "screenshots",
+              "description": "description",
+              "description (optional)": "description",
+              "changelog": "description",
+              "changelog (optional)": "description",
+          }
+
+          def parse_form_strict(md):
+              fields = {}
+              parts = re.split(r"(?m)^###\s+", md or "")
+              for part in parts[1:]:
+                  lines = part.splitlines()
+                  if not lines:
+                      continue
+                  norm = normalize_header(lines[0])
+                  key = EXACT_MAP.get(norm)
+                  if not key:
+                      # Fallback prefix match for unicode em-dash normalization
+                      if norm.startswith("mod id"):
+                          key = "existing_id"
+                      else:
+                          continue
+                  val = "\n".join(lines[1:]).strip()
+                  if val == "_No response_":
+                      val = ""
+                  if key in fields:
+                      return None, f"Duplicate form header detected: `{lines[0]}`."
+                  fields[key] = val
+              return fields, None
+
+          _branch_cache = {}
+          def get_default_branch(owner, repo):
+              key = f"{owner.lower()}/{repo.lower()}"
+              if key in _branch_cache:
+                  return _branch_cache[key]
+              branch = "main"
+              try:
+                  api_url = f"https://api.github.com/repos/{owner}/{repo}"
+                  req = urllib.request.Request(api_url, headers={"Accept": "application/vnd.github+json", "User-Agent": "NOHub-CI"})
+                  with urllib.request.urlopen(req, timeout=8) as r:
+                      data = json.loads(r.read().decode("utf-8"))
+                      b = str(data.get("default_branch", "")).strip()
+                      if b:
+                          branch = b
+              except Exception:
+                  pass
+              _branch_cache[key] = branch
+              return branch
+
+          BLOB_URL_RE = re.compile(
+              r"^https://github\.com/([a-zA-Z0-9_.-]+)/([a-zA-Z0-9_.-]+)/blob/([^/\s]+)/(.+)$"
+          )
+          RAW_URL_RE = re.compile(
+              r"^https://raw\.githubusercontent\.com/([a-zA-Z0-9_.-]+)/([a-zA-Z0-9_.-]+)/([^/\s]+)/(.+)$"
+          )
+          RELEASE_GLB_RE = re.compile(
+              r"^https://github\.com/([a-zA-Z0-9_.-]+)/([a-zA-Z0-9_.-]+)/releases/download/[^/\s]+/[^/\s]+\.glb$",
+              re.IGNORECASE
+          )
+
+          def convert_blob_to_raw(url):
+              m = BLOB_URL_RE.match((url or "").strip())
+              if not m:
+                  return None, None
+              owner, repo, branch, path = m.group(1), m.group(2), m.group(3), m.group(4)
+              if ".." in path.split("/"):
+                  return None, None
+              return f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{path}", owner
+
+          def clean_line_entry(raw):
+              s = (raw or "").strip()
+              s = re.sub(r"^[-*]\s+", "", s).strip()
+              if s.startswith("`") and s.endswith("`") and len(s) >= 2:
+                  s = s[1:-1].strip()
+              return s
+
+          def resolve_relative_path(line, repo_owner, repo_name, default_branch, allowed_exts):
+              s = clean_line_entry(line)
+              if not s or "://" in s or s.startswith("/") or "\\" in s:
+                  return ""
+              if s.startswith("./"):
+                  s = s[2:]
+              parts = [p for p in s.split("/") if p]
+              if not parts or any(p == ".." for p in parts):
+                  return ""
+              low = parts[-1].lower()
+              if not any(low.endswith(ext) for ext in allowed_exts):
+                  return ""
+              encoded_path = "/".join(urllib.parse.quote(seg, safe="") for seg in parts)
+              return f"https://raw.githubusercontent.com/{repo_owner}/{repo_name}/{default_branch}/{encoded_path}"
+
+          def extract_image_urls(text, repo_owner="", repo_name="", branch_getter=None):
+              if not text:
+                  return []
+              found = []
+              def add_url(u):
+                  u = u.strip().rstrip(".,;:")
+                  raw_u, _ = convert_blob_to_raw(u)
+                  found.append(raw_u if raw_u else u)
+
+              for m in re.finditer(r"!\[[^\]]*\]\((https://[^)\s]+)\)", text):
+                  add_url(m.group(1))
+              for m in re.finditer(r'<img[^>]+src=["\'](https://[^"\'\s]+)["\']', text, re.IGNORECASE):
+                  add_url(m.group(1))
+              for m in re.finditer(r"https://[^\s)>\"']+", text):
+                  u = m.group(0).rstrip(".,;:")
+                  raw_u, _ = convert_blob_to_raw(u)
+                  check_u = raw_u if raw_u else u
+                  if (
+                      "github.com/user-attachments/assets/" in check_u
+                      or "user-images.githubusercontent.com/" in check_u
+                      or "raw.githubusercontent.com/" in check_u
+                      or re.search(r"\.(png|jpe?g|webp|gif)(\?.*)?$", check_u, re.IGNORECASE)
+                  ):
+                      found.append(check_u)
+              if repo_owner and repo_name and branch_getter:
+                  for line in text.splitlines():
+                      cl = clean_line_entry(line)
+                      if not cl or "://" in cl:
+                          continue
+                      rel_u = resolve_relative_path(
+                          cl, repo_owner, repo_name, branch_getter(),
+                          (".png", ".jpg", ".jpeg", ".webp", ".gif")
+                      )
+                      if rel_u:
+                          found.append(rel_u)
+              seen, unique = set(), []
+              for u in found:
+                  if u not in seen:
+                      seen.add(u)
+                      unique.append(u)
+              return unique
+
+          def extract_repo_slug(url):
+              m = RELEASE_URL_RE.match((url or "").strip())
+              return f"{m.group(1).lower()}/{m.group(2).lower()}" if m else ""
+
+          # Anti-spam & stability guardrails (before downloading or running scanner)
+          raw_issue_body = os.environ.get("ISSUE_BODY", "") or ""
+          if len(raw_issue_body) > 25000:
+              write_result(False, ["Submission body exceeds maximum allowed size (25 KB)."])
+
+          user_login_check = (os.environ.get("ISSUE_USER_LOGIN", "") or "").strip()
+          gh_token = os.environ.get("GH_TOKEN", "").strip()
+          repo_full = os.environ.get("REPO_FULL", "nonze-inz8/NOHUB").strip()
+          cur_issue_num = str(os.environ.get("ISSUE_NUMBER", "")).strip()
+
+          def gh_api_get(url):
+              hdrs = {"Accept": "application/vnd.github+json", "User-Agent": "NOHub-AntiSpam"}
+              if gh_token:
+                  hdrs["Authorization"] = f"Bearer {gh_token}"
+              try:
+                  req = urllib.request.Request(url, headers=hdrs)
+                  with urllib.request.urlopen(req, timeout=10) as r:
+                      return json.loads(r.read().decode("utf-8"))
+              except Exception:
+                  return None
+
+          if user_login_check and user_login_check.lower() != "nonze-inz8":
+              now_utc = datetime.now(timezone.utc)
+              u_info = gh_api_get(f"https://api.github.com/users/{urllib.parse.quote(user_login_check)}")
+              if isinstance(u_info, dict) and u_info.get("created_at"):
+                  try:
+                      created = datetime.strptime(u_info["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                      if (now_utc - created).days < 14:
+                          write_result(False, ["Account must be at least 14 days old to submit mods."])
+                  except Exception:
+                      pass
+
+              since_iso = (now_utc - timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")
+              recent = gh_api_get(
+                  f"https://api.github.com/repos/{repo_full}/issues?creator={urllib.parse.quote(user_login_check)}&state=all&since={since_iso}&per_page=30"
+              )
+              if isinstance(recent, list):
+                  sub_count = 0
+                  rej_count = 0
+                  open_other = 0
+                  for it in recent:
+                      if not isinstance(it, dict) or "pull_request" in it:
+                          continue
+                      it_labels = {str(lb.get("name") or "") for lb in (it.get("labels") or [])}
+                      if "mod-submission" not in it_labels:
+                          continue
+                      sub_count += 1
+                      if "rejected" in it_labels:
+                          rej_count += 1
+                      if it.get("state") == "open" and str(it.get("number", "")) != cur_issue_num:
+                          open_other += 1
+                  if rej_count >= 3:
+                      write_result(False, ["Rate limit reached: too many rejected submissions in the last 24 hours. Try again later."])
+                  if sub_count > 3:
+                      write_result(False, ["Rate limit reached: maximum 3 mod submissions per 24 hours."])
+                  if open_other >= 1:
+                      write_result(False, ["Rate limit reached: please wait for your existing open submission to finish before opening another."])
+
+          f, parse_err = parse_form_strict(raw_issue_body)
+          if parse_err:
+              write_result(False, [parse_err])
+
+          labels = set(x.strip() for x in os.environ.get("ISSUE_LABELS", "").split(",") if x.strip())
+          existing_id_raw = f.get("existing_id", "").strip()
+          if existing_id_raw.lower().startswith("none"):
+              existing_id = ""
+          else:
+              m_id = re.match(r"^#?(\d+)\b", existing_id_raw)
+              existing_id = m_id.group(1) if m_id else existing_id_raw
+
+          mod_name = re.sub(r"[\r\n\t]+", " ", f.get("mod_name", "")).strip()[:80]
+          ai_raw = f.get("ai_assisted", "").strip().lower()
+          preview_3d_raw = f.get("preview_3d_url", "").strip()
+          version = f.get("version", "").strip()[:40]
+          category = f.get("category", "").strip()[:40]
+          download_url = f.get("download_url", "").strip()
+          game_version = f.get("game_version", "").strip()[:24]
+          description = f.get("description", "").strip()[:8000]
+          deps = [d.strip()[:64] for d in re.split(r"[,\n]+", f.get("deps", "")) if d.strip()][:20]
+          conflicts = [c.strip()[:64] for c in re.split(r"[,\n]+", f.get("conflicts", "")) if c.strip()][:20]
+          user_id = int(os.environ["ISSUE_USER_ID"])
+          user_login = os.environ["ISSUE_USER_LOGIN"]
+
+          # Robust customize / update mode detection
+          is_customize_mode = ("mod-customize" in labels) or os.environ.get("ISSUE_TITLE", "").strip().upper().startswith("[CUSTOMIZE]")
+          is_update_mode = (not is_customize_mode) and (("mod-update" in labels) or bool(existing_id) or (not mod_name and not category))
+
+          def parse_preview_3d_list(raw_text, user_login_val, allow_rel, owner_val, name_val, b_getter, errs):
+              models = []
+              if not raw_text:
+                  return models
+              raw_lines = [clean_line_entry(ln) for ln in raw_text.splitlines()]
+              raw_lines = [ln for ln in raw_lines if ln][:10]
+              seen_glb = set()
+              for line in raw_lines:
+                  resolved_glb = ""
+                  m_blob = BLOB_URL_RE.match(line)
+                  m_raw = RAW_URL_RE.match(line)
+                  m_rel = RELEASE_GLB_RE.match(line)
+                  if m_blob and line.lower().endswith(".glb"):
+                      raw_u, blob_owner = convert_blob_to_raw(line)
+                      if not raw_u:
+                          errs.append(f"Invalid **3D Preview Model** URL: `{line}`.")
+                      elif blob_owner.lower() != user_login_val.lower():
+                          errs.append(f"Owner mismatch on **3D Preview Model** URL: `{line}`.")
+                      else:
+                          resolved_glb = raw_u
+                  elif m_raw and line.lower().endswith(".glb"):
+                      if m_raw.group(1).lower() != user_login_val.lower():
+                          errs.append(f"Owner mismatch on **3D Preview Model** URL: `{line}`.")
+                      else:
+                          resolved_glb = line
+                  elif m_rel:
+                      if m_rel.group(1).lower() != user_login_val.lower():
+                          errs.append(f"Owner mismatch on **3D Preview Model** URL: `{line}`.")
+                      else:
+                          resolved_glb = line
+                  elif allow_rel and owner_val and name_val:
+                      rel_u = resolve_relative_path(line, owner_val, name_val, b_getter(), (".glb",))
+                      if rel_u:
+                          resolved_glb = rel_u
+                      else:
+                          errs.append(f"Invalid **3D Preview Model** path or URL: `{line}`.")
+                  else:
+                      errs.append(f"Invalid **3D Preview Model** path or URL: `{line}`.")
+                  if resolved_glb and resolved_glb not in seen_glb:
+                      seen_glb.add(resolved_glb)
+                      fname = urllib.parse.unquote(resolved_glb.split("?")[0].rsplit("/", 1)[-1])
+                      stem = re.sub(r"\.glb$", "", fname, flags=re.IGNORECASE)
+                      label = re.sub(r"[-_]+", " ", stem).strip().title() or "Model"
+                      models.append({"name": label, "url": resolved_glb})
+              return models
+
+          errors = []
+          if is_customize_mode:
+              with open("registry/mods.json", "r", encoding="utf-8") as fp:
+                  reg = json.load(fp)
+              mods = reg.get("mods", {})
+              if not existing_id:
+                  m_title = re.search(r"#([1-9]\d*)\b", os.environ.get("ISSUE_TITLE", ""))
+                  if m_title:
+                      existing_id = m_title.group(1)
+              if not existing_id or not re.match(r"^[1-9]\d*$", existing_id):
+                  errors.append("Missing or invalid Mod `#ID` in title. Open **Customize** directly from NOHub.")
+              elif existing_id not in mods:
+                  errors.append(f"Mod `#{existing_id}` not found in `registry/mods.json`.")
+              elif mods[existing_id].get("is_core"):
+                  errors.append("Official Core components cannot be modified via automated issue submission.")
+              else:
+                  owner = int(mods[existing_id].get("owner_github_id", -1))
+                  if owner != user_id:
+                      errors.append(f"Ownership mismatch: Mod `#{existing_id}` belongs to GitHub ID `{owner}`, not `{user_id}` (`@{user_login}`).")
+
+              repo_owner = ""
+              repo_name = ""
+              if existing_id in mods and not errors:
+                  prev_vers = mods[existing_id].get("versions", {})
+                  if prev_vers:
+                      latest_key = sorted(prev_vers.keys())[-1]
+                      m_prev = RELEASE_URL_RE.match(str(prev_vers[latest_key].get("download_url", "")).strip())
+                      if m_prev:
+                          repo_owner, repo_name = m_prev.group(1), m_prev.group(2)
+
+              def branch_getter():
+                  return get_default_branch(repo_owner, repo_name) if (repo_owner and repo_name) else "main"
+
+              icon_urls = extract_image_urls(f.get("icon", ""), repo_owner, repo_name, branch_getter)
+              screenshot_urls = extract_image_urls(f.get("screenshots", ""), repo_owner, repo_name, branch_getter)
+              icon_url = icon_urls[0] if icon_urls else (screenshot_urls[0] if screenshot_urls else "")
+              screenshots = screenshot_urls[:10]
+              preview_3d_models = parse_preview_3d_list(
+                  preview_3d_raw, user_login, bool(repo_owner and repo_name), repo_owner, repo_name, branch_getter, errors
+              )
+              preview_3d_url = preview_3d_models[0]["url"] if preview_3d_models else ""
+
+              category_upd = "" if (not category or category.lower().startswith("keep") or category.lower().startswith("none")) else category
+              ai_upd = None if (not ai_raw or ai_raw.startswith("keep") or ai_raw.startswith("none")) else ai_raw.startswith("yes")
+
+              has_change = any([
+                  bool(mod_name),
+                  bool(description),
+                  bool(category_upd),
+                  ai_upd is not None,
+                  bool(icon_url),
+                  bool(screenshots),
+                  bool(preview_3d_url),
+              ])
+              if not has_change and not errors:
+                  errors.append("Please fill in at least one field to update on your mod.")
+              if errors:
+                  write_result(False, errors)
+
+              write_result(True, [], payload={
+                  "is_customize": True,
+                  "existing_id": existing_id,
+                  "mod_name": mod_name,
+                  "description": description,
+                  "category": category_upd,
+                  "is_ai_assisted": ai_upd,
+                  "icon_url": icon_url,
+                  "screenshots": screenshots,
+                  "preview_3d_url": preview_3d_url,
+                  "preview_3d_models": preview_3d_models,
+                  "user_id": user_id,
+                  "user_login": user_login,
+              }, scan_report={})
+
+          m_url = RELEASE_URL_RE.match(download_url)
+          repo_owner = ""
+          repo_name = ""
+          if not m_url:
+              errors.append("Invalid `download_url`: must be a direct GitHub Release asset ending in `.zip`, `.7z`, `.rar`, `.dll`, or `.nobp`.")
+          else:
+              repo_owner = m_url.group(1)
+              repo_name = m_url.group(2)
+              if repo_owner.lower() != user_login.lower():
+                  errors.append(
+                      f"Owner mismatch: `download_url` belongs to `@{repo_owner}`, "
+                      f"but this issue was submitted by `@{user_login}`."
+                  )
+
+          def branch_getter():
+              return get_default_branch(repo_owner, repo_name) if (repo_owner and repo_name) else "main"
+
+          icon_urls = extract_image_urls(f.get("icon", ""), repo_owner, repo_name, branch_getter)
+          screenshot_urls = extract_image_urls(f.get("screenshots", ""), repo_owner, repo_name, branch_getter)
+          icon_url = icon_urls[0] if icon_urls else (screenshot_urls[0] if screenshot_urls else "")
+          screenshots = screenshot_urls[:10]
+
+          if not ai_raw or ai_raw.startswith("none"):
+              errors.append("Please select **AI Assisted** (`No — Human-made` or `Yes — AI-assisted`) instead of `None`.")
+          is_ai_assisted = ai_raw.startswith("yes")
+
+          preview_3d_models = parse_preview_3d_list(
+              preview_3d_raw, user_login, bool(m_url), repo_owner, repo_name, branch_getter, errors
+          )
+          preview_3d_url = preview_3d_models[0]["url"] if preview_3d_models else ""
+
+          if not version:
+              errors.append("`version` is required (SemVer, e.g. `1.1.0`).")
+          elif not SEMVER_RE.match(version):
+              errors.append(f"Invalid SemVer 2.0.0 `version`: `{version}`.")
+
+          with open("registry/mods.json", "r", encoding="utf-8") as fp:
+              reg = json.load(fp)
+          mods = reg.get("mods", {})
+
+          # Auto-detect Mod #ID from download_url repo slug (or #[id] in issue title) when omitted
+          if is_update_mode and not existing_id:
+              m_title = re.search(r"#([1-9]\d*)\b", os.environ.get("ISSUE_TITLE", ""))
+              if m_title and m_title.group(1) in mods:
+                  existing_id = m_title.group(1)
+              elif m_url:
+                  slug = extract_repo_slug(download_url)
+                  matches = []
+                  for mid, mobj in mods.items():
+                      if mobj.get("is_core"):
+                          continue
+                      for vobj in (mobj.get("versions") or {}).values():
+                          if extract_repo_slug(vobj.get("download_url", "")) == slug:
+                              matches.append(mid)
+                              break
+                  if len(matches) == 1:
+                      existing_id = matches[0]
+                  elif len(matches) > 1:
+                      errors.append(f"Multiple mods matched repo `{slug}` ({', '.join('#'+x for x in matches)}). Open the Update link directly from your mod card on NOHub.")
+                  else:
+                      errors.append(f"Could not auto-detect an existing mod for repo `{slug}`. Submit as a New Mod first.")
+
+          if not is_update_mode:
+              if not mod_name:
+                  errors.append("`mod_name` is required.")
+              if not category or category.lower().startswith("none"):
+                  errors.append("Please select a valid **Category** instead of `None`.")
+          else:
+              if existing_id and not re.match(r"^[1-9]\d*$", existing_id):
+                  errors.append(f"Invalid Mod ID: `{existing_id}`.")
+              elif existing_id:
+                  if existing_id not in mods:
+                      errors.append(f"Mod `#{existing_id}` not found in `registry/mods.json`.")
+                  elif mods[existing_id].get("is_core"):
+                      errors.append("Official Core components cannot be modified via automated issue submission.")
+                  else:
+                      owner = int(mods[existing_id].get("owner_github_id", -1))
+                      if owner != user_id:
+                          errors.append(f"Ownership mismatch: Mod `#{existing_id}` belongs to GitHub ID `{owner}`, not `{user_id}` (`@{user_login}`).")
+                      if version in mods[existing_id].get("versions", {}):
+                          errors.append(f"Version `{version}` already exists and is immutable.")
+
+          if errors:
+              write_result(False, errors)
+
+          # Anti-probing rate limit: max 3 rejected submissions per 24h per GitHub account
+          try:
+              import urllib.request
+              from datetime import datetime, timezone, timedelta
+              since_iso = (datetime.now(timezone.utc) - timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")
+              rl_url = (
+                  f"https://api.github.com/repos/{os.environ.get('GITHUB_REPOSITORY', 'nonze-inz8/NOHUB')}"
+                  f"/issues?state=closed&labels=rejected&creator={user_login}&since={since_iso}&per_page=10"
+              )
+              req = urllib.request.Request(rl_url, headers={"Accept": "application/vnd.github+json", "User-Agent": "NOHub-CI"})
+              with urllib.request.urlopen(req, timeout=10) as r:
+                  recent_rejected = json.loads(r.read().decode("utf-8"))
+              if len(recent_rejected) >= 3:
+                  write_result(False, ["Rate limit reached: too many rejected submissions in the last 24 hours. Please try again later."])
+          except Exception:
+              pass
+
+          # Ban-list check (private repo)
+          ban_path = "_private_scanner/banned_users.json"
+          if os.path.exists(ban_path):
+              try:
+                  with open(ban_path, "r", encoding="utf-8") as bfp:
+                      ban_data = json.load(bfp)
+                  banned_ids = {int(x) for x in (ban_data.get("github_ids") or []) if str(x).isdigit()}
+                  banned_logins = {str(x).strip().lower() for x in (ban_data.get("github_logins") or []) if x}
+                  if (user_id in banned_ids) or (user_login.lower() in banned_logins):
+                      write_result(False, ["Blocked: Account is not permitted to submit mods."])
+              except Exception:
+                  pass
+
+          # Run isolated ModScanner (no write tokens! stdout suppressed from public logs)
+          proc = subprocess.run(
+              ["dotnet", "out/scanner/nohub-scan.dll", "scan-url", download_url, "--out", "scan_report.json", "--audit-snippets", "audit_snippets.json"],
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180
+          )
+          if not os.path.exists("scan_report.json"):
+              write_result(False, ["Blocked: Verification failed to complete."])
+
+          with open("scan_report.json", "r", encoding="utf-8") as fp:
+              report = json.load(fp)
+
+          if not report.get("passed", False):
+              categories = sorted({RULE_CATEGORY_MAP.get(v.get("rule", ""), "Blocked: Security Policy Violation") for v in report.get("violations", [])})
+              write_result(False, categories or ["Blocked: Security Policy Violation"], scan_report={})
+
+          payload = {
+              "is_new": not is_update_mode,
+              "existing_id": existing_id,
+              "mod_name": mod_name,
+              "version": version,
+              "category": category,
+              "is_ai_assisted": is_ai_assisted,
+              "preview_3d_url": preview_3d_url,
+              "preview_3d_models": preview_3d_models,
+              "download_url": download_url,
+              "game_version": game_version,
+              "deps": deps,
+              "conflicts": conflicts,
+              "icon_url": icon_url,
+              "screenshots": screenshots,
+              "description": description,
+              "user_id": user_id,
+              "user_login": user_login,
+          }
+          write_result(True, [], payload=payload, scan_report=report)
+          PY
+
+      - name: Append private 30-min detailed audit log (best-effort)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.SCANNER_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_USER_ID: ${{ github.event.issue.user.id }}
+          ISSUE_USER_LOGIN: ${{ github.event.issue.user.login }}
+        run: |
+          python3 - <<'PY' >/dev/null 2>&1 || true
+          import json, os, subprocess
+          if not os.path.exists("scan_result.json") or not os.path.exists("_private_scanner/scripts/append_daily_audit.py"):
+              raise SystemExit(0)
+          with open("scan_result.json", "r", encoding="utf-8") as fp:
+              res = json.load(fp)
+          p = res.get("payload") or {}
+          ok = bool(res.get("ok"))
+          rep = {}
+          if os.path.exists("scan_report.json"):
+              try:
+                  with open("scan_report.json", "r", encoding="utf-8") as rfp:
+                      rep = json.load(rfp)
+              except Exception:
+                  rep = {}
+          reasons = res.get("reasons") or []
+          ran_scan = bool(rep)
+          stages = [
+              {"name": "1. Form & Field Validation", "status": "PASS" if (ok or ran_scan or not any("required" in x.lower() or "invalid" in x.lower() or "mismatch" in x.lower() for x in reasons)) else "FAIL", "detail": "; ".join(reasons[:2]) if (not ok and not ran_scan) else "All required fields & URL format valid"},
+              {"name": "2. Owner & Ban-List Check", "status": "FAIL" if any("owner" in x.lower() or "not permitted" in x.lower() for x in reasons) else "PASS", "detail": f"GitHub @{os.environ.get('ISSUE_USER_LOGIN', '')} (ID {os.environ.get('ISSUE_USER_ID', '')})"},
+              {"name": "3. Rate-Limit Check", "status": "FAIL" if any("rate limit" in x.lower() for x in reasons) else "PASS", "detail": "Anti-probing limit (<3 rejections / 24h)"},
+              {"name": "4. Download, Hash & Archive/PE Inspection", "status": "SKIP" if not ran_scan else ("PASS" if rep.get("sha256") else "FAIL"), "detail": f"SHA-256={rep.get('sha256', 'n/a')}, size={rep.get('size_bytes', 0)} bytes" if ran_scan else "Skipped (failed pre-scan validation)"},
+              {"name": "5. Deep IL & Security Policy Scan", "status": "SKIP" if not ran_scan else ("PASS" if rep.get("passed") else "FAIL"), "detail": f"DLLs scanned={rep.get('dlls_scanned', 0)}, violations={len(rep.get('violations') or [])}, warnings={len(rep.get('warnings') or [])}" if ran_scan else "Skipped"},
+              {"name": "6. Final Verdict", "status": "PASS" if ok else "FAIL", "detail": "Approved -> queued in approved-queued" if ok else ("; ".join(reasons[:3]) or "Rejected")},
+          ]
+          kind = "published" if ok else "rejected"
+          ev = {
+              "mod_id": str(p.get("existing_id") or "PENDING"),
+              "issue_number": int(os.environ.get("ISSUE_NUMBER") or 0),
+              "name": p.get("mod_name") or os.environ.get("ISSUE_TITLE") or "Submission",
+              "version": p.get("version") or "",
+              "event_type": "NEW_APPROVED" if (ok and p.get("is_new")) else ("UPDATE_APPROVED" if ok else "REJECTED"),
+              "author": os.environ.get("ISSUE_USER_LOGIN") or "",
+              "owner_id": int(os.environ.get("ISSUE_USER_ID") or 0),
+              "download_url": p.get("download_url") or "",
+              "sha256": rep.get("sha256") or (res.get("scan_report") or {}).get("sha256") or "",
+              "size_bytes": rep.get("size_bytes") or 0,
+              "dlls_scanned": rep.get("dlls_scanned") or 0,
+              "scanner_version": rep.get("scanner_version") or "3.2.0",
+              "policy_version": rep.get("policy_version") or "",
+              "risk_score": rep.get("risk_score") or 0,
+              "capabilities": rep.get("capabilities") or [],
+              "warnings": [w.get("rule", str(w)) if isinstance(w, dict) else str(w) for w in (rep.get("warnings") or [])],
+              "violations": rep.get("violations") or [],
+              "reason": "; ".join(reasons) if not ok else "",
+              "stages": stages,
+          }
+          cmd = [
+              "python3", "_private_scanner/scripts/append_daily_audit.py",
+              "--repo-root", "_private_scanner",
+              "--kind", kind,
+              "--event-json", json.dumps(ev),
+          ]
+          if os.path.exists("audit_snippets.json"):
+              cmd.extend(["--snippets-json", "audit_snippets.json"])
+          subprocess.run(cmd, check=False)
+          subprocess.run(["git", "-C", "_private_scanner", "config", "user.name", "github-actions[bot]"], check=False)
+          subprocess.run(["git", "-C", "_private_scanner", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
+          subprocess.run(["git", "-C", "_private_scanner", "add", "audits"], check=False)
+          if subprocess.run(["git", "-C", "_private_scanner", "diff", "--cached", "--quiet"]).returncode != 0:
+              subprocess.run(["git", "-C", "_private_scanner", "commit", "-m", f"chore(audit): issue #{os.environ.get('ISSUE_NUMBER', '')} ({kind})"], check=False)
+              subprocess.run(["git", "-C", "_private_scanner", "push"], check=False)
+          PY
+
+      - name: Upload scan_result.json artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-result-${{ github.event.issue.number }}
+          path: scan_result.json
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # JOB 2: TRUSTED PUBLISH (runs only after isolated scan completes)
+  # ---------------------------------------------------------------------------
+  publish:
+    needs: scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download scan_result.json artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: scan-result-${{ github.event.issue.number }}
+
+      - name: Install Ed25519 signing library
+        run: python3 -m pip install pynacl -q
+
+      - name: Publish verified mod or post rejection comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOHUB_SIGNING_KEY: ${{ secrets.NOHUB_SIGNING_KEY }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          from datetime import datetime, timezone
+
+          def post_comment(text):
+              subprocess.run(["gh", "issue", "comment", os.environ["ISSUE_NUMBER"], "--body", text], check=False)
+
+          def close_with_label(label):
+              subprocess.run(["gh", "issue", "edit", os.environ["ISSUE_NUMBER"], "--remove-label", "mod-submission", "--add-label", label], check=False)
+              subprocess.run(["gh", "issue", "close", os.environ["ISSUE_NUMBER"]], check=False)
+
+          with open("scan_result.json", "r", encoding="utf-8") as fp:
+              res = json.load(fp)
+
+          if not res.get("ok"):
+              body = "❌ **Submission automatically rejected (Automated Security Check)**\n\n"
+              body += "\n".join(f"- {r}" for r in res.get("reasons", []))
+              body += "\n\nFix the issues above and open a new submission."
+              post_comment(body)
+              close_with_label("rejected")
+              sys.exit(0)
+
+          # Queue verified submission for the 30-minute batch publisher (:07 / :37 UTC).
+          p = res["payload"]
+          report = res["scan_report"]
+          import hashlib
+          raw_body_now = os.environ.get("ISSUE_BODY", "") or ""
+          body_sha256 = hashlib.sha256(raw_body_now.encode("utf-8")).hexdigest()
+          queued_obj = {
+              "issue_number": int(os.environ["ISSUE_NUMBER"]),
+              "body_sha256": body_sha256,
+              "payload": p,
+              "scan_report": {
+                  "sha256": report.get("sha256", ""),
+                  "size_bytes": report.get("size_bytes", 0),
+                  "dlls_scanned": report.get("dlls_scanned", 0),
+                  "scanner_version": report.get("scanner_version", "3.2.0"),
+                  "policy_version": report.get("policy_version", "2026.12.28-v3.2")
+              }
+          }
+          payload_b64 = __import__("base64").b64encode(json.dumps(queued_obj, ensure_ascii=False).encode("utf-8")).decode("ascii")
+          label_name = p.get("mod_name") or (f"Mod #{p.get('existing_id')}" if p.get("existing_id") else "Submission")
+          ver_txt = f" v{p.get('version')}" if p.get("version") else ""
+          comment_body = (
+              f"⏳ **Mod verified and queued for the next 30-minute publish cycle!**\n\n"
+              f"- **Target:** {label_name}{ver_txt}\n"
+              f"- **SHA-256:** `{report.get('sha256', '')}`\n"
+              f"- **Next batch:** `:07` or `:37` UTC (site & registry update together).\n"
+              f"- **Note:** Editing this issue while queued will invalidate verification; comment `/recheck` after any edits.\n\n"
+              f"<!-- NOHUB_QUEUED_PAYLOAD:{payload_b64} -->"
+          )
+          post_comment(comment_body)
+          subprocess.run(["gh", "issue", "edit", os.environ["ISSUE_NUMBER"], "--remove-label", "mod-submission", "--add-label", "approved-queued"], check=False)
+          sys.exit(0)
+          PY

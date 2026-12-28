@@ -1,0 +1,98 @@
+# NOHub Icons Reference (WPF / XAML 24×24 Vector Geometries)
+# Coordinate space: ViewBox 0 0 24 24 (Lucide / Phosphor stroke-style icons).
+# Note: Most icons are rendered via `<Path Style="{StaticResource VecIcon}" Data="{StaticResource Geo...}" />`
+# or wrapped in `<Viewbox><Canvas Width="24" Height="24"><Path .../></Canvas></Viewbox>`.
+# Goal: Replace these simple geometries with crisp, balanced 24×24 Lucide-quality vector paths
+# (keeping the exact same x:Key names so App.xaml drops straight in!).
+
+## 1. Current Geometry Resources (from src/NOHub/App.xaml)
+
+```xml
+<!-- Razor-Sharp Vector Icons (Lucide-style, resolution-independent) -->
+<Geometry x:Key="GeoAll">M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M14,14 H21 V21 H14 Z M3,14 H10 V21 H3 Z</Geometry>
+<Geometry x:Key="GeoVehicles">M12,2 L14,8 L21,12 L21,14 L14,12.5 L14,18 L17,20.5 L17,22 L12,20.5 L7,22 L7,20.5 L10,18 L10,12.5 L3,14 L3,12 L10,8 Z</Geometry>
+<Geometry x:Key="GeoWeapons">M12,4 A8,8 0 1,0 12,20 A8,8 0 1,0 12,4 M12,2 V6 M12,18 V22 M2,12 H6 M18,12 H22</Geometry>
+<Geometry x:Key="GeoUi">M3,4 H21 V17 H3 Z M8,21 H16 M12,17 V21</Geometry>
+<Geometry x:Key="GeoSound">M11,5 L6,9 H2 V15 H6 L11,19 Z M15.5,8.5 A5,5 0 0,1 15.5,15.5 M18.5,5.5 A9,9 0 0,1 18.5,18.5</Geometry>
+<Geometry x:Key="GeoMaps">M3,6 L9,3 L15,6 L21,3 V18 L15,21 L9,18 L3,21 Z M9,3 V18 M15,6 V21</Geometry>
+<Geometry x:Key="GeoScripts">M14,2 H6 V22 H18 V6 Z M14,2 V6 H18 M9,13 L7,15 L9,17 M15,13 L17,15 L15,17</Geometry>
+<Geometry x:Key="GeoServer">M3,4 H21 V10 H3 Z M3,14 H21 V20 H3 Z M7,7 H7.01 M7,17 H7.01</Geometry>
+<Geometry x:Key="GeoOther">M5,12 A1.5,1.5 0 1,0 5,12.01 M12,12 A1.5,1.5 0 1,0 12,12.01 M19,12 A1.5,1.5 0 1,0 19,12.01</Geometry>
+<Geometry x:Key="GeoSearch">M11,4 A7,7 0 1,0 11,18 A7,7 0 1,0 11,4 M20,20 L16,16</Geometry>
+<Geometry x:Key="GeoDownload">M12,3 V15 M7,10 L12,15 L17,10 M4,20 H20</Geometry>
+<Geometry x:Key="GeoTrash">M3,6 H21 M8,6 V4 H16 V6 M6,6 L7,20 H17 L18,6 M10,11 V16 M14,11 V16</Geometry>
+<Geometry x:Key="GeoFolder">M3,6 H9 L11,8 H21 V19 H3 Z</Geometry>
+<Geometry x:Key="GeoRefresh">M20,12 A8,8 0 1,1 17.5,6.2 M20,4 V9 H15</Geometry>
+<Geometry x:Key="GeoList">M8,6 H21 M8,12 H21 M8,18 H21 M3,6 H4 M3,12 H4 M3,18 H4</Geometry>
+<Geometry x:Key="GeoGrid">M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,14 H21 V21 H14 Z</Geometry>
+<Geometry x:Key="GeoCopy">M9,9 H20 V20 H9 Z M5,15 H4 V4 H15 V5</Geometry>
+<Geometry x:Key="GeoClose">M6,6 L18,18 M18,6 L6,18</Geometry>
+<Geometry x:Key="GeoMinimize">M5,12 H19</Geometry>
+<Geometry x:Key="GeoMaximize">M5,5 H19 V19 H5 Z</Geometry>
+<Geometry x:Key="GeoGear">M12,8.5 A3.5,3.5 0 1,0 12,15.5 A3.5,3.5 0 1,0 12,8.5 M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M4.9,4.9 L7,7 M17,17 L19.1,19.1 M19.1,4.9 L17,7 M7,17 L4.9,19.1</Geometry>
+<Geometry x:Key="GeoInfo">M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3 M12,11 V16 M12,8 H12.01</Geometry>
+<Geometry x:Key="GeoLock">M6,11 H18 V21 H6 Z M8,11 V7 A4,4 0 0,1 16,7 V11</Geometry>
+<Geometry x:Key="GeoGlobe">M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3 M3,12 H21 M12,3 C15,6 15,18 12,21 M12,3 C9,6 9,18 12,21</Geometry>
+<Geometry x:Key="GeoShield">M12,2 L4,5 V11 C4,16.5 7.4,20.7 12,22 C16.6,20.7 20,16.5 20,11 V5 Z M9,12 L11,14 L15,10</Geometry>
+<Geometry x:Key="GeoNewspaper">M4,4 H18 V18 A2,2 0 0,1 16,20 H6 A2,2 0 0,1 4,18 Z M18,8 H20 V18 A2,2 0 0,1 18,20 M8,8 H14 M8,12 H14 M8,16 H11</Geometry>
+<Geometry x:Key="GeoFileText">M14,2 H6 V22 H18 V6 Z M14,2 V6 H18 M8,13 H16 M8,17 H13</Geometry>
+<Geometry x:Key="GeoCheckCircle">M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3 M8.5,12.5 L11,15 L15.5,9.5</Geometry>
+<Geometry x:Key="GeoAlertTriangle">M12,3 L21,19 H3 Z M12,9 V13 M12,16 H12.01</Geometry>
+<Geometry x:Key="GeoGitHub">M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385...</Geometry>
+```
+
+## 2. Current VecIcon Style (from src/NOHub/App.xaml)
+
+```xml
+<Style x:Key="VecIcon" TargetType="Path">
+    <Setter Property="Width" Value="13"/>
+    <Setter Property="Height" Value="13"/>
+    <Setter Property="Stretch" Value="Uniform"/>
+    <Setter Property="StrokeThickness" Value="1.8"/>
+    <Setter Property="StrokeStartLineCap" Value="Round"/>
+    <Setter Property="StrokeEndLineCap" Value="Round"/>
+    <Setter Property="StrokeLineJoin" Value="Round"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+</Style>
+```
+
+## 3. Why Some Icons Look Slightly Blurry or Uneven Right Now
+- **Issue 1:** When `Stretch="Uniform"` is used directly on `Path` without a `Viewbox` + `Canvas Width="24" Height="24"`, `StrokeThickness="1.8"` is applied **after** scaling the path geometry, which makes small icons (11–13px) look disproportionately thick or soft.
+- **Issue 2:** Dots like `H7.01` / `M12,16 H12.01` can become invisible or uneven with subpixel rounding at 11–15px.
+- **Best Fix for replacement:** Keep every icon on a clean integer 24×24 grid, avoid `0.01` hacks (use small filled dots or real circles where needed), and render inside `<Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path ... StrokeThickness="2" /></Canvas></Viewbox>` so stroke weight scales proportionally across all DPIs.
+
+## 4. Category Mapping (from src/NOHub/MainWindow.xaml.cs)
+
+```csharp
+private static readonly (string Name, string GeoKey)[] Categories =
+{
+    ("All",      "GeoAll"),
+    ("Vehicles", "GeoVehicles"),
+    ("Weapons",  "GeoWeapons"),
+    ("UI/HUD",   "GeoUi"),
+    ("Sound",    "GeoSound"),
+    ("Maps",     "GeoMaps"),
+    ("Scripts",  "GeoScripts"),
+    ("Server",   "GeoServer"),
+    ("Other",    "GeoOther")
+};
+
+public static Geometry GetCategoryGeometry(string category, bool isCore = false)
+{
+    if (isCore) return (Geometry)Application.Current.FindResource("GeoShield");
+    string key = (category ?? "").Trim().ToLowerInvariant() switch
+    {
+        "vehicles" => "GeoVehicles",
+        "weapons"  => "GeoWeapons",
+        "ui/hud"   => "GeoUi",
+        "sound"    => "GeoSound",
+        "maps"     => "GeoMaps",
+        "scripts"  => "GeoScripts",
+        "server"   => "GeoServer",
+        _          => "GeoOther"
+    };
+    return (Geometry)Application.Current.FindResource(key);
+}
+```

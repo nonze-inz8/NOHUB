@@ -1,0 +1,11 @@
+# NOHub Weekly Security Audit Log (metadata only; no scanner source code)
+# Initialized at 2026-12-28T13:47:44Z
+
+[2026-12-27T04:25:45Z] NEW | id=#1 | name=WinterMod | ver=1.0.0 | author=nonze-inz8 | sha256=e109f8a4b84c90dd3d7d9a792529c673e0639e1030502cb7a25d8b29f7f4083a | dlls=1 | url=https://github.com/nonze-inz8/WinterMod/releases/download/v1.0.0/WinterMod_v1.0.0.dll
+[2026-12-27T06:06:15Z] NEW | id=#2 | name=Atlas-8x8 | ver=1.2.0 | author=nonze-inz8 | sha256=34ced7ec226734e04178ee37dac1d8bb0352db81f445e42f0dfb28221bd485a4 | dlls=1 | url=https://github.com/nonze-inz8/Atlas-8x8/releases/download/v1.2.0/Atlas8x8_v1.2.0.dll
+[2026-12-27T06:06:15Z] NEW | id=#3 | name=Drone Pack | ver=1.0.0 | author=nonze-inz8 | sha256=8695df5b11e2f71c80a96c8a70d52a2edc63b6efdf54711e7e66c63045746007 | dlls=1 | url=https://github.com/nonze-inz8/Drone-Pack/releases/download/v1.0.0/NONZE_DRONE_pack_V1.0.0.dll
+[2026-12-27T06:06:15Z] NEW | id=#4 | name=MiG-31KBM | ver=2.0.0 | author=nonze-inz8 | sha256=f82aa69887e6a1d488c96f693d15fec20f8fddb7f7cc084ba64bbe0be2452297 | dlls=1 | url=https://github.com/nonze-inz8/MiG-31KBM/releases/download/v2.0.0/MiG31KBM_v2.0.0.dll
+[2026-12-27T06:06:15Z] NEW | id=#5 | name=Su-34 Fullback | ver=2.0.0 | author=nonze-inz8 | sha256=b79a00786540b682671d3d76eca83d8ea105f14a63af4e4b9fbcf3d24396ee22 | dlls=1 | url=https://github.com/nonze-inz8/Su-34-Fullback/releases/download/v2.0.0/Su34Fullback_V2.0.0.dll
+[2026-12-27T06:06:15Z] NEW | id=#6 | name=Submarine Pack | ver=2.0.0 | author=nonze-inz8 | sha256=0ac2566b65f70112baead3dfaecb0a1a2cd2fc93b3adc19b2dc9a59c81e0d540 | dlls=1 | url=https://github.com/nonze-inz8/submarine-pack/releases/download/v2.0.0/Submarine_pack_v2.0.0.dll
+[2026-12-27T06:06:15Z] NEW | id=#7 | name=NO-Bridge | ver=2.3.0 | author=nonze-inz8 | sha256=9da40e214581ebd3627933f6d42c3cd21a7ddad349cdcc3ae48959662f3bd313 | dlls=2 | url=https://github.com/nonze-inz8/NO-Bridge/releases/download/v2.3.0/NO-Bridge_v2.3.0_DLLsOnly.zip
+[2026-12-28T16:34:30Z] NEW | id=#7 | name=NO-Bridge | ver=2.3.0 | author=nonze-inz8 | sha256=9da40e214581ebd3627933f6d42c3cd21a7ddad349cdcc3ae48959662f3bd313 | dlls=2 | scanner=v3.2.0 | url=https://github.com/nonze-inz8/NO-Bridge/releases/download/v2.3.0/NO-Bridge_v2.3.0_DLLsOnly.zip | issue=#9

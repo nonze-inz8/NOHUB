@@ -1,0 +1,399 @@
+name: Batch Publish Queued Mods (Every 30 Minutes)
+
+on:
+  schedule:
+    # Staggered at :07 and :37 UTC to avoid GitHub global :00/:30 queue congestion
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nohub-registry-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  batch_publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Install Ed25519 signing library
+        run: python3 -m pip install pynacl -q
+
+      - name: Process all queued-publish issues into registry, news.json, and security-audit-log.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_FULL: ${{ github.repository }}
+          NOHUB_SIGNING_KEY: ${{ secrets.NOHUB_SIGNING_KEY }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, re, subprocess, sys, urllib.request
+          from datetime import datetime, timezone
+
+          token = os.environ["GH_TOKEN"]
+          repo_full = os.environ["REPO_FULL"]
+          hdrs = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "NOHub-Batch-Publisher"
+          }
+
+          def api_get(url):
+              req = urllib.request.Request(url, headers=hdrs)
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  return json.loads(r.read().decode("utf-8"))
+
+          issues_map = {}
+          for lbl in ("approved-queued", "queued-publish"):
+              batch = api_get(f"https://api.github.com/repos/{repo_full}/issues?labels={lbl}&state=open&per_page=50")
+              for i in batch:
+                  if isinstance(i, dict) and "pull_request" not in i:
+                      issues_map[i["number"]] = i
+          issues = list(issues_map.values())
+          if not issues:
+              print("No approved-queued issues waiting.")
+              sys.exit(0)
+
+          reg_path = "registry/mods.json"
+          news_path = "registry/news.json"
+          audit_path = "registry/security-audit-log.txt"
+
+          with open(reg_path, "r", encoding="utf-8") as fp:
+              reg = json.load(fp)
+          mods = reg.setdefault("mods", {})
+
+          if os.path.exists(news_path):
+              with open(news_path, "r", encoding="utf-8") as fp:
+                  news = json.load(fp)
+          else:
+              news = {"updated_at": "", "items": []}
+          news_items = news.setdefault("items", [])
+
+          key_hex = os.environ.get("NOHUB_SIGNING_KEY", "").strip()
+          sk = None
+          if key_hex:
+              from nacl.signing import SigningKey
+              sk = SigningKey(bytes.fromhex(key_hex))
+
+          now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          def truncate_words(text, limit=240):
+              text = re.sub(r"\s+", " ", (text or "").strip())
+              if len(text) <= limit:
+                  return text
+              cut = text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:-.")
+              return (cut if len(cut) >= int(limit * 0.5) else text[:limit].rstrip()) + "…"
+
+          marker_re = re.compile(r"<!--\s*NOHUB_QUEUED_PAYLOAD:([A-Za-z0-9+/=]+)\s*-->")
+          published_results = []
+          rejected_issues = []
+          audit_lines = []
+
+          for issue in sorted(issues, key=lambda x: x["number"]):
+              inum = str(issue["number"])
+              comments = api_get(f"https://api.github.com/repos/{repo_full}/issues/{inum}/comments?per_page=100")
+              queued_obj = None
+              for c in reversed(comments):
+                  author = (c.get("user") or {}).get("login", "")
+                  if author != "github-actions[bot]":
+                      continue
+                  m = marker_re.search(c.get("body") or "")
+                  if m:
+                      try:
+                          queued_obj = json.loads(base64.b64decode(m.group(1)).decode("utf-8"))
+                          break
+                      except Exception:
+                          continue
+              if not queued_obj:
+                  rejected_issues.append((inum, "Missing trusted verification payload comment."))
+                  continue
+
+              # Anti-tamper check: ensure issue body was not edited while waiting in queue
+              expected_body_sha = (queued_obj.get("body_sha256") or "").strip().lower()
+              if expected_body_sha:
+                  import hashlib
+                  live_body = issue.get("body") or ""
+                  actual_body_sha = hashlib.sha256(live_body.encode("utf-8")).hexdigest().lower()
+                  if actual_body_sha != expected_body_sha:
+                      rejected_issues.append((inum, "Issue body was modified after verification. Comment `/recheck` to re-verify."))
+                      continue
+
+              p = queued_obj.get("payload") or {}
+              report = queued_obj.get("scan_report") or {}
+
+              # Duplicate SHA-256 check on new mods
+              if p.get("is_new"):
+                  cand_sha = (report.get("sha256") or "").strip().lower()
+                  if cand_sha:
+                      dup_found = False
+                      for em in mods.values():
+                          for ev in (em.get("versions") or {}).values():
+                              if (ev.get("sha256") or "").strip().lower() == cand_sha:
+                                  dup_found = True
+                                  break
+                          if dup_found:
+                              break
+                      if dup_found:
+                          rejected_issues.append((inum, "Duplicate file: this SHA-256 already exists in the registry."))
+                          continue
+
+              if p.get("is_customize"):
+                  mod_id = str(p.get("existing_id") or "")
+                  if mod_id not in mods or mods[mod_id].get("is_core"):
+                      rejected_issues.append((inum, "Target mod missing or is an immutable Core component."))
+                      continue
+                  if p.get("mod_name"):
+                      mods[mod_id]["name"] = p["mod_name"]
+                  if p.get("description"):
+                      mods[mod_id]["description"] = p["description"]
+                  if p.get("category"):
+                      mods[mod_id]["category"] = p["category"]
+                  if p.get("is_ai_assisted") is not None:
+                      mods[mod_id]["is_ai_assisted"] = bool(p["is_ai_assisted"])
+                  if p.get("icon_url"):
+                      mods[mod_id]["icon"] = p["icon_url"]
+                  if p.get("screenshots"):
+                      mods[mod_id]["screenshots"] = p["screenshots"]
+                  if p.get("preview_3d_url"):
+                      mods[mod_id]["preview_3d_url"] = p["preview_3d_url"]
+                      if len(p.get("preview_3d_models") or []) > 1:
+                          mods[mod_id]["preview_3d_models"] = p["preview_3d_models"]
+                      else:
+                          mods[mod_id].pop("preview_3d_models", None)
+                  mods[mod_id]["updated_at"] = now_iso
+                  mod_name = mods[mod_id].get("name", f"Mod #{mod_id}")
+                  published_results.append((inum, f"✅ **Mod #{mod_id} ({mod_name}) customization published in batch!**"))
+                  audit_lines.append(f"[{now_iso}] CUSTOMIZE | id=#{mod_id} | name={mod_name} | issue=#{inum}")
+                  continue
+
+              version = p.get("version", "")
+              if not version or not p.get("download_url"):
+                  rejected_issues.append((inum, "Missing version or download URL."))
+                  continue
+
+              deps = p.get("deps", [])
+              conflicts = p.get("conflicts", [])
+              game_version = p.get("game_version") or ""
+
+              if p.get("is_new"):
+                  next_id = int(reg.get("next_id", 1))
+                  while str(next_id) in mods:
+                      next_id += 1
+                  mod_id = str(next_id)
+                  reg["next_id"] = next_id + 1
+                  game_version = game_version or "0.35"
+                  mods[mod_id] = {
+                      "name": p["mod_name"],
+                      "author": p["user_login"],
+                      "owner_github_id": p["user_id"],
+                      "category": p["category"],
+                      "is_ai_assisted": bool(p.get("is_ai_assisted", False)),
+                      "preview_3d_url": p.get("preview_3d_url", ""),
+                      "description": p.get("description", ""),
+                      "icon": p.get("icon_url", ""),
+                      "screenshots": p.get("screenshots", []),
+                      "published_at": now_iso,
+                      "updated_at": now_iso,
+                      "versions": {}
+                  }
+                  if len(p.get("preview_3d_models") or []) > 1:
+                      mods[mod_id]["preview_3d_models"] = p["preview_3d_models"]
+                  mod_name = p["mod_name"]
+                  event_type = "new"
+              else:
+                  mod_id = str(p.get("existing_id") or "")
+                  if mod_id not in mods or mods[mod_id].get("is_core"):
+                      rejected_issues.append((inum, "Target mod missing or is an immutable Core component."))
+                      continue
+                  mod_name = mods[mod_id].get("name", f"Mod #{mod_id}")
+                  prev_vers = mods[mod_id].get("versions", {})
+                  if prev_vers:
+                      latest_prev = prev_vers[sorted(prev_vers.keys())[-1]]
+                      if not game_version:
+                          game_version = latest_prev.get("game_version", "0.35")
+                      if not deps:
+                          deps = latest_prev.get("dependencies", [])
+                      if not conflicts:
+                          conflicts = latest_prev.get("conflicts", [])
+                  game_version = game_version or "0.35"
+                  # Do NOT overwrite the mod's main description with an update's changelog;
+                  # changelog is stored per-version below.
+                  if p.get("icon_url"):
+                      mods[mod_id]["icon"] = p["icon_url"]
+                  if p.get("screenshots"):
+                      mods[mod_id]["screenshots"] = p["screenshots"]
+                  mods[mod_id]["is_ai_assisted"] = bool(p.get("is_ai_assisted", mods[mod_id].get("is_ai_assisted", False)))
+                  if p.get("preview_3d_url"):
+                      mods[mod_id]["preview_3d_url"] = p["preview_3d_url"]
+                      if len(p.get("preview_3d_models") or []) > 1:
+                          mods[mod_id]["preview_3d_models"] = p["preview_3d_models"]
+                      else:
+                          mods[mod_id].pop("preview_3d_models", None)
+                  mods[mod_id]["updated_at"] = now_iso
+                  event_type = "update"
+
+              sha = (report.get("sha256") or "").lower()
+              sig_b64 = ""
+              if sk is not None and sha:
+                  sig_payload = f"{mod_id}|{version}|{sha}|{p['download_url']}".encode("utf-8")
+                  sig_b64 = base64.b64encode(sk.sign(sig_payload).signature).decode("ascii")
+
+              mods[mod_id]["versions"][version] = {
+                  "download_url": p["download_url"],
+                  "sha256": report.get("sha256", ""),
+                  "size_bytes": report.get("size_bytes", 0),
+                  "game_version": game_version,
+                  "dependencies": deps,
+                  "conflicts": conflicts,
+                  "dlls_scanned": report.get("dlls_scanned", 0),
+                  "scanner_version": report.get("scanner_version", "2.5.0"),
+                  "policy_version": report.get("policy_version", "2026.12.27-v2.5"),
+                  "changelog": p.get("description", ""),
+                  "published_at": now_iso,
+                  "signature": sig_b64
+              }
+
+              news_items.insert(0, {
+                  "type": event_type,
+                  "source": "NOHub Official",
+                  "mod_id": mod_id,
+                  "name": mod_name,
+                  "author": mods[mod_id].get("author", p.get("user_login", "")),
+                  "version": version,
+                  "category": mods[mod_id].get("category", "Other"),
+                  "changelog": truncate_words(p.get("description") or "", 260),
+                  "timestamp": now_iso
+              })
+              audit_lines.append(
+                  f"[{now_iso}] {event_type.upper()} | id=#{mod_id} | name={mod_name} | ver={version} | "
+                  f"author={mods[mod_id].get('author', '')} | sha256={sha} | dlls={report.get('dlls_scanned', 0)} | "
+                  f"scanner=v{report.get('scanner_version', '2.5.0')} | url={p['download_url']} | issue=#{inum}"
+              )
+              published_results.append((
+                  inum,
+                  f"✅ **Mod verified & published to NOHub!**\n\n"
+                  f"- **Mod ID:** `#{mod_id}`\n"
+                  f"- **Mod:** {mod_name}\n"
+                  f"- **Version:** `{version}`\n"
+                  f"- **Game Version:** `{game_version}`\n"
+                  f"- **SHA-256:** `{report.get('sha256', '')}`"
+              ))
+
+          if published_results:
+              reg["updated_at"] = now_iso
+              news["updated_at"] = now_iso
+              news["items"] = news_items[:100]
+
+              with open(reg_path, "w", encoding="utf-8") as fp:
+                  json.dump(reg, fp, indent=2, ensure_ascii=False)
+                  fp.write("\n")
+              with open(news_path, "w", encoding="utf-8") as fp:
+                  json.dump(news, fp, indent=2, ensure_ascii=False)
+                  fp.write("\n")
+              if audit_lines:
+                  with open(audit_path, "a", encoding="utf-8") as fp:
+                      for ln in audit_lines:
+                          fp.write(ln + "\n")
+
+              subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+              subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+              subprocess.run(["git", "add", reg_path, news_path, audit_path], check=True)
+              subprocess.run(["git", "commit", "-m", f"chore: batch publish {len(published_results)} mod(s)"], check=True)
+              subprocess.run(["git", "push"], check=True)
+
+          for inum, body in published_results:
+              subprocess.run(["gh", "issue", "comment", inum, "--body", body], check=False)
+              subprocess.run(["gh", "issue", "edit", inum, "--remove-label", "approved-queued,queued-publish,mod-submission", "--add-label", "published"], check=False)
+              subprocess.run(["gh", "issue", "close", inum], check=False)
+
+          for inum, reason in rejected_issues:
+              subprocess.run(["gh", "issue", "comment", inum, "--body", f"❌ **Batch publish rejected:** {reason}"], check=False)
+              subprocess.run(["gh", "issue", "edit", inum, "--remove-label", "approved-queued,queued-publish,mod-submission", "--add-label", "rejected"], check=False)
+              subprocess.run(["gh", "issue", "close", inum], check=False)
+          PY
+
+      - name: Checkout private scanner repo for 30-min health check & daily audit
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: nonze-inz8/NOHUB-Scanner
+          token: ${{ secrets.SCANNER_TOKEN }}
+          path: private-scanner
+
+      - name: Run 30-min registry health check & bait-and-switch detector
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOHUB_SIGNING_KEY: ${{ secrets.NOHUB_SIGNING_KEY }}
+        run: |
+          if [ ! -f private-scanner/scripts/check_registry_health.py ]; then
+            echo "Private scanner not checked out; skipping health check."
+            exit 0
+          fi
+          python3 private-scanner/scripts/check_registry_health.py \
+            --mods-json registry/mods.json \
+            --archived-json registry/archived_mods.json \
+            --revoked-json registry/revoked.json \
+            --strikes-json private-scanner/state/health_strikes.json \
+            --report-out /tmp/health_summary.json
+          if [ -f /tmp/health_summary.json ]; then
+            python3 - <<'PY'
+          import base64, json, os, subprocess
+          from datetime import datetime, timezone, timedelta
+          with open("/tmp/health_summary.json", "r", encoding="utf-8") as f:
+              hs = json.load(f)
+          if hs.get("changed"):
+              # Re-sign revoked.json if modified
+              rev_path = "registry/revoked.json"
+              key_hex = (os.environ.get("NOHUB_SIGNING_KEY") or "").strip()
+              if os.path.exists(rev_path) and key_hex:
+                  from nacl.signing import SigningKey
+                  with open(rev_path, "r", encoding="utf-8") as f:
+                      rev = json.load(f)
+                  now_dt = datetime.now(timezone.utc)
+                  rev["issued_at"] = now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+                  rev["expires_at"] = (now_dt + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                  canonical = json.dumps({"issued_at": rev["issued_at"], "expires_at": rev["expires_at"], "entries": rev.get("entries", [])}, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                  sk = SigningKey(bytes.fromhex(key_hex))
+                  rev["signature"] = base64.b64encode(sk.sign(canonical).signature).decode("ascii")
+                  with open(rev_path, "w", encoding="utf-8") as f:
+                      json.dump(rev, f, indent=2, ensure_ascii=False)
+                      f.write("\n")
+              subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=False)
+              subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
+              subprocess.run(["git", "add", "registry/mods.json", "registry/archived_mods.json", "registry/revoked.json"], check=False)
+              if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0:
+                  subprocess.run(["git", "commit", "-m", "chore(health): 30-min cleanup & quarantine"], check=False)
+                  subprocess.run(["git", "push"], check=False)
+          events = hs.get("events", [])
+          if events:
+              for ev in events:
+                  subprocess.run(["python3", "private-scanner/scripts/append_daily_audit.py", "--repo-root", "private-scanner", "--kind", "health", "--event-json", json.dumps(ev)], check=False)
+          else:
+              total_mods = 0
+              if os.path.exists("registry/mods.json"):
+                  with open("registry/mods.json", "r", encoding="utf-8") as mf:
+                      total_mods = len((json.load(mf) or {}).get("mods") or {})
+              hb = {
+                  "action": "HEARTBEAT",
+                  "mod_id": "ALL",
+                  "version": f"{total_mods} mods",
+                  "reason": f"30-min health check completed: checked {total_mods} entries, 0 dead, 0 tampered."
+              }
+              subprocess.run(["python3", "private-scanner/scripts/append_daily_audit.py", "--repo-root", "private-scanner", "--kind", "health", "--event-json", json.dumps(hb)], check=False)
+          subprocess.run(["git", "-C", "private-scanner", "config", "user.name", "github-actions[bot]"], check=False)
+          subprocess.run(["git", "-C", "private-scanner", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
+          subprocess.run(["git", "-C", "private-scanner", "add", "state/health_strikes.json", "audits"], check=False)
+          if subprocess.run(["git", "-C", "private-scanner", "diff", "--cached", "--quiet"]).returncode != 0:
+              subprocess.run(["git", "-C", "private-scanner", "commit", "-m", "chore(health): update strikes & daily audit"], check=False)
+              subprocess.run(["git", "-C", "private-scanner", "push"], check=False)
+          PY
+          fi

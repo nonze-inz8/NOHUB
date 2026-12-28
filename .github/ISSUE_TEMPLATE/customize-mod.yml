@@ -1,0 +1,77 @@
+name: Customize Existing Mod
+description: Edit your mod's name, description, category, images, or 3D preview models without publishing a new version.
+title: "[CUSTOMIZE] "
+labels: ["mod-submission", "mod-customize"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Leave any field blank (or set to **Keep Current**) to leave it unchanged. **Only the verified GitHub owner** can customize a mod.
+
+  - type: input
+    id: mod-name
+    attributes:
+      label: "📦 Mod Name (optional)"
+      description: Updated display name shown in NOHub and on the website.
+      placeholder: Leave blank to keep current name
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "📝 Description (optional)"
+      description: Updated description of what your mod adds or changes.
+      placeholder: Leave blank to keep current description
+    validations:
+      required: false
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: "🏷️ Category (optional)"
+      description: Change your mod's category, or leave on Keep Current.
+      options:
+        - "Keep Current"
+        - Vehicles
+        - Weapons
+        - UI/HUD
+        - Sound
+        - Maps
+        - Scripts
+        - Server
+        - Other
+    validations:
+      required: false
+
+  - type: dropdown
+    id: ai-assisted
+    attributes:
+      label: "🤖 AI Assisted (optional)"
+      description: Update whether this mod was created with AI assistance.
+      options:
+        - "Keep Current"
+        - "No — Human-made"
+        - "Yes — AI-assisted"
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "📸 Images (up to 10, optional)"
+      description: Drag & drop up to 10 images, paste repo paths (e.g. `media/shot1.png`), GitHub links, or direct `https://...` URLs. The first image is used as the mod icon.
+      placeholder: |
+        media/icon.png
+        media/screenshot1.png
+    validations:
+      required: false
+
+  - type: textarea
+    id: preview-3d
+    attributes:
+      label: "🧊 3D Preview Models (.glb, optional)"
+      description: Repo path (e.g. `media/model.glb`), GitHub `/blob/` or `raw.githubusercontent.com` URL, or GitHub Releases `.glb` URL. For packs, put one `.glb` per line (up to 10).
+      placeholder: media/model.glb
+    validations:
+      required: false

@@ -1,0 +1,66 @@
+name: Update Existing Mod
+description: Release a new version (v2+) for your already published NOHub mod.
+title: "[UPDATE] "
+labels: ["mod-submission", "mod-update"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Paste your new GitHub Release URL and new version below — **only the original owner** (verified automatically by GitHub `user.id` and repository owner) can publish updates.
+
+  - type: input
+    id: download-url
+    attributes:
+      label: "🔗 Direct Release Download URL"
+      description: Direct GitHub Releases asset ending in `.zip`, `.dll`, or `.nobp`.
+      placeholder: https://github.com/user/repo/releases/download/v1.1.0/Mod_1.1.0.zip
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: "🔖 New Version (SemVer)"
+      description: Exact immutable version (`MAJOR.MINOR.PATCH`).
+      placeholder: 1.1.0
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "📝 Changelog (optional)"
+      description: What changed in this version?
+      placeholder: Bug fixes and compatibility update.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: ai-assisted
+    attributes:
+      label: "🤖 AI Assisted"
+      description: Required — specify whether this mod update was created with AI assistance.
+      options:
+        - "None (Select)"
+        - "No — Human-made"
+        - "Yes — AI-assisted"
+    validations:
+      required: true
+
+  - type: input
+    id: game-version
+    attributes:
+      label: "🎮 Nuclear Option Version (optional)"
+      description: Compatible game version (e.g. `0.35`). Leave blank to keep the previous version.
+      placeholder: "0.35"
+    validations:
+      required: false
+
+  - type: textarea
+    id: preview-3d
+    attributes:
+      label: "🧊 3D Preview Models (.glb, optional)"
+      description: Repo path (e.g. `media/model.glb`), GitHub `/blob/` or `raw.githubusercontent.com` URL, or GitHub Releases `.glb` URL to add or update the interactive 3D preview. For packs, put one `.glb` per line (up to 10).
+      placeholder: media/model.glb
+    validations:
+      required: false
