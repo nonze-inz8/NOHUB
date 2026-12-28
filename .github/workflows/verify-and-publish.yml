@@ -332,8 +332,8 @@ jobs:
                           open_other += 1
                   if rej_count >= 3:
                       write_result(False, ["Rate limit reached: too many rejected submissions in the last 24 hours. Try again later."])
-                  if sub_count > 3:
-                      write_result(False, ["Rate limit reached: maximum 3 mod submissions per 24 hours."])
+                  if sub_count > 20:
+                      write_result(False, ["Rate limit reached: maximum 20 mod submissions per 24 hours."])
                   if open_other >= 1:
                       write_result(False, ["Rate limit reached: please wait for your existing open submission to finish before opening another."])
 
