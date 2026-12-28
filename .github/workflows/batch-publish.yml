@@ -58,8 +58,13 @@ jobs:
                   if isinstance(i, dict) and "pull_request" not in i:
                       issues_map[i["number"]] = i
           issues = list(issues_map.values())
-          if not issues:
-              print("No approved-queued issues waiting.")
+
+          del_issues = [
+              i for i in api_get(f"https://api.github.com/repos/{repo_full}/issues?labels=DELETE&state=open&per_page=50")
+              if isinstance(i, dict) and "pull_request" not in i
+          ]
+          if not issues and not del_issues:
+              print("No approved-queued or DELETE issues waiting.")
               sys.exit(0)
 
           reg_path = "registry/mods.json"
@@ -318,6 +323,167 @@ jobs:
               subprocess.run(["gh", "issue", "comment", inum, "--body", f"❌ **Batch publish rejected:** {reason}"], check=False)
               subprocess.run(["gh", "issue", "edit", inum, "--remove-label", "approved-queued,queued-publish,mod-submission", "--add-label", "rejected"], check=False)
               subprocess.run(["gh", "issue", "close", inum], check=False)
+
+          # --- Process Admin DELETE Queue (owner-only!) ---
+          repo_owner = repo_full.split("/")[0].lower()
+          del_marker_re = re.compile(r"<!--\s*NOHUB_ADMIN_DELETE:([A-Za-z0-9+/=]+)\s*-->")
+          arch_path = "registry/archived_mods.json"
+          rev_path = "registry/revoked.json"
+          arch = {"mods": {}}
+          if os.path.exists(arch_path):
+              try:
+                  with open(arch_path, "r", encoding="utf-8") as fp:
+                      loaded_arch = json.load(fp)
+                      if isinstance(loaded_arch, dict):
+                          arch = loaded_arch
+              except Exception:
+                  arch = {"mods": {}}
+          arch_mods = arch.setdefault("mods", {}) if isinstance(arch, dict) else {}
+
+          rev = {"issued_at": now_iso, "expires_at": now_iso, "entries": [], "signature": ""}
+          if os.path.exists(rev_path):
+              try:
+                  with open(rev_path, "r", encoding="utf-8") as fp:
+                      rev = json.load(fp)
+              except Exception:
+                  pass
+          rev_entries = rev.setdefault("entries", [])
+
+          admin_del_events = []
+          del_changed_mods = False
+          del_changed_rev = False
+          del_done = []
+          del_rejected = []
+
+          for issue in sorted(del_issues, key=lambda x: x["number"]):
+              inum = str(issue["number"])
+              author_login = ((issue.get("user") or {}).get("login") or "").lower()
+              if author_login != repo_owner:
+                  del_rejected.append((inum, f"Unauthorized DELETE request from @{author_login}. Only @{repo_owner} is permitted."))
+                  continue
+              m = del_marker_re.search(issue.get("body") or "")
+              if not m:
+                  del_rejected.append((inum, "Missing NOHUB_ADMIN_DELETE payload marker."))
+                  continue
+              try:
+                  dp = json.loads(base64.b64decode(m.group(1)).decode("utf-8"))
+              except Exception:
+                  del_rejected.append((inum, "Invalid NOHUB_ADMIN_DELETE payload."))
+                  continue
+
+              mod_id = str(dp.get("mod_id") or "").strip()
+              ver = str(dp.get("version") or "ALL").strip()
+              reason = str(dp.get("reason") or "Admin moderation").strip()
+              action = str(dp.get("action") or "delete_mod").strip()
+              ban_author = bool(dp.get("ban_author"))
+
+              if mod_id not in mods:
+                  del_rejected.append((inum, f"Mod #{mod_id} not found in registry/mods.json."))
+                  continue
+              if mods[mod_id].get("is_core"):
+                  del_rejected.append((inum, f"Core runtime #{mod_id} cannot be deleted via DELETE queue."))
+                  continue
+
+              mod_obj = mods[mod_id]
+              mod_name = mod_obj.get("name", f"Mod #{mod_id}")
+              owner_id = mod_obj.get("owner_github_id", 0)
+              removed_shas = []
+
+              if ver.upper() == "ALL":
+                  for vk, vv in (mod_obj.get("versions") or {}).items():
+                      if vv.get("sha256"):
+                          removed_shas.append((vk, vv["sha256"]))
+                  arch_mods[f"{mod_id}_{now_iso.replace(':','')}"] = {
+                      "mod_id": mod_id,
+                      "archived_at": now_iso,
+                      "reason": reason,
+                      "data": mod_obj,
+                  }
+                  del mods[mod_id]
+                  del_changed_mods = True
+              else:
+                  vers = mod_obj.get("versions") or {}
+                  if ver not in vers:
+                      del_rejected.append((inum, f"Version {ver} not found for Mod #{mod_id} ({mod_name})."))
+                      continue
+                  if vers[ver].get("sha256"):
+                      removed_shas.append((ver, vers[ver]["sha256"]))
+                  del vers[ver]
+                  if not vers:
+                      arch_mods[f"{mod_id}_{now_iso.replace(':','')}"] = {
+                          "mod_id": mod_id,
+                          "archived_at": now_iso,
+                          "reason": reason,
+                          "data": mod_obj,
+                      }
+                      del mods[mod_id]
+                  del_changed_mods = True
+
+              if action in ("revoke_malicious", "revoke_killswitch"):
+                  for vk, sha_val in removed_shas:
+                      rev_entries.append({
+                          "mod_id": mod_id,
+                          "version": vk,
+                          "sha256": sha_val,
+                          "reason": reason,
+                          "revoked_at": now_iso,
+                      })
+                      del_changed_rev = True
+
+              audit_lines.append(f"[{now_iso}] ADMIN_DELETE | id=#{mod_id} | name={mod_name} | version={ver} | action={action} | reason={reason} | issue=#{inum}")
+              admin_del_events.append({
+                  "action": "Admin-Revoked" if action in ("revoke_malicious", "revoke_killswitch") else "Admin-Deleted",
+                  "mod_id": mod_id,
+                  "version": ver,
+                  "reason": f"{mod_name} ({reason}) [Issue #{inum}]",
+                  "owner_id": owner_id,
+                  "ban_author": ban_author,
+              })
+              del_done.append((inum, f"🗑️ **Mod #{mod_id} ({mod_name}, `{ver}`) deleted in 30-min batch.**\n- **Reason:** {reason}"))
+
+          if del_changed_mods or del_changed_rev:
+              from datetime import timedelta
+              reg["updated_at"] = now_iso
+              with open(reg_path, "w", encoding="utf-8") as fp:
+                  json.dump(reg, fp, indent=2, ensure_ascii=False)
+                  fp.write("\n")
+              with open(arch_path, "w", encoding="utf-8") as fp:
+                  json.dump(arch, fp, indent=2, ensure_ascii=False)
+                  fp.write("\n")
+              if del_changed_rev:
+                  now_dt = datetime.now(timezone.utc)
+                  rev["issued_at"] = now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+                  rev["expires_at"] = (now_dt + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                  if sk is not None:
+                      canonical = json.dumps({"issued_at": rev["issued_at"], "expires_at": rev["expires_at"], "entries": rev.get("entries", [])}, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                      rev["signature"] = base64.b64encode(sk.sign(canonical).signature).decode("ascii")
+                  with open(rev_path, "w", encoding="utf-8") as fp:
+                      json.dump(rev, fp, indent=2, ensure_ascii=False)
+                      fp.write("\n")
+              if audit_lines:
+                  with open(audit_path, "a", encoding="utf-8") as fp:
+                      for ln in audit_lines:
+                          fp.write(ln + "\n")
+              subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=False)
+              subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
+              subprocess.run(["git", "add", reg_path, arch_path, rev_path, audit_path], check=False)
+              if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0:
+                  subprocess.run(["git", "commit", "-m", f"chore(delete): remove {len(del_done)} mod(s) in 30-min batch"], check=False)
+                  subprocess.run(["git", "push"], check=False)
+
+          if admin_del_events:
+              with open("/tmp/admin_delete_events.json", "w", encoding="utf-8") as fp:
+                  json.dump(admin_del_events, fp, ensure_ascii=False)
+
+          for inum, msg in del_done:
+              subprocess.run(["gh", "issue", "comment", inum, "--body", msg], check=False)
+              subprocess.run(["gh", "issue", "edit", inum, "--remove-label", "DELETE", "--add-label", "deleted"], check=False)
+              subprocess.run(["gh", "issue", "close", inum], check=False)
+
+          for inum, reason in del_rejected:
+              subprocess.run(["gh", "issue", "comment", inum, "--body", f"❌ **DELETE rejected:** {reason}"], check=False)
+              subprocess.run(["gh", "issue", "edit", inum, "--remove-label", "DELETE", "--add-label", "rejected"], check=False)
+              subprocess.run(["gh", "issue", "close", inum], check=False)
           PY
 
       - name: Checkout private scanner repo for 30-min health check & daily audit
@@ -374,6 +540,14 @@ jobs:
                   subprocess.run(["git", "commit", "-m", "chore(health): 30-min cleanup & quarantine"], check=False)
                   subprocess.run(["git", "push"], check=False)
           events = hs.get("events", [])
+          if os.path.exists("/tmp/admin_delete_events.json"):
+              try:
+                  with open("/tmp/admin_delete_events.json", "r", encoding="utf-8") as df:
+                      del_evs = json.load(df)
+                      if isinstance(del_evs, list):
+                          events = del_evs + events
+              except Exception:
+                  pass
           if events:
               for ev in events:
                   subprocess.run(["python3", "private-scanner/scripts/append_daily_audit.py", "--repo-root", "private-scanner", "--kind", "health", "--event-json", json.dumps(ev)], check=False)
