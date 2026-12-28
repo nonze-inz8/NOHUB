@@ -8,8 +8,12 @@ on:
     branches:
       - main
     paths:
+      - "registry/mods.json"
       - "registry/repositories.json"
       - "registry/news.json"
+  workflow_run:
+    workflows: ["Batch Publish Queued Mods (Every 30 Minutes)"]
+    types: [completed]
   workflow_dispatch:
 
 concurrency:
@@ -21,6 +25,7 @@ permissions:
 
 jobs:
   stats:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -456,5 +461,11 @@ jobs:
               subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
               subprocess.run(["git", "add"] + to_check, check=True)
               subprocess.run(["git", "commit", "-m", "chore: 30-min website snapshot, multi-repo news & stats"], check=True)
-              subprocess.run(["git", "push"], check=True)
+              for attempt in range(1, 4):
+                  r = subprocess.run(["git", "push"])
+                  if r.returncode == 0:
+                      break
+                  subprocess.run(["git", "pull", "--rebase", "origin", "main"], check=False)
+              else:
+                  raise RuntimeError("git push failed after 3 attempts")
           PY
