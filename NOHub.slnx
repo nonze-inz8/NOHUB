@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ModScanner.Cli/ModScanner.Cli.csproj" />
+    <Project Path="src/ModScanner/ModScanner.csproj" />
+    <Project Path="src/NOHub/NOHub.csproj" />
+  </Folder>
+</Solution>

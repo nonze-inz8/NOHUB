@@ -1,0 +1,177 @@
+name: Admin Revoke / Remove Mod (Kill-Switch)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Moderation action"
+        required: true
+        type: choice
+        options:
+          - remove_clean
+          - revoke_malicious
+          - ban_user
+          - unban_user
+      mod_id:
+        description: "Numeric Mod ID (or GitHub user ID for ban_user/unban_user)"
+        required: true
+        type: string
+      version:
+        description: "Exact version (e.g. 2.0.0) or ALL"
+        required: false
+        default: "ALL"
+        type: string
+      reason:
+        description: "Reason for removal / revocation / ban"
+        required: true
+        type: string
+      ban_author:
+        description: "Add owner_github_id to private banned_users.json"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: nohub-registry-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  moderate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout public registry
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install PyNaCl
+        run: python3 -m pip install pynacl -q
+
+      - name: Checkout private scanner repo (if SCANNER_TOKEN configured)
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: nonze-inz8/NOHUB-Scanner
+          token: ${{ secrets.SCANNER_TOKEN }}
+          path: private-scanner
+
+      - name: Apply moderation action, archive ID, sign revoked.json, and record private audit
+        env:
+          ACTION: ${{ inputs.action }}
+          TARGET_ID: ${{ inputs.mod_id }}
+          TARGET_VER: ${{ inputs.version }}
+          REASON: ${{ inputs.reason }}
+          BAN_AUTHOR: ${{ inputs.ban_author }}
+          NOHUB_SIGNING_KEY: ${{ secrets.NOHUB_SIGNING_KEY }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, subprocess
+          from datetime import datetime, timezone, timedelta
+
+          action = os.environ["ACTION"].strip()
+          target_id = os.environ["TARGET_ID"].strip()
+          target_ver = (os.environ.get("TARGET_VER") or "ALL").strip()
+          reason = os.environ["REASON"].strip()
+          ban_author = (os.environ.get("BAN_AUTHOR") or "").lower() == "true"
+
+          now_dt = datetime.now(timezone.utc)
+          now_iso = now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+          exp_iso = (now_dt + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          def load_json(path, default):
+              if os.path.exists(path):
+                  with open(path, "r", encoding="utf-8") as fp:
+                      return json.load(fp)
+              return default
+
+          def save_json(path, obj):
+              with open(path, "w", encoding="utf-8") as fp:
+                  json.dump(obj, fp, indent=2, ensure_ascii=False)
+                  fp.write("\n")
+
+          mods_path = "registry/mods.json"
+          arch_path = "registry/archived_mods.json"
+          rev_path = "registry/revoked.json"
+          ban_path = "private-scanner/banned_users.json"
+
+          reg = load_json(mods_path, {"mods": {}})
+          mods = reg.setdefault("mods", {})
+          arch = load_json(arch_path, {"archived": {}})
+          arch.setdefault("archived", {})
+          rev = load_json(rev_path, {"issued_at": "", "expires_at": "", "signature": "", "entries": []})
+          rev.setdefault("entries", [])
+
+          banned_uid = None
+          if action in ("remove_clean", "revoke_malicious"):
+              if target_id not in mods:
+                  raise SystemExit(f"Mod #{target_id} not found in registry/mods.json.")
+              mobj = mods[target_id]
+              if mobj.get("is_core"):
+                  raise SystemExit("Refusing to remove immutable Core component.")
+              banned_uid = int(mobj.get("owner_github_id") or 0)
+              vers = mobj.get("versions") or {}
+              removed_vers = list(vers.items()) if target_ver.upper() == "ALL" else ([(target_ver, vers[target_ver])] if target_ver in vers else [])
+              if not removed_vers:
+                  raise SystemExit(f"Version '{target_ver}' not found on mod #{target_id}.")
+
+              for vk, vobj in removed_vers:
+                  vers.pop(vk, None)
+                  if action == "revoke_malicious":
+                      rev["entries"].append({
+                          "sha256": (vobj.get("sha256") or "").lower(),
+                          "mod_id": target_id,
+                          "name": mobj.get("name", target_id),
+                          "version": vk,
+                          "reason": reason,
+                          "revoked_at": now_iso,
+                          "severity": "malicious"
+                      })
+
+              if not vers:
+                  arch["archived"][target_id] = mods.pop(target_id)
+              reg["updated_at"] = now_iso
+              save_json(mods_path, reg)
+              save_json(arch_path, arch)
+          elif action in ("ban_user", "unban_user"):
+              banned_uid = int(target_id)
+
+          # Sign revoked.json with Ed25519
+          rev["issued_at"] = now_iso
+          rev["expires_at"] = exp_iso
+          key_hex = (os.environ.get("NOHUB_SIGNING_KEY") or "").strip()
+          if key_hex:
+              from nacl.signing import SigningKey
+              sk = SigningKey(bytes.fromhex(key_hex))
+              canonical = json.dumps({"issued_at": rev["issued_at"], "expires_at": rev["expires_at"], "entries": rev["entries"]}, sort_keys=True, separators=(",", ":")).encode("utf-8")
+              rev["signature"] = base64.b64encode(sk.sign(canonical).signature).decode("ascii")
+          save_json(rev_path, rev)
+
+          # Update private banned_users.json & daily audit if private repo is checked out
+          if os.path.isdir("private-scanner"):
+              if (ban_author or action in ("ban_user", "unban_user")) and banned_uid:
+                  bdata = load_json(ban_path, {"banned_ids": []})
+                  bids = set(int(x) for x in bdata.get("banned_ids", []))
+                  if action == "unban_user":
+                      bids.discard(banned_uid)
+                  else:
+                      bids.add(banned_uid)
+                  bdata["banned_ids"] = sorted(bids)
+                  save_json(ban_path, bdata)
+              ev = json.dumps({"action": f"Admin:{action}", "mod_id": target_id, "version": target_ver, "reason": reason})
+              subprocess.run(["python3", "private-scanner/scripts/append_daily_audit.py", "--repo-root", "private-scanner", "--kind", "health", "--event-json", ev], check=False)
+              subprocess.run(["git", "-C", "private-scanner", "config", "user.name", "github-actions[bot]"], check=False)
+              subprocess.run(["git", "-C", "private-scanner", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
+              subprocess.run(["git", "-C", "private-scanner", "add", "banned_users.json", "audits"], check=False)
+              if subprocess.run(["git", "-C", "private-scanner", "diff", "--cached", "--quiet"]).returncode != 0:
+                  subprocess.run(["git", "-C", "private-scanner", "commit", "-m", f"chore(audit): {action} #{target_id}"], check=False)
+                  subprocess.run(["git", "-C", "private-scanner", "push"], check=False)
+
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+          subprocess.run(["git", "add", mods_path, arch_path, rev_path], check=True)
+          subprocess.run(["git", "commit", "-m", f"chore(mod): {action} #{target_id} ({target_ver})"], check=True)
+          subprocess.run(["git", "push"], check=True)
+          PY

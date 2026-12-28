@@ -1,0 +1,456 @@
+name: Sync Website Snapshot & Stats (Hourly)
+
+on:
+  schedule:
+    # Staggered at :07 and :37 UTC to avoid GitHub global :00/:30 queue congestion
+    - cron: "7,37 * * * *"
+  push:
+    paths:
+      - "registry/repositories.json"
+      - "registry/news.json"
+  workflow_dispatch:
+
+concurrency:
+  group: nohub-registry-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Collect download counts from GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, urllib.request
+          from datetime import datetime, timezone, timedelta
+
+          token = os.environ.get("GH_TOKEN", "")
+
+          def api_get(url):
+              req = urllib.request.Request(url, headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "User-Agent": "NOHub-Stats-Bot"
+              })
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      return json.loads(resp.read().decode("utf-8"))
+              except Exception:
+                  return None
+
+          with open("registry/mods.json", "r", encoding="utf-8") as fp:
+              reg = json.load(fp)
+
+          stats_path = "registry/stats.json"
+          if os.path.exists(stats_path):
+              with open(stats_path, "r", encoding="utf-8") as fp:
+                  stats = json.load(fp)
+          else:
+              stats = {"updated_at": "", "snapshots": [], "mods": {}}
+
+          now = datetime.now(timezone.utc)
+          now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          release_cache = {}
+          current_totals = {}
+          out_mods = {}
+
+          for mod_id, mod in reg.get("mods", {}).items():
+              dl_total = 0
+              for ver_key, ver in mod.get("versions", {}).items():
+                  dl_url = ver.get("download_url", "")
+                  m = re.match(r"^https://github\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/([^/?#]+)$", dl_url)
+                  if not m:
+                      continue
+                  owner, rname, tag, asset_name = m.groups()
+                  cache_key = (owner, rname, tag)
+                  if cache_key not in release_cache:
+                      release_cache[cache_key] = api_get(f"https://api.github.com/repos/{owner}/{rname}/releases/tags/{tag}")
+                  rel = release_cache[cache_key]
+                  if not rel:
+                      continue
+                  for asset in rel.get("assets", []):
+                      if asset.get("name") == asset_name:
+                          dl_total += int(asset.get("download_count", 0))
+
+              current_totals[mod_id] = dl_total
+              out_mods[mod_id] = {
+                  "downloads_total": dl_total,
+                  "downloads_day": 0,
+                  "downloads_week": 0,
+                  "downloads_month": 0
+              }
+
+          snapshots = stats.get("snapshots", [])
+          cutoff = now - timedelta(days=35)
+          kept = []
+          for snap in snapshots:
+              try:
+                  ts = datetime.strptime(snap["ts"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                  if ts >= cutoff:
+                      kept.append((ts, snap.get("totals", {})))
+              except Exception:
+                  continue
+
+          def delta_since(days):
+              target = now - timedelta(days=days)
+              candidates_before = [s for s in kept if s[0] <= target]
+              if candidates_before:
+                  base_totals = max(candidates_before, key=lambda s: s[0])[1]
+              elif kept:
+                  base_totals = min(kept, key=lambda s: s[0])[1]
+              else:
+                  return {mid: 0 for mid in current_totals}
+              return {mid: max(0, current_totals[mid] - int(base_totals.get(mid, 0))) for mid in current_totals}
+
+          day_d = delta_since(1)
+          week_d = delta_since(7)
+          month_d = delta_since(30)
+          year_d = delta_since(365)
+
+          for mid, entry in out_mods.items():
+              entry["downloads_day"] = day_d.get(mid, 0)
+              entry["downloads_week"] = week_d.get(mid, 0)
+              entry["downloads_month"] = month_d.get(mid, 0)
+              entry["downloads_year"] = year_d.get(mid, 0)
+
+          kept.append((now, current_totals))
+          new_stats = {
+              "updated_at": now_iso,
+              "snapshots": [{"ts": ts.strftime("%Y-%m-%dT%H:%M:%SZ"), "totals": tot} for ts, tot in kept[-200:]],
+              "mods": out_mods
+          }
+
+          with open(stats_path, "w", encoding="utf-8") as fp:
+              json.dump(new_stats, fp, indent=2, ensure_ascii=False)
+              fp.write("\n")
+
+          # Build hourly static website snapshot (docs/catalog.json)
+          # Includes NOHub Official + all enabled repositories from registry/repositories.json.
+          def map_nomnom_category(tags):
+              if tags & {"aircraft", "vehicle", "vehicles", "ship", "naval"}:
+                  return "Vehicles"
+              if tags & {"weapon", "weapons", "munition", "missile"}:
+                  return "Weapons"
+              if tags & {"hud", "ui", "camera", "visual"}:
+                  return "UI/HUD"
+              if tags & {"sound", "audio", "voice"}:
+                  return "Sound"
+              if tags & {"map", "maps", "terrain", "mission"}:
+                  return "Maps"
+              if tags & {"server", "dedicated"}:
+                  return "Server"
+              if tags & {"utility", "tool", "qol", "controls", "gameplay", "flight-control"}:
+                  return "Scripts"
+              return "Other"
+
+          def truncate_words(text, limit=240):
+              text = re.sub(r"\s+", " ", str(text or "").strip())
+              if len(text) <= limit:
+                  return text
+              cut = text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:-.")
+              return (cut if len(cut) >= int(limit * 0.5) else text[:limit].rstrip()) + "…"
+
+          def parse_nomnom_array(items, source_name):
+              mapped = {}
+              for el in items:
+                  if not isinstance(el, dict):
+                      continue
+                  raw_id = str(el.get("id") or "").strip()
+                  if not raw_id:
+                      continue
+                  safe_id = "".join(c if (c.isalnum() or c in "._-") else "-" for c in raw_id.lower()).strip("-")[:64]
+                  if not safe_id:
+                      continue
+                  display_name = str(el.get("displayName") or raw_id).strip()
+                  raw_authors = el.get("authors")
+                  if isinstance(raw_authors, list):
+                      author = ", ".join(str(a).strip() for a in raw_authors if str(a).strip())
+                  else:
+                      author = str(el.get("author") or "").strip()
+                  if not author:
+                      author = str(el.get("githubOwner") or el.get("owner") or "Community").strip()
+                  desc = str(el.get("description") or "").strip()
+                  image_url = str(el.get("imageUrl") or "").strip()
+                  if not image_url.startswith("https://"):
+                      image_url = ""
+                  is_ai = el.get("isAiAssisted")
+                  is_ai = bool(is_ai) if isinstance(is_ai, bool) else str(is_ai or "").lower() == "true"
+                  tag_set = {str(t).strip().lower() for t in (el.get("tags") or []) if str(t).strip()}
+                  category = map_nomnom_category(tag_set)
+                  try:
+                      downloads = int(el.get("downloadCount") if el.get("downloadCount") is not None else (el.get("downloads") or 0))
+                  except Exception:
+                      downloads = 0
+                  pub_ts = str(el.get("updatedAt") or el.get("createdAt") or el.get("publishedAt") or "").strip()
+                  versions = {}
+                  for art in (el.get("artifacts") or []):
+                      if not isinstance(art, dict):
+                          continue
+                      dl_url = str(art.get("downloadUrl") or "").strip()
+                      ver = str(art.get("version") or "").strip()
+                      if not dl_url.startswith("https://github.com/") or not ver:
+                          continue
+                      if not dl_url.lower().endswith((".zip", ".dll", ".nobp", ".7z", ".rar")):
+                          continue
+                      if ver in versions:
+                          continue
+                      h = str(art.get("hash") or "").strip()
+                      if h.lower().startswith("sha256:"):
+                          h = h[7:].strip()
+                      gv = str(art.get("gameVersion") or "0.35").strip()
+                      gv_parts = gv.split(".")
+                      if len(gv_parts) >= 2:
+                          gv = f"{gv_parts[0]}.{gv_parts[1]}"
+                      ext_obj = art.get("extends") if isinstance(art.get("extends"), dict) else {}
+                      needs_bp = ("blueprinter" in tag_set) or dl_url.lower().endswith(".nobp") or (str(ext_obj.get("id") or "").lower() == "com.nikkorap.blueprinter")
+                      deps = ["bepinex@5.4.23.6"] + (["blueprinter@2.2.2"] if needs_bp else [])
+                      versions[ver] = {
+                          "download_url": dl_url,
+                          "sha256": h,
+                          "size_bytes": 0,
+                          "game_version": gv,
+                          "dependencies": deps,
+                          "conflicts": [],
+                          "changelog": truncate_words(desc, 300)
+                      }
+                  if not versions:
+                      continue
+                  mapped[safe_id] = ({
+                      "name": display_name,
+                      "author": author,
+                      "category": category,
+                      "is_core": False,
+                      "is_ai_assisted": is_ai,
+                      "description": desc,
+                      "icon": image_url,
+                      "screenshots": [image_url] if image_url else [],
+                      "source": source_name,
+                      "published_at": pub_ts,
+                      "updated_at": pub_ts,
+                      "versions": versions
+                  }, downloads)
+              return mapped
+
+          combined_mods = {}
+          active_repo_names = []
+          official_name = "NOHub Official"
+
+          for mid, mobj in reg.get("mods", {}).items():
+              mc = dict(mobj)
+              mc["source"] = official_name
+              combined_mods[mid] = mc
+          active_repo_names.append(official_name)
+
+          repos_cfg_path = "registry/repositories.json"
+          if os.path.exists(repos_cfg_path):
+              try:
+                  with open(repos_cfg_path, "r", encoding="utf-8") as fp:
+                      repos_cfg = json.load(fp)
+                  for repo in repos_cfg.get("repositories", []):
+                      if not repo.get("is_enabled", True) or repo.get("is_official", False):
+                          continue
+                      r_url = str(repo.get("url") or "").strip()
+                      r_name = str(repo.get("name") or r_url).strip()
+                      if not r_url.startswith("https://"):
+                          continue
+                      req = urllib.request.Request(r_url, headers={"User-Agent": "NOHub-Stats-Bot"})
+                      try:
+                          with urllib.request.urlopen(req, timeout=20) as resp:
+                              payload = json.loads(resp.read().decode("utf-8"))
+                      except Exception:
+                          continue
+                      if isinstance(payload, list):
+                          parsed = parse_nomnom_array(payload, r_name)
+                          for pid, (pm, pdls) in parsed.items():
+                              if pid in combined_mods or pid in ("com.nikkorap.blueprinter", "blueprinter", "bepinex"):
+                                  continue
+                              combined_mods[pid] = pm
+                              if pid not in out_mods:
+                                  out_mods[pid] = {
+                                      "downloads_total": pdls,
+                                      "downloads_day": 0,
+                                      "downloads_week": 0,
+                                      "downloads_month": 0
+                                  }
+                          active_repo_names.append(r_name)
+                      elif isinstance(payload, dict) and isinstance(payload.get("mods"), dict):
+                          for pid, pm in payload["mods"].items():
+                              if pid in combined_mods or not isinstance(pm, dict):
+                                  continue
+                              pmc = dict(pm)
+                              pmc["is_core"] = False
+                              pmc.pop("core_type", None)
+                              pmc["source"] = r_name
+                              combined_mods[pid] = pmc
+                          active_repo_names.append(r_name)
+              except Exception:
+                  pass
+
+          catalog_path = "docs/catalog.json"
+          catalog = {
+              "updated_at": now_iso,
+              "repositories": active_repo_names,
+              "mods": combined_mods,
+              "stats": out_mods
+          }
+          with open(catalog_path, "w", encoding="utf-8") as fp:
+              json.dump(catalog, fp, ensure_ascii=False, separators=(",", ":"))
+              fp.write("\n")
+
+          # Sync latest NOHub app release version into docs/site-config.json (preserve game versions)
+          config_path = "docs/site-config.json"
+          if os.path.exists(config_path):
+              with open(config_path, "r", encoding="utf-8") as fp:
+                  site_cfg = json.load(fp)
+          else:
+              site_cfg = {
+                  "app_version": "",
+                  "app_download_url": "https://github.com/nonze-inz8/NOHUB/releases/latest",
+                  "latest_game_version": "0.35",
+                  "game_versions": ["0.35", "0.34"]
+              }
+          latest_rel = api_get("https://api.github.com/repos/nonze-inz8/NOHUB/releases/latest")
+          if latest_rel and latest_rel.get("tag_name"):
+              site_cfg["app_version"] = latest_rel["tag_name"]
+              site_cfg["app_download_url"] = latest_rel.get("html_url") or "https://github.com/nonze-inz8/NOHUB/releases/latest"
+          with open(config_path, "w", encoding="utf-8") as fp:
+              json.dump(site_cfg, fp, indent=2, ensure_ascii=False)
+              fp.write("\n")
+
+          news_src = "registry/news.json"
+          news_dst = "docs/news.json"
+          seen_path = "registry/external-seen.json"
+          if os.path.exists(news_src):
+              with open(news_src, "r", encoding="utf-8") as fp:
+                  news_data = json.load(fp)
+          else:
+              news_data = {"updated_at": now_iso, "items": []}
+          news_items = news_data.setdefault("items", [])
+
+          if os.path.exists(seen_path):
+              with open(seen_path, "r", encoding="utf-8") as fp:
+                  seen_map = json.load(fp)
+          else:
+              seen_map = {}
+
+          news_changed = False
+          seen_changed = False
+          new_external_events = []
+
+          for mid, mobj in combined_mods.items():
+              src_label = mobj.get("source") or "NOHub Official"
+              if src_label == "NOHub Official":
+                  continue
+              vers = list((mobj.get("versions") or {}).keys())
+              if not vers:
+                  continue
+              latest_v = sorted(vers)[-1]
+              key = f"{src_label}::{mid}"
+              prev_v = seen_map.get(key)
+              if prev_v is None:
+                  seen_map[key] = latest_v
+                  seen_changed = True
+                  if not seen_map.get(f"__seeded__::{src_label}"):
+                      continue
+                  new_external_events.append({
+                      "type": "new",
+                      "source": src_label,
+                      "mod_id": mid,
+                      "name": mobj.get("name", mid),
+                      "author": mobj.get("author", ""),
+                      "version": latest_v,
+                      "category": mobj.get("category", "Other"),
+                      "changelog": truncate_words(mobj.get("description") or "", 240),
+                      "timestamp": mobj.get("updated_at") or mobj.get("published_at") or now_iso
+                  })
+              elif prev_v != latest_v:
+                  seen_map[key] = latest_v
+                  seen_changed = True
+                  new_external_events.append({
+                      "type": "update",
+                      "source": src_label,
+                      "mod_id": mid,
+                      "name": mobj.get("name", mid),
+                      "author": mobj.get("author", ""),
+                      "version": latest_v,
+                      "category": mobj.get("category", "Other"),
+                      "changelog": truncate_words(mobj.get("description") or f"Updated from v{prev_v} to v{latest_v}.", 240),
+                      "timestamp": mobj.get("updated_at") or mobj.get("published_at") or now_iso
+                  })
+
+          for r_name in active_repo_names:
+              if r_name == "NOHub Official":
+                  continue
+              seed_key = f"__seeded__::{r_name}"
+              if not seen_map.get(seed_key):
+                  seen_map[seed_key] = True
+                  seen_changed = True
+                  has_existing = any(it.get("source") == r_name for it in news_items)
+                  if not has_existing:
+                      ext_candidates = [
+                          (mid, mobj) for mid, mobj in combined_mods.items()
+                          if mobj.get("source") == r_name
+                      ]
+                      ext_candidates.sort(key=lambda kv: int((out_mods.get(kv[0]) or {}).get("downloads_total", 0)), reverse=True)
+                      for mid, mobj in ext_candidates[:8]:
+                          vers = list((mobj.get("versions") or {}).keys())
+                          if not vers:
+                              continue
+                          latest_v = sorted(vers)[-1]
+                          news_items.append({
+                              "type": "new",
+                              "source": r_name,
+                              "mod_id": mid,
+                              "name": mobj.get("name", mid),
+                              "author": mobj.get("author", ""),
+                              "version": latest_v,
+                              "category": mobj.get("category", "Other"),
+                              "changelog": truncate_words(mobj.get("description") or "", 240),
+                              "timestamp": mobj.get("updated_at") or mobj.get("published_at") or now_iso
+                          })
+                          news_changed = True
+
+          if new_external_events:
+              news_items = new_external_events + news_items
+              news_changed = True
+
+          if news_changed or news_items:
+              news_items.sort(key=lambda x: str(x.get("timestamp") or ""), reverse=True)
+              news_data["updated_at"] = now_iso
+              news_data["items"] = news_items[:150]
+              with open(news_src, "w", encoding="utf-8") as fp:
+                  json.dump(news_data, fp, indent=2, ensure_ascii=False)
+                  fp.write("\n")
+
+          if seen_changed:
+              with open(seen_path, "w", encoding="utf-8") as fp:
+                  json.dump(seen_map, fp, indent=2, ensure_ascii=False)
+                  fp.write("\n")
+
+          if os.path.exists(news_src):
+              import shutil
+              shutil.copyfile(news_src, news_dst)
+
+          to_check = [stats_path, catalog_path, config_path]
+          if os.path.exists(news_src): to_check.append(news_src)
+          if os.path.exists(news_dst): to_check.append(news_dst)
+          if os.path.exists(seen_path): to_check.append(seen_path)
+
+          diff = subprocess.run(["git", "diff", "--quiet"] + to_check)
+          untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"] + to_check, capture_output=True, text=True)
+          if diff.returncode != 0 or untracked.stdout.strip():
+              subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+              subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+              subprocess.run(["git", "add"] + to_check, check=True)
+              subprocess.run(["git", "commit", "-m", "chore: 30-min website snapshot, multi-repo news & stats"], check=True)
+              subprocess.run(["git", "push"], check=True)
+          PY
