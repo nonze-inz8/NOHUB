@@ -1,6 +1,182 @@
 {
-  "updated_at": "2026-12-28T18:18:10Z",
+  "updated_at": "2026-12-28T23:56:17Z",
   "items": [
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "armory",
+      "name": "Ascendant's Armory",
+      "author": "Ascendant",
+      "version": "2.7.0",
+      "category": "Weapons",
+      "changelog": "The shared weapons library for all of Ascendant's aircraft: missiles, bombs, rockets, gun pods, cargo pallets and vehicles, with their mounts. Every one of Ascendant's aircraft needs it. Tested in single player only.",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "cah621.behemoth",
+      "name": "CAH-621 Behemoth",
+      "author": "HoneySelect",
+      "version": "0.1.8",
+      "category": "Vehicles",
+      "changelog": "Armoured cargo attack helicopter of more than 60 tons: rank 5, 220M, crossing rotors, 85 mm and 30 mm nose guns, eight pylons, cargo bay with ramp, floats on water, nine skins. Requires Blueprinter. Pre-release, multiplayer not tested.",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "deepstrike",
+      "name": "Deep Strike",
+      "author": "Baeloha",
+      "version": "0.4.2",
+      "category": "Vehicles",
+      "changelog": "Submarine warfare: two submarines run by the computer that dive, launch cruise missiles from the water and hide again, and the gear to hunt them. Adds sonar buoys, the RQ-4N naval patrol drone (C-75), an anti-submarine rocket, a guided…",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "emptiedbankz.r3play",
+      "name": "R3PLAY",
+      "author": "EmptiedBankz",
+      "version": "1.0.0",
+      "category": "UI/HUD",
+      "changelog": "Record single player or any server you can join, and watch it again from any angle: free camera, cockpit with head tracking, slow motion, and a Director that films your fight for you.",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "fs20vortexfamily",
+      "name": "FS 20 Vortex Family",
+      "author": "Jpgamer4045d",
+      "version": "0.8.2.7",
+      "category": "Vehicles",
+      "changelog": "FS-20 A/B/C/T/NA family with integrated-delta VTOL T, Night Attack NA, variant-specific prices and ownership, revised A/C pitch assistance and a loadout-aware takeoff advisor. Experimental matching-install multiplayer requires host/client…",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "heavylift",
+      "name": "VL-85 Goliath",
+      "author": "bobcards",
+      "version": "0.8.5",
+      "category": "Vehicles",
+      "changelog": "A heavy tandem-rotor transport helicopter with two turbofans, a wide ramp, heavy sling hook and custom flight computer. This is a test variant.",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "infpdev.autolevel",
+      "name": "Auto Level",
+      "author": "infpdev",
+      "version": "1.1.0",
+      "category": "Vehicles",
+      "changelog": "An Ace Combat style flight assist that automatically levels your plane or helicopter. Hold 2 to use it briefly, or press Alt+2 to toggle it on or off. Keys can be changed in the game's keybind settings.",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "jp.nuclearoption.mercatorvtol",
+      "name": "Mercator Family",
+      "author": "Jpgamer4045d",
+      "version": "0.1.5.4",
+      "category": "Vehicles",
+      "changelog": "Four single-player variants in the C-75 selector. Land vertically with the C-75V, fly support missions with the AC-75, haul cargo with the thrust-vectoring C-75S or refuel allied FS-20s with the KC-75. Includes Mission Editor support…",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "jpt.crashlab",
+      "name": "Jp.T Crash Lab",
+      "author": "Jp.T",
+      "version": "0.7.2",
+      "category": "Scripts",
+      "changelog": "Build offline aircraft test scenes in Nuclear Option. Draw routes, inspect native damage and debris in 3D, compare runs and record multiple camera angles. MP4 recording requires a local FFmpeg installation.",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "jpt.groundunits",
+      "name": "Jp.T Ground Units Pack",
+      "author": "jptecr2314",
+      "version": "0.1.8.3",
+      "category": "Other",
+      "changelog": "Adds 16 ground vehicles and two strategic structures for mission building in Nuclear Option, including AFV8 and LCV variants, air defense, artillery, radar and rocket platforms. Validated in single-player on Nuclear Option 0.34.6.",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "moreloadouts",
+      "name": "More Loadouts",
+      "author": "Echocean20",
+      "version": "1.6.0",
+      "category": "Weapons",
+      "changelog": "Lets every pylon and weapon bay carry more of the weapons that really fit it. Each combination is checked automatically for size, weight, mounting and clipping, also with flaps, landing gear and doors moving, and new aircraft and weapon…",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "noxmfd",
+      "name": "Nuclear Option eXternal MFD",
+      "author": "roke77",
+      "version": "0.94.0",
+      "category": "Scripts",
+      "changelog": "Reads live flight telemetry and serves a browser-based multi-function display (MFD) over the local network.",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "nuclearreplay",
+      "name": "Nuclear Replay",
+      "author": "Talamander",
+      "version": "0.7.3",
+      "category": "UI/HUD",
+      "changelog": "Records the matches you host and replays them inside the game: free camera, 7 camera styles, speed 0.25x to 4x, and Clip this to save any moment as a video. Replays are watched offline from the main menu.",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "overwatchradio",
+      "name": "Overwatch | Dynamic Radio Network",
+      "author": "tommad, lnenad (original RadioChatter)",
+      "version": "1.12.0",
+      "category": "Sound",
+      "changelog": "Recorded radio, Overwatch support tasks, tower and approach, and player voice. The entire radio bank and CPU recognition are included. NVIDIA recognition is optional.",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "sah10a.adder",
+      "name": "SAH-10A Adder",
+      "author": "HoneySelect",
+      "version": "0.0.22",
+      "category": "Vehicles",
+      "changelog": "Light two-seat attack helicopter: rank 1, 32M, own flight model, two chin turrets, six weapon stations, radar pod, own air-to-air missile and eight skins. Requires Blueprinter. Pre-release, multiplayer not tested.",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "vg31_manticore",
+      "name": "VG-31 Manticore",
+      "author": "Overlord9S",
+      "version": "1.0.21",
+      "category": "Vehicles",
+      "changelog": "Adds the VG-31 Manticore, a one-seat attack aircraft carried by two tilting ducted fans. Twin turning 30 mm rotary cannons, its own Super Hellfire missile and unguided rockets, a rocket sight with lead mark, flight help for the hover and…",
+      "timestamp": "2026-12-28T23:56:17Z"
+    },
     {
       "type": "new",
       "source": "NOHub Official",
