@@ -3,17 +3,6 @@
   "items": [
     {
       "type": "new",
-      "source": "NOHub Official",
-      "mod_id": "7",
-      "name": "NO-Bridge",
-      "author": "nonze-inz8",
-      "version": "2.3.0",
-      "category": "Scripts",
-      "changelog": "NO-Bridge utility for Nuclear Option by NONZE.",
-      "timestamp": "2026-12-28T16:34:30Z"
-    },
-    {
-      "type": "new",
       "source": "NOMNOM Community",
       "mod_id": "atomicframework",
       "name": "AtomicFramework",

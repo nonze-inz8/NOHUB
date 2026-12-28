@@ -2523,7 +2523,11 @@
           const key = `${it.mod_id}|${it.version}|${it.timestamp}`;
           const isUnread = !read.has(key);
           const isRel = String(it.type || "update").toLowerCase() === "new";
-          const dt = (it.timestamp || "").replace("T", " ").slice(0, 16);
+          const parsedDt = it.timestamp ? new Date(it.timestamp) : null;
+          const pad2 = n => String(n).padStart(2, "0");
+          const dt = (parsedDt && !isNaN(parsedDt.getTime()))
+            ? `${parsedDt.getFullYear()}-${pad2(parsedDt.getMonth() + 1)}-${pad2(parsedDt.getDate())} ${pad2(parsedDt.getHours())}:${pad2(parsedDt.getMinutes())}`
+            : (it.timestamp || "").replace("T", " ").slice(0, 16);
           return `
             <div class="news-card" onclick="closeNewsModal(); openModal('${esc(it.mod_id)}');">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:5px;flex-wrap:wrap;">
