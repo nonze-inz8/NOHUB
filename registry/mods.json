@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "next_id": 8,
-  "updated_at": "2026-12-28T16:34:30Z",
+  "updated_at": "2026-12-28T16:52:59Z",
   "mods": {
     "bepinex": {
       "name": "BepInEx",
@@ -92,41 +92,6 @@
           "changelog": "Winter atmosphere and snow weather overhaul for Nuclear Option.",
           "published_at": "2026-12-27T04:25:45Z",
           "signature": "LNeeTU8Plxh2DZMM9KYnPOAlD3GjsmEylebYRnqBmwjQok5Gi2po3QuWoQWv5AOylyJe9vtO5VZ1o4kTfQHiAQ=="
-        }
-      },
-      "is_ai_assisted": false,
-      "preview_3d_url": ""
-    },
-    "2": {
-      "name": "Atlas-8x8",
-      "author": "nonze-inz8",
-      "owner_github_id": 353422575,
-      "category": "Vehicles",
-      "description": "Atlas 8x8 ground vehicle mod for Nuclear Option by NONZE.",
-      "icon": "https://raw.githubusercontent.com/nonze-inz8/Atlas-8x8/main/media/atlas-8x8.png",
-      "screenshots": [
-        "https://raw.githubusercontent.com/nonze-inz8/Atlas-8x8/main/media/atlas-8x8_1.png",
-        "https://raw.githubusercontent.com/nonze-inz8/Atlas-8x8/main/media/atlas-8x8_2.png",
-        "https://raw.githubusercontent.com/nonze-inz8/Atlas-8x8/main/media/atlas-8x8_3.png"
-      ],
-      "published_at": "2026-12-27T06:06:15Z",
-      "updated_at": "2026-12-27T06:06:15Z",
-      "versions": {
-        "1.2.0": {
-          "download_url": "https://github.com/nonze-inz8/Atlas-8x8/releases/download/v1.2.0/Atlas8x8_v1.2.0.dll",
-          "sha256": "34ced7ec226734e04178ee37dac1d8bb0352db81f445e42f0dfb28221bd485a4",
-          "size_bytes": 8941568,
-          "game_version": "0.35",
-          "dependencies": [
-            "bepinex@5.4.23.6"
-          ],
-          "conflicts": [],
-          "dlls_scanned": 1,
-          "scanner_version": "2.5.0",
-          "policy_version": "2026.12.27-v2.5",
-          "changelog": "Atlas 8x8 ground vehicle mod for Nuclear Option by NONZE.",
-          "published_at": "2026-12-27T06:06:15Z",
-          "signature": "fBQti+2gcHyQ5k3Anne0m9FFOuzojMxw5aByYjUVLIsZ93ilPonlM3NTpmr72Bk+Yz0C7EdjV1IOOTwFw4wSBA=="
         }
       },
       "is_ai_assisted": false,
