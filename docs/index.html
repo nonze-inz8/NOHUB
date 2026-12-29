@@ -2140,10 +2140,16 @@
       if (btn) btn.textContent = document.fullscreenElement ? "Exit Fullscreen" : "Fullscreen";
     });
 
+    function modHasSource(m, src) {
+      if (src === "All") return true;
+      if (Array.isArray(m.sources) && m.sources.length) return m.sources.includes(src);
+      return (m.source || "NOHub Official") === src;
+    }
+
     function buildCategorySidebar() {
       const q = (document.getElementById("searchBox").value || "").trim().toLowerCase();
       const base = allMods.filter(m => {
-        if (selectedSource !== "All" && (m.source || "NOHub Official") !== selectedSource) return false;
+        if (!modHasSource(m, selectedSource)) return false;
         if (selectedGv !== "All" && !Object.values(m.versions || {}).some(v => (v.game_version || "") === selectedGv)) return false;
         if (selectedAi === "ai" && !m.is_ai_assisted) return false;
         if (selectedAi === "human" && m.is_ai_assisted) return false;
@@ -2262,7 +2268,7 @@
     function render() {
       const q = (document.getElementById("searchBox").value || "").trim().toLowerCase();
       let items = allMods.filter(m => {
-        if (selectedSource !== "All" && (m.source || "NOHub Official") !== selectedSource) return false;
+        if (!modHasSource(m, selectedSource)) return false;
         if (selectedCat !== "All" && (m.category || "").toLowerCase() !== selectedCat.toLowerCase()) return false;
         if (selectedGv !== "All" && !Object.values(m.versions || {}).some(v => (v.game_version || "") === selectedGv)) return false;
         if (selectedAi === "ai" && !m.is_ai_assisted) return false;

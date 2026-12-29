@@ -74,7 +74,6 @@ namespace NOHub.ClientGuard
             "System.Xml.XmlTextReader::.ctor",
             "System.Xml.XmlDocument::Load",
             "System.Xml.Linq.XElement::Load",
-            "UnityEngine.Application::OpenURL",
             "Steamworks.SteamFriends::ActivateGameOverlayToWebPage",
             "System.Environment::GetFolderPath",
             "System.Environment::GetEnvironmentVariable",
@@ -269,6 +268,9 @@ namespace NOHub.ClientGuard
 
                     if (fullCall.StartsWith("HarmonyLib.AccessTools::MethodDelegate", StringComparison.OrdinalIgnoreCase))
                         report.AddWarn("HarmonyDelegate", fileLabel, $"Harmony delegate helper: {fullCall}");
+
+                    if (fullCall.StartsWith("UnityEngine.Application::OpenURL", StringComparison.OrdinalIgnoreCase))
+                        report.AddWarn("ExternalLink", fileLabel, $"Opens external URL/folder: {fullCall}");
 
                     if (fullCall is "System.Type::GetType" or "System.Reflection.MethodBase::Invoke" or "System.Activator::CreateInstance")
                         report.AddCapability("Reflection");

@@ -662,6 +662,8 @@ namespace NOHub
             ChkAutoUpdate.IsChecked = config.AutoCheckUpdatesOnLaunch;
             ChkMinimizeTray.IsChecked = config.MinimizeToTrayOnClose;
             ChkActiveProfile.IsChecked = config.InstallToActiveProfile;
+            ClientSecurityChk.IsChecked = config.EnableClientSecurityScan;
+            UpdatePlayButtonTooltip();
 
             InitColorWheel();
             if (!string.IsNullOrWhiteSpace(config.AccentColorHex) && TryParseHexColor(config.AccentColorHex, out Color savedAccent))
@@ -934,6 +936,64 @@ namespace NOHub
             base.OnClosing(e);
         }
 
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromWindow(IntPtr handle, uint flags);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct POINT { public int X; public int Y; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MINMAXINFO
+        {
+            public POINT ptReserved;
+            public POINT ptMaxSize;
+            public POINT ptMaxPosition;
+            public POINT ptMinTrackSize;
+            public POINT ptMaxTrackSize;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        private struct MONITORINFO
+        {
+            public int cbSize;
+            public RECT rcMonitor;
+            public RECT rcWork;
+            public uint dwFlags;
+        }
+
+        private IntPtr WndProcHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            const int WM_GETMINMAXINFO = 0x0024;
+            const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
+            if (msg == WM_GETMINMAXINFO)
+            {
+                var mmi = Marshal.PtrToStructure<MINMAXINFO>(lParam);
+                IntPtr monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+                if (monitor != IntPtr.Zero)
+                {
+                    var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+                    if (GetMonitorInfo(monitor, ref mi))
+                    {
+                        RECT rcWork = mi.rcWork;
+                        RECT rcMon = mi.rcMonitor;
+                        mmi.ptMaxPosition.X = Math.Abs(rcWork.Left - rcMon.Left);
+                        mmi.ptMaxPosition.Y = Math.Abs(rcWork.Top - rcMon.Top);
+                        mmi.ptMaxSize.X = Math.Abs(rcWork.Right - rcWork.Left);
+                        mmi.ptMaxSize.Y = Math.Abs(rcWork.Bottom - rcWork.Top);
+                        Marshal.StructureToPtr(mmi, lParam, true);
+                        handled = true;
+                    }
+                }
+            }
+            return IntPtr.Zero;
+        }
+
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
@@ -943,6 +1003,7 @@ namespace NOHub
                 int dark = 1, round = 2;
                 DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
                 DwmSetWindowAttribute(hwnd, 33, ref round, sizeof(int));
+                HwndSource.FromHwnd(hwnd)?.AddHook(WndProcHook);
             }
             catch { }
         }
@@ -1057,7 +1118,21 @@ namespace NOHub
             LogsView.Visibility = target == LogsView ? Visibility.Visible : Visibility.Collapsed;
             SettingsView.Visibility = target == SettingsView ? Visibility.Visible : Visibility.Collapsed;
 
-            if (target == LogsView) RefreshLogsView();
+            if (target == LogsView)
+            {
+                RefreshLogsView();
+                _ = Task.Run(() =>
+                {
+                    try
+                    {
+                        var p = ModInstallService.LoadProfiles();
+                        string prof = string.IsNullOrWhiteSpace(p?.ActiveProfile) ? "Default" : p.ActiveProfile;
+                        var (added, _) = GameLogArchiveService.CollectLogs(config.GameDir, prof);
+                        if (added > 0) Dispatcher.Invoke(() => { if (TabLogsBtn?.IsChecked == true) RefreshLogsView(); });
+                    }
+                    catch { }
+                });
+            }
 
             target.Opacity = 0;
             var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
@@ -1075,9 +1150,7 @@ namespace NOHub
                 : "nomnom_" + System.Text.RegularExpressions.Regex.Replace(id, @"[^a-zA-Z0-9._-]", "_");
             if (nomnomId.Length > 64) nomnomId = nomnomId[..64];
 
-            bool HasSource(MergedModRecord r) =>
-                string.IsNullOrWhiteSpace(sourceName) ||
-                string.Equals(r.SourceName, sourceName, StringComparison.OrdinalIgnoreCase);
+            bool HasSource(MergedModRecord r) => r.HasSourceName(sourceName);
 
             if (!string.IsNullOrEmpty(id))
             {
@@ -1234,7 +1307,7 @@ namespace NOHub
 
             var baseFiltered = mergedMods.Where(r =>
             {
-                if (!string.IsNullOrEmpty(srcName) && !string.Equals(r.SourceName, srcName, StringComparison.OrdinalIgnoreCase)) return false;
+                if (!string.IsNullOrEmpty(srcName) && !r.HasSourceName(srcName)) return false;
                 if (gv != "All Versions" && !r.Mod.Versions.Values.Any(v => string.Equals(v.GameVersion, gv, StringComparison.OrdinalIgnoreCase))) return false;
                 if (ai == "AI Only" && !r.Mod.IsAiAssisted) return false;
                 if (ai == "No AI" && r.Mod.IsAiAssisted) return false;
@@ -1316,7 +1389,7 @@ namespace NOHub
 
             // Refresh Source dropdown
             var srcNames = mergedMods
-                .Select(r => r.SourceName)
+                .SelectMany<MergedModRecord, string>(r => (r.SourceNames != null && r.SourceNames.Count > 0) ? r.SourceNames : new[] { r.SourceName })
                 .Where(s => !string.IsNullOrWhiteSpace(s))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(s => string.Equals(s, "NOHub Official", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
@@ -1382,7 +1455,7 @@ namespace NOHub
             if (selectedCategory != "All")
                 query = query.Where(r => string.Equals(r.Mod.Category, selectedCategory, StringComparison.OrdinalIgnoreCase));
             if (!string.IsNullOrEmpty(srcName))
-                query = query.Where(r => string.Equals(r.SourceName, srcName, StringComparison.OrdinalIgnoreCase));
+                query = query.Where(r => r.HasSourceName(srcName));
             if (gv != "All Versions")
                 query = query.Where(r => r.Mod.Versions.Values.Any(v => string.Equals(v.GameVersion, gv, StringComparison.OrdinalIgnoreCase)));
             if (ai == "AI Only")
@@ -2133,7 +2206,8 @@ namespace NOHub
                 installToActiveProfile: config.InstallToActiveProfile,
                 verifySha256: config.VerifySha256BeforeInstall,
                 isOfficialSource: vm.Record.IsOfficial,
-                confirmWarn: ConfirmGuardWarn);
+                confirmWarn: ConfirmGuardWarn,
+                skipSecurityScan: !config.EnableClientSecurityScan);
             vm.IsBusy = false;
 
             if (!res.Success)
@@ -2173,7 +2247,8 @@ namespace NOHub
             SetStatus(res.Message);
             UpdateEnvironmentBadges();
             RefreshInstalled();
-            ApplyCatalogFilter();
+            SyncCatalogInstallStates();
+            RefreshCatalogUpdateButton();
         }
 
         // Drag & Drop (unified zone + window drop)
@@ -2242,7 +2317,7 @@ namespace NOHub
                 if (ext is not (".dll" or ".zip" or ".7z" or ".rar" or ".tar" or ".gz" or ".tgz" or ".nobp")) continue;
 
                 SetStatus($"Zero-Trust scanning {Path.GetFileName(f)}…");
-                var res = await Task.Run(() => ModInstallService.InstallLocalFile(f, config.GameDir, ConfirmGuardWarn));
+                var res = await Task.Run(() => ModInstallService.InstallLocalFile(f, config.GameDir, ConfirmGuardWarn, skipSecurityScan: !config.EnableClientSecurityScan));
                 if (!res.Success)
                 {
                     SetStatus(res.Message, warn: true);
@@ -2630,6 +2705,162 @@ namespace NOHub
             config.VerifySha256BeforeInstall = true;
             ModInstallService.SaveConfig(config);
             SetStatus("Application settings saved");
+        }
+
+        private void ClientSecurityChk_Click(object sender, RoutedEventArgs e)
+        {
+            if (ClientSecurityChk.IsChecked == true)
+            {
+                config.EnableClientSecurityScan = true;
+                ModInstallService.SaveConfig(config);
+                SetStatus("Client security scanner enabled.");
+                return;
+            }
+
+            // Revert temporarily until user finishes reading & agrees after 5s countdown
+            ClientSecurityChk.IsChecked = true;
+            if (!ShowDisableSecurityWarningDialog())
+            {
+                SetStatus("Client security scanner remains enabled.");
+                return;
+            }
+
+            config.EnableClientSecurityScan = false;
+            ClientSecurityChk.IsChecked = false;
+            ModInstallService.SaveConfig(config);
+            SetStatus("Client security scanner disabled. Install mods at your own risk.", warn: true);
+        }
+
+        private bool ShowDisableSecurityWarningDialog()
+        {
+            bool agreed = false;
+            int secondsLeft = 5;
+
+            var dlg = new Window
+            {
+                Owner = this,
+                Title = "Disable Client Security Scanner",
+                Width = 540,
+                SizeToContent = SizeToContent.Height,
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = true,
+                Background = Brushes.Transparent,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+
+            var outer = new Border
+            {
+                Background = (Brush)FindResource("WindowBg"),
+                BorderBrush = (Brush)FindResource("DangerBorder"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(22, 20, 22, 18),
+                Margin = new Thickness(12)
+            };
+            outer.Effect = new System.Windows.Media.Effects.DropShadowEffect
+            {
+                Color = Colors.Black, Opacity = 0.45, BlurRadius = 24, ShadowDepth = 6
+            };
+
+            var sp = new StackPanel();
+            sp.Children.Add(new TextBlock
+            {
+                Text = "Disable Client Security Scanner?",
+                FontSize = 16.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = (Brush)FindResource("DangerRed"),
+                Margin = new Thickness(0, 0, 0, 10)
+            });
+
+            var bodyBox = new Border
+            {
+                Background = (Brush)FindResource("SurfaceSubtle"),
+                BorderBrush = (Brush)FindResource("BorderHairline"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(14, 12, 14, 12),
+                Margin = new Thickness(0, 0, 0, 16)
+            };
+            var bodyStack = new StackPanel();
+            bodyStack.Children.Add(new TextBlock
+            {
+                Text = "NOHub cannot guarantee with 100% certainty that every third-party mod on the internet is completely safe. The built-in Client Security Scanner exists as an extra layer of armor that inspects community and local mod files before anything is written to your Nuclear Option folder.",
+                FontSize = 12.5,
+                Foreground = (Brush)FindResource("TextPrimary"),
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 19,
+                Margin = new Thickness(0, 0, 0, 10)
+            });
+            bodyStack.Children.Add(new TextBlock
+            {
+                Text = "By turning this scanner off, you are choosing to drop that extra shield. This can help when a legitimate mod triggers a false positive, but it also means potentially unsafe or obfuscated files will no longer be blocked automatically on your PC.",
+                FontSize = 12.5,
+                Foreground = (Brush)FindResource("TextSecondary"),
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 19,
+                Margin = new Thickness(0, 0, 0, 10)
+            });
+            bodyStack.Children.Add(new TextBlock
+            {
+                Text = "Note: Basic SHA-256 integrity checks and archive path-boundary protections remain active. You can re-enable the scanner at any time in Settings.",
+                FontSize = 11.5,
+                Foreground = (Brush)FindResource("TextMuted"),
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 17
+            });
+            bodyBox.Child = bodyStack;
+            sp.Children.Add(bodyBox);
+
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var cancelBtn = new Button
+            {
+                Content = "Keep Enabled",
+                Style = (Style)FindResource("SecondaryBtn"),
+                Padding = new Thickness(16, 7, 16, 7),
+                Margin = new Thickness(0, 0, 8, 0),
+                IsCancel = true
+            };
+            var agreeBtn = new Button
+            {
+                Content = $"I Agree & Disable ({secondsLeft}s)",
+                Style = (Style)FindResource("DangerPillBtn"),
+                Padding = new Thickness(16, 7, 16, 7),
+                IsEnabled = false
+            };
+
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            timer.Tick += (_, _) =>
+            {
+                secondsLeft--;
+                if (secondsLeft <= 0)
+                {
+                    timer.Stop();
+                    agreeBtn.Content = "I Agree & Disable";
+                    agreeBtn.IsEnabled = true;
+                }
+                else
+                {
+                    agreeBtn.Content = $"I Agree & Disable ({secondsLeft}s)";
+                }
+            };
+            dlg.Loaded += (_, _) => timer.Start();
+            dlg.Closed += (_, _) => timer.Stop();
+
+            cancelBtn.Click += (_, _) => dlg.Close();
+            agreeBtn.Click += (_, _) => { agreed = true; dlg.Close(); };
+
+            btns.Children.Add(cancelBtn);
+            btns.Children.Add(agreeBtn);
+            sp.Children.Add(btns);
+            outer.Child = sp;
+            dlg.Content = outer;
+
+            SetModalBackdrop(true);
+            try { dlg.ShowDialog(); }
+            finally { SetModalBackdrop(false); }
+            return agreed;
         }
 
         private void AddRepoUrlBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -3154,10 +3385,274 @@ namespace NOHub
             if (h < 0) h += 360;
         }
 
-        // Launch buttons (with pre-launch & post-exit automatic log archiving)
+        // Launch buttons (Steam-style split PLAY button + rememberable mode dialog + auto log archiving)
         private void PlayModded_Click(object sender, RoutedEventArgs e) => LaunchGameWithLogArchive(modded: true);
 
         private void PlayVanilla_Click(object sender, RoutedEventArgs e) => LaunchGameWithLogArchive(modded: false);
+
+        private void PlayMain_Click(object sender, RoutedEventArgs e)
+        {
+            string mode = (config.DefaultLaunchMode ?? "").Trim();
+            if (string.Equals(mode, "Modded", StringComparison.OrdinalIgnoreCase))
+            {
+                LaunchGameWithLogArchive(modded: true);
+                return;
+            }
+            if (string.Equals(mode, "Vanilla", StringComparison.OrdinalIgnoreCase))
+            {
+                LaunchGameWithLogArchive(modded: false);
+                return;
+            }
+            ShowSteamLaunchDialog();
+        }
+
+        private void PlayDrop_Click(object sender, RoutedEventArgs e)
+        {
+            string cur = (config.DefaultLaunchMode ?? "").Trim();
+            var cm = new ContextMenu
+            {
+                PlacementTarget = PlayDropBtn,
+                Placement = System.Windows.Controls.Primitives.PlacementMode.Top
+            };
+
+            var mModded = new MenuItem { Header = "Play Modded" };
+            mModded.Click += (_, _) => LaunchGameWithLogArchive(modded: true);
+            var mVanilla = new MenuItem { Header = "Play Vanilla" };
+            mVanilla.Click += (_, _) => LaunchGameWithLogArchive(modded: false);
+            cm.Items.Add(mModded);
+            cm.Items.Add(mVanilla);
+
+            if (!string.IsNullOrEmpty(cur))
+            {
+                var sep = new Separator
+                {
+                    Margin = new Thickness(6, 4, 6, 4),
+                    Height = 1,
+                    Background = (Brush)FindResource("BorderHairline")
+                };
+                sep.Template = new ControlTemplate(typeof(Separator))
+                {
+                    VisualTree = new FrameworkElementFactory(typeof(Border))
+                };
+                sep.Template.VisualTree.SetValue(Border.HeightProperty, 1.0);
+                sep.Template.VisualTree.SetValue(Border.BackgroundProperty, FindResource("BorderHairline"));
+                cm.Items.Add(sep);
+
+                var mReset = new MenuItem
+                {
+                    Header = $"Reset default ({cur})",
+                    Foreground = (Brush)FindResource("TextMuted")
+                };
+                mReset.Click += (_, _) =>
+                {
+                    config.DefaultLaunchMode = "";
+                    ModInstallService.SaveConfig(config);
+                    UpdatePlayButtonTooltip();
+                    SetStatus("Launch mode reset — PLAY will ask again.");
+                };
+                cm.Items.Add(mReset);
+            }
+
+            cm.IsOpen = true;
+        }
+
+        private void UpdatePlayButtonTooltip()
+        {
+            if (PlayMainBtn == null) return;
+            string mode = (config.DefaultLaunchMode ?? "").Trim();
+            PlayMainBtn.ToolTip = mode switch
+            {
+                "Modded" => "Launch Nuclear Option (Modded) — click ▾ to switch",
+                "Vanilla" => "Launch Nuclear Option (Vanilla) — click ▾ to switch",
+                _ => "Launch Nuclear Option"
+            };
+        }
+
+        private void ShowSteamLaunchDialog()
+        {
+            bool confirmed = false;
+            bool chosenModded = true;
+
+            var dlg = new Window
+            {
+                Owner = this,
+                Title = "Launch Nuclear Option",
+                Width = 440,
+                SizeToContent = SizeToContent.Height,
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = true,
+                Background = Brushes.Transparent,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+
+            var outer = new Border
+            {
+                Background = (Brush)FindResource("WindowBg"),
+                BorderBrush = (Brush)FindResource("BorderHi"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(22, 20, 22, 18),
+                Margin = new Thickness(12),
+                Effect = new System.Windows.Media.Effects.DropShadowEffect
+                {
+                    Color = Colors.Black, Opacity = 0.45, BlurRadius = 24, ShadowDepth = 6
+                }
+            };
+
+            var sp = new StackPanel();
+            sp.Children.Add(new TextBlock
+            {
+                Text = "Select Launch Option",
+                FontSize = 16,
+                FontWeight = FontWeights.Bold,
+                Foreground = (Brush)FindResource("TextPrimary"),
+                Margin = new Thickness(0, 0, 0, 4)
+            });
+            sp.Children.Add(new TextBlock
+            {
+                Text = "Choose how you want to start Nuclear Option.",
+                FontSize = 12,
+                Foreground = (Brush)FindResource("TextMuted"),
+                Margin = new Thickness(0, 0, 0, 14)
+            });
+
+            Border cardModded = null, cardVanilla = null;
+            System.Windows.Shapes.Ellipse dotModded = null, dotVanilla = null;
+            Border ringModded = null, ringVanilla = null;
+
+            void SyncSelection()
+            {
+                var accent = (Brush)FindResource("AccentOrange");
+                var softBg = (Brush)FindResource("AccentSoftBg");
+                var subBg = (Brush)FindResource("SurfaceSubtle");
+                var hairline = (Brush)FindResource("BorderHairline");
+                var muted = (Brush)FindResource("TextMuted");
+
+                cardModded.Background = chosenModded ? softBg : subBg;
+                cardModded.BorderBrush = chosenModded ? accent : hairline;
+                ringModded.BorderBrush = chosenModded ? accent : muted;
+                dotModded.Visibility = chosenModded ? Visibility.Visible : Visibility.Collapsed;
+
+                cardVanilla.Background = !chosenModded ? softBg : subBg;
+                cardVanilla.BorderBrush = !chosenModded ? accent : hairline;
+                ringVanilla.BorderBrush = !chosenModded ? accent : muted;
+                dotVanilla.Visibility = !chosenModded ? Visibility.Visible : Visibility.Collapsed;
+            }
+
+            Border MakeOptionCard(bool isModded, string title, string subtitle, out Border ring, out System.Windows.Shapes.Ellipse dot)
+            {
+                ring = new Border
+                {
+                    Width = 18,
+                    Height = 18,
+                    CornerRadius = new CornerRadius(9),
+                    BorderThickness = new Thickness(1.8),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 12, 0)
+                };
+                dot = new System.Windows.Shapes.Ellipse
+                {
+                    Width = 8,
+                    Height = 8,
+                    Fill = (Brush)FindResource("AccentOrange"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                ring.Child = dot;
+
+                var card = new Border
+                {
+                    BorderThickness = new Thickness(1.2),
+                    CornerRadius = new CornerRadius(9),
+                    Padding = new Thickness(14, 11, 14, 11),
+                    Margin = new Thickness(0, 0, 0, 8),
+                    Cursor = System.Windows.Input.Cursors.Hand
+                };
+                var row = new DockPanel();
+                DockPanel.SetDock(ring, Dock.Left);
+                row.Children.Add(ring);
+                var txt = new StackPanel();
+                txt.Children.Add(new TextBlock { Text = title, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("TextPrimary") });
+                txt.Children.Add(new TextBlock { Text = subtitle, FontSize = 11.5, Foreground = (Brush)FindResource("TextMuted"), Margin = new Thickness(0, 2, 0, 0) });
+                row.Children.Add(txt);
+                card.Child = row;
+                card.MouseLeftButtonUp += (_, _) =>
+                {
+                    chosenModded = isModded;
+                    SyncSelection();
+                };
+                return card;
+            }
+
+            cardModded = MakeOptionCard(true, "Play Nuclear Option (Modded)", "Launch with BepInEx and your active profile mods.", out ringModded, out dotModded);
+            cardVanilla = MakeOptionCard(false, "Play Nuclear Option (Vanilla)", "Launch clean without any mods loaded.", out ringVanilla, out dotVanilla);
+            SyncSelection();
+            sp.Children.Add(cardModded);
+            sp.Children.Add(cardVanilla);
+
+            var toggleRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 8, 0, 16), VerticalAlignment = VerticalAlignment.Center };
+            var chkAlways = new CheckBox
+            {
+                Style = (Style)FindResource("ModToggleSwitch"),
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var lblAlways = new TextBlock
+            {
+                Text = "Always use this option",
+                Foreground = (Brush)FindResource("TextSecondary"),
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            lblAlways.MouseLeftButtonUp += (_, _) => chkAlways.IsChecked = chkAlways.IsChecked != true;
+            toggleRow.Children.Add(chkAlways);
+            toggleRow.Children.Add(lblAlways);
+            sp.Children.Add(toggleRow);
+
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var cancelBtn = new Button
+            {
+                Content = "Cancel",
+                Style = (Style)FindResource("SecondaryBtn"),
+                Padding = new Thickness(16, 7, 16, 7),
+                Margin = new Thickness(0, 0, 8, 0),
+                IsCancel = true
+            };
+            var playBtn = new Button
+            {
+                Content = "▶  Play",
+                Style = (Style)FindResource("PrimaryBtn"),
+                Padding = new Thickness(20, 7, 20, 7),
+                IsDefault = true
+            };
+            cancelBtn.Click += (_, _) => dlg.Close();
+            playBtn.Click += (_, _) =>
+            {
+                confirmed = true;
+                dlg.Close();
+            };
+            btns.Children.Add(cancelBtn);
+            btns.Children.Add(playBtn);
+            sp.Children.Add(btns);
+            outer.Child = sp;
+            dlg.Content = outer;
+
+            SetModalBackdrop(true);
+            try { dlg.ShowDialog(); }
+            finally { SetModalBackdrop(false); }
+
+            if (!confirmed) return;
+            if (chkAlways.IsChecked == true)
+            {
+                config.DefaultLaunchMode = chosenModded ? "Modded" : "Vanilla";
+                ModInstallService.SaveConfig(config);
+                UpdatePlayButtonTooltip();
+            }
+            LaunchGameWithLogArchive(chosenModded);
+        }
 
         private void LaunchGameWithLogArchive(bool modded)
         {
@@ -3332,7 +3827,6 @@ namespace NOHub
             selectedLogEntry = entry;
             bool has = entry != null;
             LogCopyBtn.IsEnabled = has;
-            LogOpenFileBtn.IsEnabled = has;
             LogDeleteBtn.IsEnabled = has;
             LogRevealBtn.IsEnabled = has;
 

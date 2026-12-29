@@ -35,7 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import json, os, re, subprocess, urllib.request
+          import json, os, re, subprocess, urllib.parse, urllib.request
           from datetime import datetime, timezone, timedelta
 
           token = os.environ.get("GH_TOKEN", "")
@@ -226,7 +226,7 @@ jobs:
                           "game_version": gv,
                           "dependencies": deps,
                           "conflicts": [],
-                          "changelog": truncate_words(desc, 300)
+                          "changelog": ""
                       }
                   if not versions:
                       continue
@@ -246,15 +246,88 @@ jobs:
                   }, downloads)
               return mapped
 
+          gh_release_cache = {}
+          def gh_repo_key_from_url(url):
+              m = re.match(r"^https://github\.com/([^/]+)/([^/]+)/", str(url or ""), re.I)
+              if not m:
+                  return ""
+              owner = m.group(1).strip().lower()
+              repo = m.group(2).strip().lower()
+              if repo.endswith(".git"):
+                  repo = repo[:-4]
+              return f"{owner}/{repo}" if owner and repo else ""
+
+          def mod_repo_key(mobj):
+              for v in (mobj.get("versions") or {}).values():
+                  k = gh_repo_key_from_url((v or {}).get("download_url"))
+                  if k:
+                      return k
+              return ""
+
+          def fetch_gh_release_changelog(dl_url, fallback=""):
+              m = re.match(r"^https://github\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/", str(dl_url or ""), re.I)
+              if not m:
+                  return fallback
+              owner, repo, tag = m.group(1), m.group(2), m.group(3)
+              ck = (owner.lower(), repo.lower(), tag)
+              if ck in gh_release_cache:
+                  return gh_release_cache[ck] or fallback
+              rel = api_get(f"https://api.github.com/repos/{owner}/{repo}/releases/tags/{urllib.parse.quote(tag, safe='')}")
+              body = str((rel or {}).get("body") or "").strip() if isinstance(rel, dict) else ""
+              # Clean markdown noise for compact news card preview
+              lines = [ln.strip() for ln in body.splitlines() if ln.strip() and not ln.strip().startswith("![")]
+              cleaned = "\n".join(lines).strip()
+              cleaned = truncate_words(cleaned, 480) if cleaned else ""
+              gh_release_cache[ck] = cleaned
+              return cleaned or fallback
+
           combined_mods = {}
+          repo_key_to_id = {}
           active_repo_names = []
           official_name = "NOHub Official"
 
           for mid, mobj in reg.get("mods", {}).items():
               mc = dict(mobj)
               mc["source"] = official_name
+              mc["sources"] = [official_name]
               combined_mods[mid] = mc
+              rk = mod_repo_key(mc)
+              if rk:
+                  repo_key_to_id[rk] = mid
           active_repo_names.append(official_name)
+
+          def merge_or_add_external(pid, pm, pdls, r_name):
+              rk = mod_repo_key(pm)
+              if rk and rk in repo_key_to_id:
+                  ex_id = repo_key_to_id[rk]
+                  ex = combined_mods[ex_id]
+                  srcs = list(ex.get("sources") or [ex.get("source") or official_name])
+                  if r_name not in srcs:
+                      srcs.append(r_name)
+                  ex["sources"] = srcs
+                  ex["source"] = " · ".join(srcs)
+                  ex_vers = ex.setdefault("versions", {})
+                  for vk, vv in (pm.get("versions") or {}).items():
+                      if vk not in ex_vers:
+                          ex_vers[vk] = vv
+                  if ex_id in out_mods and pdls > int(out_mods[ex_id].get("downloads_total") or 0):
+                      out_mods[ex_id]["downloads_total"] = pdls
+                  return
+              if pid in combined_mods or pid in ("com.nikkorap.blueprinter", "blueprinter", "bepinex"):
+                  return
+              pmc = dict(pm)
+              pmc["source"] = r_name
+              pmc["sources"] = [r_name]
+              combined_mods[pid] = pmc
+              if rk:
+                  repo_key_to_id[rk] = pid
+              if pid not in out_mods:
+                  out_mods[pid] = {
+                      "downloads_total": pdls,
+                      "downloads_day": 0,
+                      "downloads_week": 0,
+                      "downloads_month": 0
+                  }
 
           repos_cfg_path = "registry/repositories.json"
           if os.path.exists(repos_cfg_path):
@@ -277,26 +350,16 @@ jobs:
                       if isinstance(payload, list):
                           parsed = parse_nomnom_array(payload, r_name)
                           for pid, (pm, pdls) in parsed.items():
-                              if pid in combined_mods or pid in ("com.nikkorap.blueprinter", "blueprinter", "bepinex"):
-                                  continue
-                              combined_mods[pid] = pm
-                              if pid not in out_mods:
-                                  out_mods[pid] = {
-                                      "downloads_total": pdls,
-                                      "downloads_day": 0,
-                                      "downloads_week": 0,
-                                      "downloads_month": 0
-                                  }
+                              merge_or_add_external(pid, pm, pdls, r_name)
                           active_repo_names.append(r_name)
                       elif isinstance(payload, dict) and isinstance(payload.get("mods"), dict):
                           for pid, pm in payload["mods"].items():
-                              if pid in combined_mods or not isinstance(pm, dict):
+                              if not isinstance(pm, dict):
                                   continue
                               pmc = dict(pm)
                               pmc["is_core"] = False
                               pmc.pop("core_type", None)
-                              pmc["source"] = r_name
-                              combined_mods[pid] = pmc
+                              merge_or_add_external(pid, pmc, 0, r_name)
                           active_repo_names.append(r_name)
               except Exception:
                   pass
@@ -367,6 +430,10 @@ jobs:
                   seen_changed = True
                   if not seen_map.get(f"__seeded__::{src_label}"):
                       continue
+                  latest_dl = ((mobj.get("versions") or {}).get(latest_v) or {}).get("download_url") or ""
+                  gh_cl = fetch_gh_release_changelog(latest_dl, fallback=f"Released v{latest_v}.")
+                  if latest_v in (mobj.get("versions") or {}) and not mobj["versions"][latest_v].get("changelog"):
+                      mobj["versions"][latest_v]["changelog"] = gh_cl
                   new_external_events.append({
                       "type": "new",
                       "source": src_label,
@@ -375,12 +442,16 @@ jobs:
                       "author": mobj.get("author", ""),
                       "version": latest_v,
                       "category": mobj.get("category", "Other"),
-                      "changelog": truncate_words(mobj.get("description") or "", 240),
+                      "changelog": gh_cl,
                       "timestamp": mobj.get("updated_at") or mobj.get("published_at") or now_iso
                   })
               elif prev_v != latest_v:
                   seen_map[key] = latest_v
                   seen_changed = True
+                  latest_dl = ((mobj.get("versions") or {}).get(latest_v) or {}).get("download_url") or ""
+                  gh_cl = fetch_gh_release_changelog(latest_dl, fallback=f"Updated from v{prev_v} to v{latest_v}.")
+                  if latest_v in (mobj.get("versions") or {}) and not mobj["versions"][latest_v].get("changelog"):
+                      mobj["versions"][latest_v]["changelog"] = gh_cl
                   new_external_events.append({
                       "type": "update",
                       "source": src_label,
@@ -389,7 +460,7 @@ jobs:
                       "author": mobj.get("author", ""),
                       "version": latest_v,
                       "category": mobj.get("category", "Other"),
-                      "changelog": truncate_words(mobj.get("description") or f"Updated from v{prev_v} to v{latest_v}.", 240),
+                      "changelog": gh_cl,
                       "timestamp": mobj.get("updated_at") or mobj.get("published_at") or now_iso
                   })
 
@@ -412,6 +483,8 @@ jobs:
                           if not vers:
                               continue
                           latest_v = sorted(vers)[-1]
+                          latest_dl = ((mobj.get("versions") or {}).get(latest_v) or {}).get("download_url") or ""
+                          gh_cl = fetch_gh_release_changelog(latest_dl, fallback=f"Released v{latest_v}.")
                           news_items.append({
                               "type": "new",
                               "source": r_name,
@@ -420,7 +493,7 @@ jobs:
                               "author": mobj.get("author", ""),
                               "version": latest_v,
                               "category": mobj.get("category", "Other"),
-                              "changelog": truncate_words(mobj.get("description") or "", 240),
+                              "changelog": gh_cl,
                               "timestamp": mobj.get("updated_at") or mobj.get("published_at") or now_iso
                           })
                           news_changed = True

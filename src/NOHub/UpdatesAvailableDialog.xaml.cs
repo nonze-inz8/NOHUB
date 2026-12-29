@@ -301,7 +301,8 @@ namespace NOHub
                 vm.ModId, vm.Raw, latestVer, ver, gameDir, progress,
                 installToActiveProfile: config.InstallToActiveProfile,
                 verifySha256: config.VerifySha256BeforeInstall,
-                isOfficialSource: vm.Record.IsOfficial);
+                isOfficialSource: vm.Record.IsOfficial,
+                skipSecurityScan: !config.EnableClientSecurityScan);
 
             vm.IsBusy = false;
             state.IsBusy = false;

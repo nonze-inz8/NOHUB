@@ -22,7 +22,6 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="58"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="46"/>
             </Grid.RowDefinitions>
 
             <!-- Top Header Bar (native DWM 144Hz dragging via WindowChrome) -->
@@ -73,7 +72,7 @@
             </Border>
 
             <!-- Content -->
-            <Grid Grid.Row="1" Margin="18,12,18,8">
+            <Grid Grid.Row="1" Margin="18,12,18,12">
                 <!-- 0. NEWS VIEW -->
                 <Grid x:Name="NewsView" Visibility="Collapsed">
                     <Grid.RowDefinitions>
@@ -95,7 +94,7 @@
                     </DockPanel>
                     <ScrollViewer x:Name="NewsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel>
-                            <ItemsControl x:Name="NewsList">
+                            <ItemsControl x:Name="NewsList" Margin="0,0,0,56">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border Style="{StaticResource CatalogCardBorder}" Padding="16,13" Margin="0,0,0,9"
@@ -214,7 +213,7 @@
                         <Grid Grid.Row="2">
                             <ScrollViewer x:Name="CatalogScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0" ScrollChanged="CatalogScroll_ScrollChanged">
                                 <StackPanel>
-                                <ItemsControl x:Name="CatalogList">
+                                <ItemsControl x:Name="CatalogList" Margin="0,0,0,56">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <UniformGrid Columns="{Binding CatalogColumns, RelativeSource={RelativeSource AncestorType=Window}}" VerticalAlignment="Top"/>
@@ -456,7 +455,7 @@
                             AllowDrop="True" DragEnter="DropZone_DragEnter" DragLeave="DropZone_DragLeave"
                             DragOver="Window_DragOver" Drop="DropZone_Drop">
                         <Grid>
-                            <ScrollViewer x:Name="InstalledScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ScrollViewer x:Name="InstalledScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,52">
                                 <Grid>
                                     <!-- List Mode -->
                                     <ItemsControl x:Name="InstalledList">
@@ -637,24 +636,16 @@
                 </Grid>
 
                 <!-- 2.5. LOGS VIEW (portable archive + viewer) -->
-                <Grid x:Name="LogsView" Visibility="Collapsed">
+                <Grid x:Name="LogsView" Visibility="Collapsed" Margin="0,0,0,54">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Clean single-row toolbar (no empty dummy boxes) -->
+                    <!-- Clean single-row toolbar -->
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <ComboBox x:Name="LogFilterBox" Width="136" Height="34" Margin="8,0,0,0"
-                                      SelectionChanged="LogFilter_Changed"/>
-                            <Button Style="{StaticResource PrimaryBtn}" Height="34" Padding="14,0" Margin="8,0,0,0"
-                                    Content="Collect Now" ToolTip="Snapshot current BepInEx &amp; Unity logs into portable archive"
-                                    Click="CollectLogs_Click"/>
-                            <Button Style="{StaticResource SecondaryBtn}" Height="34" Padding="13,0" Margin="8,0,0,0"
-                                    Content="Open Archive" ToolTip="Open archived logs folder next to NOHub.exe"
-                                    Click="OpenLogArchive_Click"/>
-                        </StackPanel>
+                        <ComboBox x:Name="LogFilterBox" DockPanel.Dock="Right" Width="136" Height="34" Margin="8,0,0,0"
+                                  SelectionChanged="LogFilter_Changed"/>
                         <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}"
                                 BorderThickness="1" CornerRadius="7" Height="34" Padding="10,0">
                             <Grid>
@@ -737,22 +728,12 @@
                                 </Grid.RowDefinitions>
 
                                 <!-- Header -->
-                                <DockPanel Grid.Row="0" Margin="0,0,0,10">
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button x:Name="LogCopyBtn" Style="{StaticResource FolderPillBtn}" Height="28" Padding="10,0"
-                                                Margin="0,0,6,0" Content="Copy" IsEnabled="False" Click="CopySelectedLog_Click"/>
-                                        <Button x:Name="LogOpenFileBtn" Style="{StaticResource FolderPillBtn}" Height="28" Padding="10,0"
-                                                Margin="0,0,6,0" Content="Open File" IsEnabled="False" Click="OpenSelectedLogFile_Click"/>
-                                        <Button x:Name="LogDeleteBtn" Style="{StaticResource DangerPillBtn}" Height="28" Padding="10,0"
-                                                Content="Delete" IsEnabled="False" Click="DeleteSelectedLog_Click"/>
-                                    </StackPanel>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock x:Name="LogHeaderTitle" Text="Select a log snapshot" FontSize="14.5" FontWeight="Bold"
-                                                   Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock x:Name="LogHeaderMeta" Text="Archived logs are preserved before the game clears them on launch."
-                                                   FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                </DockPanel>
+                                <StackPanel Grid.Row="0" Margin="0,0,0,10" VerticalAlignment="Center">
+                                    <TextBlock x:Name="LogHeaderTitle" Text="Select a log snapshot" FontSize="14.5" FontWeight="Bold"
+                                               Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="LogHeaderMeta" Text="Archived logs are preserved before the game clears them on launch."
+                                               FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                </StackPanel>
 
                                 <!-- Summary Box -->
                                 <Border Grid.Row="1" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}"
@@ -776,19 +757,13 @@
                                          Padding="10,8" TextWrapping="NoWrap"
                                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
 
-                                <!-- Bottom-right folder action buttons -->
+                                <!-- Bottom-right action buttons -->
                                 <DockPanel Grid.Row="3" Margin="0,10,0,0">
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                        <Button Style="{StaticResource FolderPillBtn}" Height="30" Padding="12,0" Margin="0,0,8,0"
-                                                ToolTip="Open game BepInEx folder" Click="OpenGameLogsFolder_Click">
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}"
-                                                      Fill="{DynamicResource TextSecondary}" Margin="0,0,6,0"/>
-                                                <TextBlock Text="Open Game Logs" VerticalAlignment="Center"/>
-                                            </StackPanel>
-                                        </Button>
+                                        <Button x:Name="LogCopyBtn" Style="{StaticResource FolderPillBtn}" Height="30" Padding="12,0"
+                                                Margin="0,0,8,0" Content="Copy" IsEnabled="False" Click="CopySelectedLog_Click"/>
                                         <Button x:Name="LogRevealBtn" Style="{StaticResource SecondaryBtn}" Height="30" Padding="12,0"
-                                                IsEnabled="False" ToolTip="Show selected archived log in File Explorer"
+                                                Margin="0,0,8,0" IsEnabled="False" ToolTip="Show selected archived log in File Explorer"
                                                 Click="RevealSelectedLogInFolder_Click">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}"
@@ -796,6 +771,8 @@
                                                 <TextBlock Text="Open in Folder" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
+                                        <Button x:Name="LogDeleteBtn" Style="{StaticResource DangerPillBtn}" Height="30" Padding="12,0"
+                                                Content="Delete" IsEnabled="False" Click="DeleteSelectedLog_Click"/>
                                     </StackPanel>
                                     <TextBlock x:Name="LogArchiveHint" Text="Stored portably next to NOHub.exe (data\logs)"
                                                FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
@@ -807,7 +784,7 @@
 
                 <!-- 3. SETTINGS VIEW (calm, flat, restrained design) -->
                 <ScrollViewer x:Name="SettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="4,4,4,8" MaxWidth="980" HorizontalAlignment="Stretch">
+                    <StackPanel Margin="4,4,4,64" MaxWidth="980" HorizontalAlignment="Stretch">
                         <!-- GAME DIRECTORY -->
                         <StackPanel Orientation="Horizontal" Margin="2,2,0,8">
                             <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}" Fill="{DynamicResource TextMuted}" Margin="0,0,7,0"/>
@@ -940,9 +917,13 @@
                                     <CheckBox x:Name="ChkMinimizeTray" Style="{StaticResource ModToggleSwitch}" Margin="0,0,10,0" Click="AppSetting_Changed"/>
                                     <TextBlock Text="Minimize to system tray on close" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,34,8">
                                     <CheckBox x:Name="ChkActiveProfile" Style="{StaticResource ModToggleSwitch}" Margin="0,0,10,0" Click="AppSetting_Changed"/>
                                     <TextBlock Text="Install mods directly to active profile" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
+                                    <CheckBox x:Name="ClientSecurityChk" Style="{StaticResource ModToggleSwitch}" Margin="0,0,10,0" Click="ClientSecurityChk_Click"/>
+                                    <TextBlock Text="Client security scanner (recommended)" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </WrapPanel>
                         </Border>
@@ -1039,18 +1020,67 @@
                 </ScrollViewer>
             </Grid>
 
-            <!-- Persistent Bottom Footer (seamless, no dividing line, no Registry 2/2 clutter) -->
-            <Border Grid.Row="2" Background="{DynamicResource WindowBg}" BorderThickness="0" Padding="18,0">
-                <DockPanel VerticalAlignment="Center">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource SecondaryBtn}" Content="Play (Vanilla)" Margin="0,0,8,0" Click="PlayVanilla_Click"/>
-                        <Button Style="{StaticResource SuccessBtn}" Content="Play (Modded)" Click="PlayModded_Click"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{DynamicResource AccentGreen}" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="StatusText" Text="Ready" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
-                    </StackPanel>
-                </DockPanel>
+            <!-- Floating Bottom-Left Status Pill (no full-width black footer bar) -->
+            <Border Grid.Row="1" Panel.ZIndex="15" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                    Margin="18,0,0,14" Background="{DynamicResource SurfaceCard}"
+                    BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1"
+                    CornerRadius="8" Padding="12,8">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" Opacity="0.32" BlurRadius="14" ShadowDepth="4"/>
+                </Border.Effect>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{DynamicResource AccentGreen}" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="StatusText" Text="Ready" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Floating Bottom-Right Steam-Style Orange Split PLAY Button -->
+            <Border Grid.Row="1" Panel.ZIndex="15" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    Margin="0,0,18,14" CornerRadius="8">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" Opacity="0.38" BlurRadius="16" ShadowDepth="4"/>
+                </Border.Effect>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="PlayMainBtn" Height="38" Padding="18,0,15,0" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                            Foreground="{DynamicResource AccentForeground}" Click="PlayMain_Click"
+                            ToolTip="Launch Nuclear Option">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="{DynamicResource AccentOrange}" CornerRadius="8,0,0,8" Padding="{TemplateBinding Padding}">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Path Data="M 0 0 L 9 5.5 L 0 11 Z" Fill="{DynamicResource AccentForeground}"
+                                              Width="9" Height="11" Stretch="Fill" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                        <TextBlock Text="PLAY" FontSize="13" FontWeight="Bold"
+                                                   Foreground="{DynamicResource AccentForeground}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentOrangeHover}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <Border Width="1" Background="#38FFFFFF" Margin="0,0,0,0"/>
+                    <Button x:Name="PlayDropBtn" Width="32" Height="38" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                            Click="PlayDrop_Click" ToolTip="Choose launch mode (Modded / Vanilla / Default)">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="{DynamicResource AccentOrange}" CornerRadius="0,8,8,0">
+                                    <Path Data="M 0 0 L 4.5 4.5 L 9 0" Stroke="{DynamicResource AccentForeground}"
+                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentOrangeHover}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
             </Border>
             </Grid>
 

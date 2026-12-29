@@ -28,7 +28,12 @@ namespace NOHub.Services
         public RegistryMod Mod { get; set; }
         public ModStats Stats { get; set; } = new();
         public string SourceName { get; set; } = "";
+        public List<string> SourceNames { get; set; } = new();
         public bool IsOfficial { get; set; }
+        public bool HasSourceName(string name) =>
+            string.IsNullOrWhiteSpace(name) ||
+            (SourceNames != null && SourceNames.Contains(name, StringComparer.OrdinalIgnoreCase)) ||
+            string.Equals(SourceName, name, StringComparison.OrdinalIgnoreCase);
     }
 
     public sealed class RepoFetchStatus
@@ -789,15 +794,59 @@ namespace NOHub.Services
             if (!File.Exists(exe))
                 return (false, $"NuclearOption.exe not found in {gameDir}");
 
+            bool isSteamInstall = gameDir.Contains("steamapps", StringComparison.OrdinalIgnoreCase);
+
             try
             {
+                // Toggle Doorstop directly in doorstop_config.ini so Steam never shows a custom-parameters popup
+                string doorstopIni = Path.Combine(gameDir, "doorstop_config.ini");
+                if (File.Exists(doorstopIni))
+                {
+                    try
+                    {
+                        var lines = File.ReadAllLines(doorstopIni);
+                        bool inGeneral = false;
+                        bool updated = false;
+                        for (int i = 0; i < lines.Length; i++)
+                        {
+                            string t = lines[i].Trim();
+                            if (t.StartsWith('[') && t.EndsWith(']'))
+                            {
+                                inGeneral = string.Equals(t, "[General]", StringComparison.OrdinalIgnoreCase);
+                                continue;
+                            }
+                            if (inGeneral && System.Text.RegularExpressions.Regex.IsMatch(t, @"^enabled\s*=", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                            {
+                                lines[i] = modded ? "enabled = true" : "enabled = false";
+                                updated = true;
+                                break;
+                            }
+                        }
+                        if (updated)
+                            File.WriteAllLines(doorstopIni, lines);
+                    }
+                    catch { }
+                }
+
+                if (isSteamInstall)
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "steam://rungameid/2168680",
+                        UseShellExecute = true
+                    });
+                    return (true, modded ? "Launching Nuclear Option (Modded) via Steam..." : "Launching Nuclear Option (Vanilla) via Steam...");
+                }
+
                 var psi = new ProcessStartInfo
                 {
                     FileName = exe,
                     Arguments = modded ? "--doorstop-enabled true" : "--doorstop-enabled false",
                     WorkingDirectory = gameDir,
-                    UseShellExecute = true
+                    UseShellExecute = false
                 };
+                psi.Environment["SteamAppId"] = "2168680";
+                psi.Environment["SteamGameId"] = "2168680";
                 Process.Start(psi);
                 return (true, modded ? "Launching Nuclear Option (Modded)..." : "Launching Nuclear Option (Vanilla)...");
             }
@@ -967,7 +1016,7 @@ namespace NOHub.Services
                                 GameVersion = gv,
                                 Dependencies = deps,
                                 Conflicts = new List<string>(),
-                                Changelog = desc.Trim()
+                                Changelog = ""
                             };
                         }
                     }
@@ -986,6 +1035,26 @@ namespace NOHub.Services
             }
             catch { }
             return results;
+        }
+
+        private static string ExtractGitHubRepoKey(RegistryMod mod)
+        {
+            if (mod?.Versions == null) return "";
+            foreach (var v in mod.Versions.Values)
+            {
+                string url = v?.DownloadUrl ?? "";
+                if (string.IsNullOrWhiteSpace(url)) continue;
+                var m = System.Text.RegularExpressions.Regex.Match(url, @"^https://github\.com/([^/]+)/([^/]+)/", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (m.Success)
+                {
+                    string owner = m.Groups[1].Value.Trim().ToLowerInvariant();
+                    string repo = m.Groups[2].Value.Trim().ToLowerInvariant();
+                    if (repo.EndsWith(".git", StringComparison.OrdinalIgnoreCase)) repo = repo[..^4];
+                    if (!string.IsNullOrEmpty(owner) && !string.IsNullOrEmpty(repo))
+                        return $"{owner}/{repo}";
+                }
+            }
+            return "";
         }
 
         private static string MapNomnomCategory(HashSet<string> tags)
@@ -1064,6 +1133,43 @@ namespace NOHub.Services
                 }
             }
 
+            // Deduplicate mods across multiple enabled sources strictly by normalized GitHub repo (owner/repo)
+            var deduped = new List<MergedModRecord>();
+            var byRepoKey = new Dictionary<string, MergedModRecord>(StringComparer.OrdinalIgnoreCase);
+            foreach (var rec in merged)
+            {
+                if (rec == null || rec.Mod == null) continue;
+                if (rec.SourceNames == null) rec.SourceNames = new List<string>();
+                if (!string.IsNullOrWhiteSpace(rec.SourceName) && !rec.SourceNames.Contains(rec.SourceName, StringComparer.OrdinalIgnoreCase))
+                    rec.SourceNames.Add(rec.SourceName);
+
+                string repoKey = ExtractGitHubRepoKey(rec.Mod);
+                if (!string.IsNullOrEmpty(repoKey) && byRepoKey.TryGetValue(repoKey, out var existing))
+                {
+                    if (!string.IsNullOrWhiteSpace(rec.SourceName) && !existing.SourceNames.Contains(rec.SourceName, StringComparer.OrdinalIgnoreCase))
+                        existing.SourceNames.Add(rec.SourceName);
+                    existing.SourceName = string.Join(" · ", existing.SourceNames);
+                    if (rec.IsOfficial) existing.IsOfficial = true;
+                    if (existing.Stats.DownloadsTotal < rec.Stats.DownloadsTotal)
+                        existing.Stats.DownloadsTotal = rec.Stats.DownloadsTotal;
+                    if (rec.Mod.Versions != null)
+                    {
+                        existing.Mod.Versions ??= new Dictionary<string, RegistryVersion>();
+                        foreach (var kv in rec.Mod.Versions)
+                        {
+                            if (!existing.Mod.Versions.ContainsKey(kv.Key))
+                                existing.Mod.Versions[kv.Key] = kv.Value;
+                        }
+                    }
+                    continue;
+                }
+
+                if (!string.IsNullOrEmpty(repoKey))
+                    byRepoKey[repoKey] = rec;
+                deduped.Add(rec);
+            }
+            merged = deduped;
+
             if (okSources == 0)
             {
                 // Offline fallback to local registry next to exe
@@ -1123,7 +1229,7 @@ namespace NOHub.Services
                         Author = rec.Mod.Author,
                         Version = latestVer,
                         Category = rec.Mod.Category,
-                        Changelog = string.IsNullOrWhiteSpace(cl) ? rec.Mod.Description : cl,
+                        Changelog = string.IsNullOrWhiteSpace(cl) ? $"Released v{latestVer}." : cl,
                         Timestamp = string.IsNullOrWhiteSpace(rec.Mod.UpdatedAt) ? rec.Mod.PublishedAt : rec.Mod.UpdatedAt
                     });
                 }
@@ -2223,7 +2329,8 @@ namespace NOHub.Services
                             string eName = Path.GetFileName(relToStage).ToLowerInvariant();
                             string eExt = Path.GetExtension(eName);
                             if (eExt is ".txt" or ".md" or ".pdf" or ".png" or ".jpg" or ".jpeg" or ".webp" or ".gif" or ".license" ||
-                                eName is "license" or "readme" or "changelog")
+                                eName is "license" or "readme" or "changelog" or "credits" or "meta.json" or "manifest.json" or "package.json" or "version.json" or "thunderstore.toml" ||
+                                (eExt == ".cfg" && relToStage.Replace('\\', '/').StartsWith("Presets/", StringComparison.OrdinalIgnoreCase)))
                             {
                                 continue;
                             }

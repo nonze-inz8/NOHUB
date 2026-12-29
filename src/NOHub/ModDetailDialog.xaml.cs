@@ -1054,7 +1054,8 @@ namespace NOHub
                 }
 
                 var progress = new Progress<(int Percent, string Label)>(p => SetAllProgress(p.Label));
-                var res = await ModInstallService.InstallFromRegistryAsync(record.ModId, record.Mod, verKey, ver, gameDir, progress, isOfficialSource: record.IsOfficial);
+                bool skipGuard = !ModInstallService.LoadConfig().EnableClientSecurityScan;
+                var res = await ModInstallService.InstallFromRegistryAsync(record.ModId, record.Mod, verKey, ver, gameDir, progress, isOfficialSource: record.IsOfficial, skipSecurityScan: skipGuard);
                 if (!res.Success && res.Report != null && res.Report.Violations.Count > 0)
                 {
                     var dlg = new ScanResultDialog(res.Message, res.Report, allowSkip: res.CanOverrideSecurityBlock) { Owner = this };

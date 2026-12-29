@@ -33,7 +33,7 @@ namespace NOHub.ClientGuard
             ".png", ".jpg", ".jpeg", ".webp", ".dds", ".tga", ".bmp",
             ".wav", ".ogg", ".mp3", ".webm",
             ".bundle", ".assets", ".unity3d", ".resource", ".resS", ".prefab", ".mat", ".anim",
-            ".obj", ".fbx", ".shader", ".ttf", ".otf",
+            ".obj", ".fbx", ".mesh", ".tex", ".shader", ".ttf", ".otf",
             ".bin"
         };
 
