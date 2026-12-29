@@ -51,6 +51,17 @@ namespace NOHub
         }
 
         public Visibility OfficialBadgeVisibility => Record.IsOfficial ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility VerifiedCommunityBadgeVisibility
+        {
+            get
+            {
+                if (Record.IsOfficial) return Visibility.Collapsed;
+                if (!string.IsNullOrEmpty(LatestVersion) && Raw.Versions != null &&
+                    Raw.Versions.TryGetValue(LatestVersion, out var lv) && lv.Verified)
+                    return Visibility.Visible;
+                return Visibility.Collapsed;
+            }
+        }
 
         public string LatestGameVersion
         {

@@ -12,6 +12,12 @@
       "is_enabled": true
     },
     {
+      "name": "NOMNOM Verified",
+      "url": "https://raw.githubusercontent.com/nonze-inz8/NOHUB/main/registry/community-mirror.json",
+      "is_official": false,
+      "is_enabled": true
+    },
+    {
       "name": "NOMNOM Community",
       "url": "https://kopterbuzz.github.io/NOMNOM/manifest/manifest.json",
       "is_official": false,

@@ -42,7 +42,7 @@ namespace NOHub
         private static HttpClient CreateGhMetaHttp()
         {
             var c = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "NOHub/2.1.6");
+            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "NOHub/2.1.7");
             c.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/vnd.github+json");
             return c;
         }
@@ -1083,6 +1083,34 @@ namespace NOHub
                         Margin = new Thickness(0, 0, 6, 0),
                         VerticalAlignment = VerticalAlignment.Center,
                         Child = new TextBlock { Text = "Pre-release", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("AmberBadgeFg") }
+                    });
+                }
+                if (record.IsOfficial || vo.Verified)
+                {
+                    bool isOffVer = record.IsOfficial;
+                    left.Children.Add(new Border
+                    {
+                        Background = isOffVer
+                            ? (Brush)FindResource("InstalledBadgeBg")
+                            : new SolidColorBrush(Color.FromArgb(0x24, 0x38, 0xBD, 0xF8)),
+                        BorderBrush = isOffVer
+                            ? (Brush)FindResource("InstalledBadgeBorder")
+                            : new SolidColorBrush(Color.FromArgb(0x70, 0x38, 0xBD, 0xF8)),
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(4),
+                        Padding = new Thickness(6, 1, 6, 1),
+                        Margin = new Thickness(0, 0, 6, 0),
+                        VerticalAlignment = VerticalAlignment.Center,
+                        ToolTip = isOffVer ? "NOHub Official — Verified" : "Verified by NOHub Scanner",
+                        Child = new TextBlock
+                        {
+                            Text = "Verified",
+                            FontSize = 10,
+                            FontWeight = FontWeights.SemiBold,
+                            Foreground = isOffVer
+                                ? (Brush)FindResource("InstalledBadgeFg")
+                                : new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8))
+                        }
                     });
                 }
                 left.Children.Add(new Border

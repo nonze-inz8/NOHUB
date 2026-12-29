@@ -9,6 +9,7 @@ on:
       - main
     paths:
       - "registry/mods.json"
+      - "registry/community-mirror.json"
       - "registry/repositories.json"
       - "registry/news.json"
   workflow_dispatch:
@@ -306,6 +307,11 @@ jobs:
                   ex_id = repo_key_to_id[rk]
                   ex = combined_mods[ex_id]
                   srcs = list(ex.get("sources") or [ex.get("source") or official_name])
+                  # When a mod is already mirrored in NOMNOM Verified, do not duplicate raw NOMNOM Community label
+                  if r_name == "NOMNOM Community" and "NOMNOM Verified" in srcs:
+                      if ex_id in out_mods and pdls > int(out_mods[ex_id].get("downloads_total") or 0):
+                          out_mods[ex_id]["downloads_total"] = pdls
+                      return
                   if r_name not in srcs:
                       srcs.append(r_name)
                   ex["sources"] = srcs
@@ -345,12 +351,19 @@ jobs:
                       r_name = str(repo.get("name") or r_url).strip()
                       if not r_url.startswith("https://"):
                           continue
-                      req = urllib.request.Request(r_url, headers={"User-Agent": "NOHub-Stats-Bot"})
-                      try:
-                          with urllib.request.urlopen(req, timeout=20) as resp:
-                              payload = json.loads(resp.read().decode("utf-8"))
-                      except Exception:
-                          continue
+                      if r_url.endswith("/registry/community-mirror.json") and os.path.exists("registry/community-mirror.json"):
+                          try:
+                              with open("registry/community-mirror.json", "r", encoding="utf-8") as mfp:
+                                  payload = json.load(mfp)
+                          except Exception:
+                              continue
+                      else:
+                          req = urllib.request.Request(r_url, headers={"User-Agent": "NOHub-Stats-Bot"})
+                          try:
+                              with urllib.request.urlopen(req, timeout=20) as resp:
+                                  payload = json.loads(resp.read().decode("utf-8"))
+                          except Exception:
+                              continue
                       if isinstance(payload, list):
                           parsed = parse_nomnom_array(payload, r_name)
                           for pid, (pm, pdls) in parsed.items():

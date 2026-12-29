@@ -57,6 +57,9 @@ namespace NOHub.Models
         [JsonPropertyName("is_prerelease")]
         public bool IsPrerelease { get; set; }
 
+        [JsonPropertyName("verified")]
+        public bool Verified { get; set; }
+
         [JsonPropertyName("signature")]
         public string Signature { get; set; } = "";
 
@@ -155,6 +158,9 @@ namespace NOHub.Models
 
         [JsonPropertyName("is_prerelease")]
         public bool IsPrerelease { get; set; }
+
+        [JsonPropertyName("verified")]
+        public bool Verified { get; set; }
 
         [JsonPropertyName("signature")]
         public string Signature { get; set; } = "";

@@ -263,6 +263,9 @@
                                                                 <Path Grid.Column="1" Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoShield}" Fill="#34D399"
                                                                       Margin="5,0,0,0" Visibility="{Binding OfficialBadgeVisibility}"
                                                                       ToolTip="NOHub Official — Verified"/>
+                                                                <Path Grid.Column="1" Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoShield}" Fill="#38BDF8"
+                                                                      Margin="5,0,0,0" Visibility="{Binding VerifiedCommunityBadgeVisibility}"
+                                                                      ToolTip="Verified by NOHub Scanner"/>
                                                             </Grid>
                                                             <Grid Margin="0,3,0,0">
                                                                 <Grid.ColumnDefinitions>

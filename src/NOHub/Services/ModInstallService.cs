@@ -1163,7 +1163,10 @@ namespace NOHub.Services
                 string repoKey = ExtractGitHubRepoKey(rec.Mod);
                 if (!string.IsNullOrEmpty(repoKey) && byRepoKey.TryGetValue(repoKey, out var existing))
                 {
-                    if (!string.IsNullOrWhiteSpace(rec.SourceName) && !existing.SourceNames.Contains(rec.SourceName, StringComparer.OrdinalIgnoreCase))
+                    bool skipRawNomnomLabel =
+                        string.Equals(rec.SourceName, "NOMNOM Community", StringComparison.OrdinalIgnoreCase) &&
+                        existing.SourceNames.Contains("NOMNOM Verified", StringComparer.OrdinalIgnoreCase);
+                    if (!skipRawNomnomLabel && !string.IsNullOrWhiteSpace(rec.SourceName) && !existing.SourceNames.Contains(rec.SourceName, StringComparer.OrdinalIgnoreCase))
                         existing.SourceNames.Add(rec.SourceName);
                     existing.SourceName = string.Join(" · ", existing.SourceNames);
                     if (rec.IsOfficial) existing.IsOfficial = true;
@@ -1961,6 +1964,42 @@ namespace NOHub.Services
                         SetEnabled(modId, false, gameDir, syncProfile: false);
 
                     return new InstallResult { Success = true, Report = officialReport, Message = $"Installed {mod.Name} v{versionKey}" };
+                }
+
+                // Community Verified mirror: if Ed25519 signature + exact SHA-256 match (and never Core), trust server scan
+                if (!isOfficialSource && !mod.IsCore && ver.Verified &&
+                    !string.IsNullOrWhiteSpace(ver.Signature) &&
+                    !string.IsNullOrWhiteSpace(ver.Sha256) &&
+                    string.Equals(actualHash, ver.Sha256, StringComparison.OrdinalIgnoreCase) &&
+                    VerifyOfficialSignature(modId, versionKey, actualHash, ver.DownloadUrl, ver.Signature))
+                {
+                    progress?.Report((96, "Installing…"));
+                    var commReport = new ScanReport { Sha256 = actualHash, SizeBytes = ver.SizeBytes, DllsScanned = ver.DllsScanned, ScannerVersion = "ed25519-community-verified" };
+                    AtomicExtractOrCopy(downloadPath, modId, gameDir, relFiles =>
+                    {
+                        var m = LoadInstalled();
+                        m.Mods[modId] = new InstalledModEntry
+                        {
+                            ModId = modId,
+                            Name = mod.Name,
+                            Author = mod.Author,
+                            Version = versionKey,
+                            Category = mod.Category,
+                            Sha256 = actualHash,
+                            IsEnabled = true,
+                            IsLocal = false,
+                            InstalledAtUtc = DateTime.UtcNow,
+                            Files = relFiles
+                        };
+                        SaveInstalled(m);
+                    }, allowPatchers: true);
+
+                    if (installToActiveProfile)
+                        SyncActiveProfileToggle(modId, true);
+                    else
+                        SetEnabled(modId, false, gameDir, syncProfile: false);
+
+                    return new InstallResult { Success = true, Report = commReport, Message = $"Installed {mod.Name} v{versionKey} (Verified)" };
                 }
 
                 // Third-party repository: never allow Core privileges

@@ -1,0 +1,793 @@
+name: Sync NOMNOM Verified Mirror
+
+on:
+  schedule:
+    # Staggered from batch-publish (:07/:37) and update-stats (:07)
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+    inputs:
+      batch_size:
+        description: "Number of mods to scan in this batch (1-30)"
+        required: false
+        default: "12"
+      force_rescan_policy:
+        description: "Rescan already-cached versions under current scanner policy"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: nohub-registry-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # JOB 1: ISOLATED SCAN (contents: read, NO NOHUB_SIGNING_KEY)
+  # ---------------------------------------------------------------------------
+  scan_nomnom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout NOHUB
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout private scanner (no persisted credentials)
+        uses: actions/checkout@v4
+        with:
+          repository: nonze-inz8/NOHUB-Scanner
+          token: ${{ secrets.SCANNER_TOKEN }}
+          path: _private_scanner
+          persist-credentials: false
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build ModScanner.Cli (locked restore)
+        run: |
+          dotnet restore _private_scanner/src/ModScanner.Cli/ModScanner.Cli.csproj --locked-mode
+          dotnet build _private_scanner/src/ModScanner.Cli/ModScanner.Cli.csproj -c Release --no-restore -o out/scanner
+
+      - name: Fetch NOMNOM delta and scan latest 2 stable versions per mod
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BATCH_SIZE: ${{ inputs.batch_size || '12' }}
+          FORCE_RESCAN: ${{ inputs.force_rescan_policy || 'false' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, shutil, subprocess, sys, urllib.parse, urllib.request
+          from datetime import datetime, timezone, timedelta
+
+          NOMNOM_URL = "https://kopterbuzz.github.io/NOMNOM/manifest/manifest.json"
+          GH_TOKEN = os.environ.get("GH_TOKEN", "").strip()
+          try:
+              BATCH_SIZE = max(1, min(30, int(os.environ.get("BATCH_SIZE", "12"))))
+          except Exception:
+              BATCH_SIZE = 12
+          FORCE_RESCAN = str(os.environ.get("FORCE_RESCAN", "false")).lower() == "true"
+
+          now = datetime.now(timezone.utc)
+          now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          def write_result(obj):
+              with open("nomnom_batch_result.json", "w", encoding="utf-8") as fp:
+                  json.dump(obj, fp, indent=2, ensure_ascii=False)
+                  fp.write("\n")
+
+          def http_get_json(url, timeout=25, gh_auth=False):
+              hdrs = {"User-Agent": "NOHub-NOMNOM-Mirror/1.0"}
+              if gh_auth and GH_TOKEN:
+                  hdrs["Authorization"] = f"Bearer {GH_TOKEN}"
+                  hdrs["Accept"] = "application/vnd.github+json"
+              req = urllib.request.Request(url, headers=hdrs)
+              with urllib.request.urlopen(req, timeout=timeout) as r:
+                  return json.loads(r.read().decode("utf-8"))
+
+          def http_get_text(url, timeout=20, accept="application/vnd.github.raw+json"):
+              hdrs = {"User-Agent": "NOHub-NOMNOM-Mirror/1.0", "Accept": accept}
+              if GH_TOKEN:
+                  hdrs["Authorization"] = f"Bearer {GH_TOKEN}"
+              req = urllib.request.Request(url, headers=hdrs)
+              with urllib.request.urlopen(req, timeout=timeout) as r:
+                  return r.read().decode("utf-8", errors="replace")
+
+          def gh_repo_key(url):
+              m = re.match(r"^https://github\.com/([^/]+)/([^/]+)/", str(url or ""), re.I)
+              if not m:
+                  return "", "", ""
+              owner, repo = m.group(1).strip(), m.group(2).strip()
+              if repo.lower().endswith(".git"):
+                  repo = repo[:-4]
+              return f"{owner.lower()}/{repo.lower()}", owner, repo
+
+          def semver_key(ver):
+              s = str(ver or "").strip().lstrip("vV")
+              m = re.match(r"^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(.*)$", s)
+              if not m:
+                  return (0, 0, 0, 0, 0, s)
+              nums = [int(m.group(i)) if m.group(i) is not None else 0 for i in (1, 2, 3, 4)]
+              tail = (m.group(5) or "").strip()
+              is_stable = 1 if not tail else 0
+              return (nums[0], nums[1], nums[2], nums[3], is_stable, tail)
+
+          def map_nomnom_category(tags):
+              if tags & {"aircraft", "vehicle", "vehicles", "ship", "naval"}:
+                  return "Vehicles"
+              if tags & {"weapon", "weapons", "munition", "missile"}:
+                  return "Weapons"
+              if tags & {"hud", "ui", "camera", "visual"}:
+                  return "UI/HUD"
+              if tags & {"sound", "audio", "voice"}:
+                  return "Sound"
+              if tags & {"map", "maps", "terrain", "mission"}:
+                  return "Maps"
+              if tags & {"server", "dedicated"}:
+                  return "Server"
+              if tags & {"utility", "tool", "qol", "controls", "gameplay", "flight-control"}:
+                  return "Scripts"
+              return "Other"
+
+          def is_prerelease_version(ver_str, art_cat=""):
+              cat_low = str(art_cat or "").strip().lower()
+              if any(tok in cat_low for tok in ("pre", "beta", "alpha", "rc", "dev", "nightly", "test")):
+                  return True
+              vl = str(ver_str or "").strip().lower()
+              if re.search(r"[-._](pre|prerelease|beta|alpha|rc|dev|nightly)(\d*|\b)", vl):
+                  return True
+              return False
+
+          BADGE_PATTERNS = (
+              "shields.io", "badgen.net", "codecov.io", "coveralls.io",
+              "discord.com/api/guilds", "discordapp.com/api/guilds",
+              "patreon.com", "ko-fi.com", "buymeacoffee.com",
+              "github-readme-stats", "komarev.com", "visitor-badge",
+              "actions/workflows", "/badge", "badge.svg", "stars.svg"
+          )
+
+          def is_clean_image_url(u):
+              if not u or not u.startswith("https://"):
+                  return False
+              low = u.lower()
+              if any(bp in low for bp in BADGE_PATTERNS):
+                  return False
+              pu = urllib.parse.urlparse(u)
+              path_low = (pu.path or "").lower()
+              if path_low.endswith(".svg"):
+                  return False
+              host = (pu.hostname or "").lower()
+              if host in ("user-images.githubusercontent.com",):
+                  return True
+              if host == "github.com" and path_low.startswith("/user-attachments/assets/"):
+                  return True
+              if any(path_low.endswith(ext) for ext in (".png", ".jpg", ".jpeg", ".webp", ".gif")):
+                  return True
+              return False
+
+          def normalize_img_url(raw_u, owner, repo, default_branch):
+              u = str(raw_u or "").strip().strip("<>\"'").split(" ")[0].rstrip(".,;:")
+              if not u or u.startswith("data:") or u.startswith("#"):
+                  return ""
+              if u.startswith("http://"):
+                  return ""
+              if u.startswith("https://"):
+                  m_blob = re.match(r"^https://github\.com/([^/]+)/([^/]+)/blob/([^/]+)/(.+)$", u)
+                  if m_blob:
+                      bo, br, bb, bp = m_blob.groups()
+                      u = f"https://raw.githubusercontent.com/{bo}/{br}/{bb}/{bp}"
+                  m_raw_gh = re.match(r"^https://github\.com/([^/]+)/([^/]+)/raw/([^/]+)/(.+)$", u)
+                  if m_raw_gh:
+                      bo, br, bb, bp = m_raw_gh.groups()
+                      u = f"https://raw.githubusercontent.com/{bo}/{br}/{bb}/{bp}"
+                  return u if is_clean_image_url(u) else ""
+              # Relative path inside the repo
+              rel = u.lstrip("./").lstrip("/")
+              if not rel or ".." in rel.split("/"):
+                  return ""
+              encoded = "/".join(urllib.parse.quote(seg, safe="") for seg in rel.split("/"))
+              cand = f"https://raw.githubusercontent.com/{owner}/{repo}/{default_branch}/{encoded}"
+              return cand if is_clean_image_url(cand) else ""
+
+          def extract_repo_images(owner, repo, default_branch, release_body=""):
+              texts = []
+              try:
+                  readme = http_get_text(f"https://api.github.com/repos/{owner}/{repo}/readme", timeout=15)
+                  if readme:
+                      texts.append(readme)
+              except Exception:
+                  pass
+              if release_body:
+                  texts.append(release_body)
+              found = []
+              seen = set()
+              for text in texts:
+                  for m in re.finditer(r"!\[[^\]]*\]\(([^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\)", text):
+                      cand = normalize_img_url(m.group(1), owner, repo, default_branch)
+                      if cand and cand not in seen:
+                          seen.add(cand)
+                          found.append(cand)
+                  for m in re.finditer(r'<img[^>]+src=["\']([^"\']+)["\']', text, re.I):
+                      cand = normalize_img_url(m.group(1), owner, repo, default_branch)
+                      if cand and cand not in seen:
+                          seen.add(cand)
+                          found.append(cand)
+              return found[:10]
+
+          def clean_changelog(body):
+              if not body:
+                  return ""
+              lines = [ln.strip() for ln in str(body).splitlines() if ln.strip() and not ln.strip().startswith("![")]
+              return "\n".join(lines)[:4000]
+
+          # 1. Fetch NOMNOM manifest with fail-safe threshold
+          try:
+              nomnom_raw = http_get_json(NOMNOM_URL, timeout=30)
+          except Exception as e:
+              print(f"NOMNOM fetch failed: {e}")
+              write_result({"fetch_ok": False, "error": str(e)})
+              sys.exit(0)
+
+          if not isinstance(nomnom_raw, list) or len(nomnom_raw) < 50:
+              print(f"NOMNOM payload too small or invalid: {type(nomnom_raw)}")
+              write_result({"fetch_ok": False, "error": "Invalid or truncated NOMNOM manifest"})
+              sys.exit(0)
+
+          # 2. Load Official mods to skip duplicates
+          official_repos = set()
+          try:
+              with open("registry/mods.json", "r", encoding="utf-8") as fp:
+                  off_reg = json.load(fp)
+              for mobj in (off_reg.get("mods") or {}).values():
+                  for vobj in (mobj.get("versions") or {}).values():
+                      rk, _, _ = gh_repo_key(vobj.get("download_url", ""))
+                      if rk:
+                          official_repos.add(rk)
+          except Exception:
+              pass
+
+          # 3. Load existing community mirror & private cache
+          mirror_mods = {}
+          try:
+              with open("registry/community-mirror.json", "r", encoding="utf-8") as fp:
+                  mirror_mods = (json.load(fp) or {}).get("mods") or {}
+          except Exception:
+              pass
+
+          cache_path = "_private_scanner/state/nomnom_scan_cache.json"
+          scan_cache = {}
+          if os.path.exists(cache_path):
+              try:
+                  with open(cache_path, "r", encoding="utf-8") as fp:
+                      scan_cache = (json.load(fp) or {}).get("entries") or {}
+              except Exception:
+                  scan_cache = {}
+
+          SKIP_IDS = {"bepinex", "blueprinter", "com.nikkorap.blueprinter", "bepinex.bepinex"}
+
+          def is_dead_cooldown_active(centry):
+              if not centry or centry.get("status") != "DEAD":
+                  return False
+              ts = centry.get("scanned_at", "")
+              try:
+                  dt = datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                  return (now - dt) < timedelta(hours=24)
+              except Exception:
+                  return False
+
+          # 4. Parse NOMNOM entries
+          candidates = []
+          for el in nomnom_raw:
+              if not isinstance(el, dict):
+                  continue
+              raw_id = str(el.get("id") or "").strip()
+              if not raw_id or raw_id.lower() in SKIP_IDS:
+                  continue
+              safe_id = "".join(c if (c.isalnum() or c in "._-") else "-" for c in raw_id.lower()).strip("-")[:64]
+              if not safe_id or safe_id in SKIP_IDS:
+                  continue
+
+              display_name = str(el.get("displayName") or raw_id).strip()
+              raw_authors = el.get("authors")
+              if isinstance(raw_authors, list) and raw_authors:
+                  author = ", ".join(str(a).strip() for a in raw_authors if str(a).strip())
+              elif isinstance(raw_authors, str) and raw_authors.strip():
+                  author = raw_authors.strip()
+              else:
+                  author = "Community"
+
+              desc = str(el.get("description") or "").strip()
+              tags = {str(t).strip().lower() for t in (el.get("tags") or []) if str(t).strip()}
+              category = map_nomnom_category(tags)
+              is_ai = any("ai" == t or t.startswith("ai-") or t.endswith("-ai") for t in tags)
+              image_url = str(el.get("image") or el.get("icon") or "").strip()
+              if not image_url.startswith("https://"):
+                  image_url = ""
+
+              versions = {}
+              repo_slug = ""
+              repo_owner = ""
+              repo_name = ""
+              pub_ts = ""
+              artifacts = el.get("artifacts") or []
+              if isinstance(artifacts, dict):
+                  artifacts = list(artifacts.values())
+              for art in artifacts:
+                  if not isinstance(art, dict):
+                      continue
+                  ver_str = str(art.get("version") or "").strip().lstrip("vV")
+                  if not ver_str:
+                      continue
+                  dl_url = str(art.get("downloadUrl") or art.get("download_url") or art.get("url") or "").strip()
+                  if not dl_url.startswith("https://"):
+                      continue
+                  rk, ro, rn = gh_repo_key(dl_url)
+                  if rk and not repo_slug:
+                      repo_slug, repo_owner, repo_name = rk, ro, rn
+                  gv = str(art.get("gameVersion") or art.get("game_version") or "0.35").strip().lstrip("vV")
+                  sha = str(art.get("sha256") or art.get("hash") or "").strip().lower()
+                  size_b = int(art.get("sizeBytes") or art.get("size_bytes") or art.get("size") or 0)
+                  art_pub = str(art.get("publishedAt") or art.get("published_at") or art.get("date") or "").strip()
+                  if art_pub and art_pub > pub_ts:
+                      pub_ts = art_pub
+                  deps = []
+                  raw_deps = art.get("dependencies") or []
+                  if isinstance(raw_deps, list):
+                      for d in raw_deps:
+                          if isinstance(d, str) and d.strip():
+                              deps.append(d.strip())
+                          elif isinstance(d, dict) and d.get("id"):
+                              deps.append(str(d["id"]).strip())
+                  is_pre = is_prerelease_version(ver_str, art.get("category", ""))
+                  versions[ver_str] = {
+                      "download_url": dl_url,
+                      "sha256": sha,
+                      "size_bytes": size_b,
+                      "game_version": gv or "0.35",
+                      "dependencies": deps,
+                      "conflicts": [],
+                      "changelog": "",
+                      "published_at": art_pub or now_iso,
+                      "is_prerelease": is_pre,
+                      "verified": False,
+                      "signature": ""
+                  }
+
+              if not versions or not repo_slug:
+                  continue
+              if repo_slug in official_repos:
+                  continue
+
+              sorted_vers = sorted(versions.keys(), key=semver_key, reverse=True)
+              stable_vers = [v for v in sorted_vers if not versions[v]["is_prerelease"]]
+              scan_targets = stable_vers[:2]
+
+              in_mirror = safe_id in mirror_mods
+              needs_scan = False
+              for tv in scan_targets:
+                  ck = f"{safe_id}|{tv}|{versions[tv]['download_url']}"
+                  cent = scan_cache.get(ck)
+                  if FORCE_RESCAN or not cent:
+                      needs_scan = True
+                      break
+                  if cent.get("status") == "DEAD" and not is_dead_cooldown_active(cent):
+                      needs_scan = True
+                      break
+
+              if (not in_mirror) or needs_scan:
+                  # Prioritize mods not yet in mirror first, then updates to existing ones
+                  candidates.append({
+                      "priority": 0 if not in_mirror else 1,
+                      "safe_id": safe_id,
+                      "name": display_name,
+                      "author": author,
+                      "category": category,
+                      "description": desc,
+                      "is_ai_assisted": is_ai,
+                      "icon": image_url,
+                      "repo_slug": repo_slug,
+                      "repo_owner": repo_owner,
+                      "repo_name": repo_name,
+                      "published_at": pub_ts or now_iso,
+                      "versions": versions,
+                      "sorted_vers": sorted_vers,
+                  })
+
+          candidates.sort(key=lambda c: (c["priority"], c["published_at"]), reverse=False)
+          # Within same priority, newest mods first
+          new_cands = sorted([c for c in candidates if c["priority"] == 0], key=lambda c: c["published_at"], reverse=True)
+          upd_cands = sorted([c for c in candidates if c["priority"] == 1], key=lambda c: c["published_at"], reverse=True)
+          selected = (upd_cands + new_cands)[:BATCH_SIZE]
+
+          print(f"Total needing mirror/scan: {len(candidates)} | Processing batch: {len(selected)} (upd={len([c for c in selected if c['priority']==1])}, new={len([c for c in selected if c['priority']==0])})")
+
+          processed_mods = []
+          cache_updates = {}
+          audit_rows = []
+
+          for item in selected:
+              sid = item["safe_id"]
+              ro, rn = item["repo_owner"], item["repo_name"]
+              vers = item["versions"]
+
+              # Fetch GitHub repo info (default_branch) and releases metadata
+              default_branch = "main"
+              try:
+                  rinfo = http_get_json(f"https://api.github.com/repos/{ro}/{rn}", timeout=15, gh_auth=True)
+                  if isinstance(rinfo, dict) and rinfo.get("default_branch"):
+                      default_branch = str(rinfo["default_branch"])
+              except Exception:
+                  pass
+
+              latest_rel_body = ""
+              try:
+                  rels = http_get_json(f"https://api.github.com/repos/{ro}/{rn}/releases?per_page=30", timeout=20, gh_auth=True)
+                  if isinstance(rels, list):
+                      rel_by_tag = {}
+                      for rel in rels:
+                          if not isinstance(rel, dict):
+                              continue
+                          tag = str(rel.get("tag_name") or "").strip()
+                          if tag:
+                              rel_by_tag[tag.lower()] = rel
+                              rel_by_tag[tag.lower().lstrip("v")] = rel
+                          if not latest_rel_body and not rel.get("prerelease"):
+                              latest_rel_body = str(rel.get("body") or "")
+                      for vk, vo in vers.items():
+                          m_tag = re.search(r"/releases/download/([^/]+)/", vo["download_url"])
+                          if not m_tag:
+                              continue
+                          tag_raw = urllib.parse.unquote(m_tag.group(1)).lower()
+                          rel = rel_by_tag.get(tag_raw) or rel_by_tag.get(tag_raw.lstrip("v"))
+                          if not rel:
+                              continue
+                          cl = clean_changelog(rel.get("body") or "")
+                          if cl:
+                              vo["changelog"] = cl
+                          if rel.get("published_at"):
+                              vo["published_at"] = str(rel["published_at"])
+                          if rel.get("prerelease"):
+                              vo["is_prerelease"] = True
+                          asset_name = urllib.parse.unquote(vo["download_url"].rsplit("/", 1)[-1]).lower()
+                          for a in (rel.get("assets") or []):
+                              if str(a.get("name") or "").lower() == asset_name and a.get("size"):
+                                  vo["size_bytes"] = int(a["size"])
+                                  break
+              except Exception:
+                  pass
+
+              # Extract screenshots from README + latest release body
+              shots = extract_repo_images(ro, rn, default_branch, latest_rel_body)
+              icon = item["icon"]
+              if not icon and shots:
+                  icon = shots[0]
+              if icon and icon not in shots:
+                  shots = [icon] + shots[:9]
+
+              # Recompute latest 2 STABLE versions after GitHub prerelease check (NEVER scan prereleases)
+              sorted_vers = sorted(vers.keys(), key=semver_key, reverse=True)
+              stable_targets = [v for v in sorted_vers if not vers[v]["is_prerelease"]][:2]
+
+              for tv in stable_targets:
+                  vo = vers[tv]
+                  ck = f"{sid}|{tv}|{vo['download_url']}"
+                  cent = scan_cache.get(ck)
+                  if cent and not FORCE_RESCAN and (cent.get("status") != "DEAD" or is_dead_cooldown_active(cent)):
+                      continue
+
+                  print(f"  Scanning {sid} v{tv} -> {vo['download_url']}")
+                  rep_path = "scan_report.json"
+                  snip_path = "audit_snippets.json"
+                  for p in (rep_path, snip_path):
+                      if os.path.exists(p):
+                          os.remove(p)
+
+                  status = "FAIL"
+                  sha = vo.get("sha256", "")
+                  size_b = vo.get("size_bytes", 0)
+                  dlls = 0
+                  risk = 0
+                  scanner_ver = ""
+                  policy_ver = ""
+                  viol_summary = []
+
+                  try:
+                      proc = subprocess.run(
+                          ["dotnet", "out/scanner/nohub-scan.dll", "scan-url", vo["download_url"],
+                           "--out", rep_path, "--audit-snippets", snip_path],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=240
+                      )
+                      if os.path.exists(rep_path):
+                          with open(rep_path, "r", encoding="utf-8") as rfp:
+                              rep = json.load(rfp)
+                          sha = str(rep.get("sha256") or sha).lower()
+                          if rep.get("size_bytes"):
+                              size_b = int(rep["size_bytes"])
+                          dlls = int(rep.get("dlls_scanned") or 0)
+                          risk = int(rep.get("risk_score") or 0)
+                          scanner_ver = str(rep.get("scanner_version") or "")
+                          policy_ver = str(rep.get("policy_version") or "")
+                          viols = rep.get("violations") or []
+                          for v in viols[:5]:
+                              viol_summary.append(f"{v.get('rule', 'Rule')}: {str(v.get('detail', v.get('message', '')))[:120]}")
+                          if any(v.get("rule") in ("InvalidUrl", "DownloadError") for v in viols):
+                              status = "DEAD"
+                          elif rep.get("hold_for_review") and not viols:
+                              status = "HOLD"
+                          elif rep.get("passed", False):
+                              status = "PASS"
+                          else:
+                              status = "FAIL"
+                      else:
+                          status = "DEAD"
+                          viol_summary = [f"Scanner produced no report (exit={proc.returncode})"]
+                  except subprocess.TimeoutExpired:
+                      status = "HOLD"
+                      viol_summary = ["Scan timed out (240s)"]
+                  except Exception as e:
+                      status = "DEAD"
+                      viol_summary = [str(e)[:120]]
+                  finally:
+                      for p in (rep_path, snip_path):
+                          if os.path.exists(p):
+                              try:
+                                  os.remove(p)
+                              except Exception:
+                                  pass
+
+                  entry = {
+                      "mod_id": sid,
+                      "version": tv,
+                      "download_url": vo["download_url"],
+                      "status": status,
+                      "sha256": sha,
+                      "size_bytes": size_b,
+                      "dlls_scanned": dlls,
+                      "risk_score": risk,
+                      "scanner_version": scanner_ver,
+                      "policy_version": policy_ver,
+                      "scanned_at": now_iso,
+                      "violations_summary": viol_summary
+                  }
+                  cache_updates[ck] = entry
+                  audit_rows.append(entry)
+
+              processed_mods.append({
+                  "safe_id": sid,
+                  "name": item["name"],
+                  "author": item["author"],
+                  "category": item["category"],
+                  "description": item["description"],
+                  "is_ai_assisted": item["is_ai_assisted"],
+                  "icon": icon,
+                  "screenshots": shots,
+                  "published_at": item["published_at"],
+                  "updated_at": max((v.get("published_at", "") for v in vers.values()), default=item["published_at"]) or now_iso,
+                  "stable_targets": stable_targets,
+                  "versions": vers,
+              })
+
+          write_result({
+              "fetch_ok": True,
+              "scanned_at": now_iso,
+              "remaining_count": max(0, len(candidates) - len(selected)),
+              "processed_mods": processed_mods,
+              "cache_updates": cache_updates,
+              "audit_rows": audit_rows,
+          })
+          PY
+
+      - name: Upload scan batch artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nomnom-batch
+          path: nomnom_batch_result.json
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # JOB 2: SIGN & PUBLISH (isolated write job)
+  # ---------------------------------------------------------------------------
+  publish_nomnom:
+    needs: scan_nomnom
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Download scan batch artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nomnom-batch
+
+      - name: Checkout NOHUB
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout private scanner (for cache & audit)
+        uses: actions/checkout@v4
+        with:
+          repository: nonze-inz8/NOHUB-Scanner
+          token: ${{ secrets.SCANNER_TOKEN }}
+          path: _private_scanner
+
+      - name: Install Ed25519 signing library
+        run: python3 -m pip install pynacl -q
+
+      - name: Update community-mirror.json, sign PASS versions, save private cache & audit
+        env:
+          NOHUB_SIGNING_KEY: ${{ secrets.NOHUB_SIGNING_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, sys
+          from datetime import datetime, timezone
+
+          if not os.path.exists("nomnom_batch_result.json"):
+              print("No batch result artifact found.")
+              sys.exit(0)
+
+          with open("nomnom_batch_result.json", "r", encoding="utf-8") as fp:
+              batch = json.load(fp)
+
+          if not batch.get("fetch_ok"):
+              print("Upstream NOMNOM fetch failed; keeping existing community-mirror.json intact.")
+              sys.exit(0)
+
+          processed_mods = batch.get("processed_mods") or []
+          if not processed_mods:
+              print("No mods to update in this cycle.")
+              sys.exit(0)
+
+          now_iso = batch.get("scanned_at") or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          # Load signing key
+          key_hex = os.environ.get("NOHUB_SIGNING_KEY", "").strip()
+          sk = None
+          if key_hex:
+              from nacl.signing import SigningKey
+              sk = SigningKey(bytes.fromhex(key_hex))
+
+          # Load mirror
+          mirror_path = "registry/community-mirror.json"
+          if os.path.exists(mirror_path):
+              with open(mirror_path, "r", encoding="utf-8") as fp:
+                  mirror = json.load(fp)
+          else:
+              mirror = {"schema_version": 2, "updated_at": "", "mods": {}}
+          mods = mirror.setdefault("mods", {})
+
+          # Load private cache & optional manual pins
+          cache_path = "_private_scanner/state/nomnom_scan_cache.json"
+          pins_path = "_private_scanner/state/nomnom_manual_pins.json"
+          os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+          if os.path.exists(cache_path):
+              with open(cache_path, "r", encoding="utf-8") as fp:
+                  cache_doc = json.load(fp)
+          else:
+              cache_doc = {"updated_at": "", "entries": {}}
+          cache_entries = cache_doc.setdefault("entries", {})
+          cache_entries.update(batch.get("cache_updates") or {})
+          cache_doc["updated_at"] = now_iso
+
+          manual_pins = set()
+          if os.path.exists(pins_path):
+              try:
+                  with open(pins_path, "r", encoding="utf-8") as fp:
+                      pd = json.load(fp)
+                  if isinstance(pd, list):
+                      manual_pins = {str(x).strip().lower() for x in pd if str(x).strip()}
+                  elif isinstance(pd, dict):
+                      manual_pins = {str(x).strip().lower() for x in (pd.get("sha256") or pd.keys()) if str(x).strip()}
+              except Exception:
+                  pass
+
+          for pm in processed_mods:
+              sid = pm["safe_id"]
+              stable_targets = set(pm.get("stable_targets") or [])
+              out_vers = {}
+              for vk, vo in (pm.get("versions") or {}).items():
+                  vcopy = dict(vo)
+                  vcopy["verified"] = False
+                  vcopy["signature"] = ""
+                  if vk in stable_targets:
+                      ck = f"{sid}|{vk}|{vcopy.get('download_url', '')}"
+                      cent = cache_entries.get(ck) or {}
+                      c_sha = str(cent.get("sha256") or "").strip().lower()
+                      if cent.get("status") == "PASS" or (c_sha and c_sha in manual_pins):
+                          vcopy["verified"] = True
+                          if c_sha:
+                              vcopy["sha256"] = c_sha
+                          if cent.get("size_bytes"):
+                              vcopy["size_bytes"] = int(cent["size_bytes"])
+                          vcopy["dlls_scanned"] = int(cent.get("dlls_scanned") or 0)
+                          if sk is not None and c_sha:
+                              sig_payload = f"{sid}|{vk}|{c_sha}|{vcopy['download_url']}".encode("utf-8")
+                              vcopy["signature"] = base64.b64encode(sk.sign(sig_payload).signature).decode("ascii")
+                  out_vers[vk] = vcopy
+
+              mods[sid] = {
+                  "name": pm["name"],
+                  "author": pm["author"],
+                  "category": pm["category"],
+                  "is_core": False,
+                  "is_ai_assisted": bool(pm.get("is_ai_assisted")),
+                  "description": pm.get("description", ""),
+                  "icon": pm.get("icon", ""),
+                  "screenshots": pm.get("screenshots") or [],
+                  "published_at": pm.get("published_at", now_iso),
+                  "updated_at": pm.get("updated_at", now_iso),
+                  "versions": out_vers,
+              }
+
+          mirror["updated_at"] = now_iso
+          with open(mirror_path, "w", encoding="utf-8") as fp:
+              json.dump(mirror, fp, indent=2, ensure_ascii=False)
+              fp.write("\n")
+
+          with open(cache_path, "w", encoding="utf-8") as fp:
+              json.dump(cache_doc, fp, indent=2, ensure_ascii=False)
+              fp.write("\n")
+
+          # Append batch summary to private audit log
+          audit_rows = batch.get("audit_rows") or []
+          if audit_rows:
+              audit_dir = "_private_scanner/audits"
+              os.makedirs(audit_dir, exist_ok=True)
+              audit_md = os.path.join(audit_dir, "nomnom-audit-summary.md")
+              new_file = not os.path.exists(audit_md)
+              with open(audit_md, "a", encoding="utf-8") as fp:
+                  if new_file:
+                      fp.write("# NOMNOM Verified Mirror — Audit Log\n\n")
+                  fp.write(f"## Batch {now_iso} (remaining: {batch.get('remaining_count', 0)})\n\n")
+                  fp.write("| Mod | Version | Status | Risk | DLLs | Details |\n")
+                  fp.write("| --- | --- | --- | --- | --- | --- |\n")
+                  for r in audit_rows:
+                      det = "; ".join(r.get("violations_summary") or []).replace("|", "\\|")[:180]
+                      fp.write(f"| `{r['mod_id']}` | `{r['version']}` | **{r['status']}** | {r['risk_score']} | {r['dlls_scanned']} | {det or 'OK'} |\n")
+                  fp.write("\n")
+
+          print(f"Updated community-mirror.json: total={len(mods)} mods | scanned={len(audit_rows)} versions | remaining={batch.get('remaining_count', 0)}")
+          PY
+
+      - name: Commit private scanner cache & audit (best-effort)
+        continue-on-error: true
+        run: |
+          cd _private_scanner
+          git config user.name "nohub-bot"
+          git config user.email "bot@nohub.local"
+          git add state/nomnom_scan_cache.json audits/nomnom-audit-summary.md 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Update NOMNOM scan cache & audit summary"
+            git pull --rebase origin main || true
+            git push origin main || true
+          fi
+
+      - name: Commit community-mirror.json to NOHUB
+        run: |
+          git config user.name "nohub-bot"
+          git config user.email "bot@nohub.local"
+          git add registry/community-mirror.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Sync NOMNOM verified mirror batch"
+            git pull --rebase origin main || true
+            git push origin main
+          fi
+
+      - name: Trigger update-stats.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_FULL: ${{ github.repository }}
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO_FULL/actions/workflows/update-stats.yml/dispatches" \
+            -d '{"ref":"main"}' || true
