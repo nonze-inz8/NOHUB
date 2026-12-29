@@ -910,16 +910,75 @@ jobs:
                   raw_json = json.dumps(payload_obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                   encoded = base64.b64encode(gzip.compress(raw_json, compresslevel=9)).decode("ascii")
 
-              ver_block = "\n".join(status_lines) if status_lines else "- *(No stable releases found to check)*"
-              shots_cnt = len(pm.get("screenshots") or [])
+              def _fmt_bytes(b):
+                  try:
+                      b = int(b or 0)
+                  except Exception:
+                      return "—"
+                  if b <= 0:
+                      return "—"
+                  if b < 1024:
+                      return f"{b} B"
+                  if b < 1024 * 1024:
+                      return f"{b / 1024:.1f} KB"
+                  return f"{b / (1024 * 1024):.2f} MB"
+
+              latest_vobj = out_vers.get(latest_lbl) or {}
+              gv_disp = str(latest_vobj.get("game_version") or "0.35")
+              ai_disp = "Yes — AI-assisted" if pm.get("is_ai_assisted") else "No — Human-made"
+              deps_list = list(latest_vobj.get("dependencies") or [])
+              deps_disp = ", ".join(f"`{d}`" for d in deps_list) if deps_list else "None"
+              desc_disp = (pm.get("description") or "").strip() or "_No description provided._"
+
+              icon_url = (pm.get("icon") or "").strip()
+              shots_list = [u for u in (pm.get("screenshots") or []) if str(u).startswith("https://")]
+
+              media_parts = []
+              if icon_url.startswith("https://"):
+                  media_parts.append(f"**Icon:**\n\n![{pm['name']} icon]({icon_url})")
+              gallery_shots = [u for u in shots_list if u != icon_url][:6]
+              if gallery_shots:
+                  imgs_md = "\n".join(f"![Screenshot {idx + 1}]({u})" for idx, u in enumerate(gallery_shots))
+                  media_parts.append(f"**Screenshots ({len(shots_list)}):**\n\n{imgs_md}")
+              media_block = ("\n\n".join(media_parts) + "\n\n") if media_parts else ""
+
+              ver_sections = []
+              for vk in (pm.get("stable_targets") or []):
+                  vo = out_vers.get(vk)
+                  if not vo:
+                      continue
+                  badge = "✅ Verified" if vo.get("_verified_pass") else "⚠️ Unverified"
+                  sha_disp = (vo.get("sha256") or "").strip() or "—"
+                  sz_disp = _fmt_bytes(vo.get("size_bytes"))
+                  dl_disp = (vo.get("download_url") or "").strip()
+                  cl_raw = (vo.get("changelog") or "").strip()
+                  cl_short = (cl_raw[:600] + "…") if len(cl_raw) > 600 else cl_raw
+                  cl_block = f"\n\n> {cl_short.replace(chr(10), chr(10) + '> ')}" if cl_short else ""
+                  ver_sections.append(
+                      f"#### `v{vk}` — {badge}\n"
+                      f"- **Game Version:** `{vo.get('game_version') or gv_disp}`\n"
+                      f"- **File Size:** {sz_disp}\n"
+                      f"- **SHA-256:** `{sha_disp}`\n"
+                      f"- **Download:** {dl_disp}{cl_block}"
+                  )
+              ver_block = "\n\n".join(ver_sections) if ver_sections else "_No stable releases found to check._"
+
               body = (
                   f"### {prefix} {pm['name']}\n\n"
-                  f"- **Mod ID:** `{sid}`\n"
-                  f"- **Author:** {pm['author']}\n"
-                  f"- **Category:** {pm['category']}\n"
-                  f"- **Source:** {pm.get('source_url', '')}\n"
-                  f"- **Images found:** {shots_cnt}\n\n"
-                  f"**Latest 2 stable versions checked:**\n{ver_block}\n\n"
+                  f"| Field | Value |\n"
+                  f"| :--- | :--- |\n"
+                  f"| **Mod Name** | {pm['name']} |\n"
+                  f"| **Mod ID** | `{sid}` |\n"
+                  f"| **Author** | {pm['author']} |\n"
+                  f"| **Category** | `{pm['category']}` |\n"
+                  f"| **Game Version** | `{gv_disp}` |\n"
+                  f"| **AI Assisted** | {ai_disp} |\n"
+                  f"| **Dependencies** | {deps_disp} |\n"
+                  f"| **Source** | {pm.get('source_url', '')} |\n\n"
+                  f"#### Description\n{desc_disp}\n\n"
+                  f"{media_block}"
+                  f"### Latest 2 Stable Versions Checked\n\n{ver_block}\n\n"
+                  f"---\n"
                   f"⏳ **Queued for next 30-minute publish window (`batch-publish.yml`).**\n\n"
                   f"<!-- NOHUB_COMMUNITY_QUEUED:{encoded} -->"
               )
