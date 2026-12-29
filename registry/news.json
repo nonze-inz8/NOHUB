@@ -1,6 +1,116 @@
 {
-  "updated_at": "2026-12-29T02:00:52Z",
+  "updated_at": "2026-12-29T03:33:11Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish.praetor",
+      "name": "SB-150 Praetor",
+      "author": "baanish",
+      "version": "0.1.4",
+      "category": "Vehicles",
+      "changelog": "A six-engine strategic bomber with four bays, a telescoping truss-braced wing and two laser defence pods. Spawns from large hangars for both factions. Needs the MRB-100 Centurion and Blueprinter.",
+      "timestamp": "2026-12-29T03:33:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish.varun",
+      "name": "HF-30 Varun",
+      "author": "baanish",
+      "version": "0.1.1",
+      "category": "Vehicles",
+      "changelog": "A light twin-engine naval strike fighter for PALA. Flies from the Hyperion and land bases. Trade the twin 20 mm gun for a second targeting pod to lase two targets at once. Armory 0.8.0 or later is optional.",
+      "timestamp": "2026-12-29T03:33:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "cargomanagerplus",
+      "name": "Cargo Manager Plus",
+      "author": "RAGessler",
+      "version": "1.2.1",
+      "category": "UI/HUD",
+      "changelog": "Replaces the cargo menu with a panel you can search, filter and sort. Remove single units without clearing the hold, see the hold layout to scale, hover a unit for its stats, and look into the hold while loading. Client-side.",
+      "timestamp": "2026-12-29T03:33:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "evictor.a55b",
+      "name": "A-55B Evictor",
+      "author": "MangoHabanero99",
+      "version": "1.0.7",
+      "category": "Vehicles",
+      "changelog": "A BDF rank 4 large variable-sweep, twin-engine supersonic attacker specializing in high-speed, low-altitude attacks. Supports various play styles with its versatile payload options. Comes with ten 4K liveries.",
+      "timestamp": "2026-12-29T03:33:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "gamepadoverhaul",
+      "name": "Gamepad Overhaul - Full Controller Support",
+      "author": "RAGessler",
+      "version": "0.11.0",
+      "category": "UI/HUD",
+      "changelog": "Makes Nuclear Option playable on a gamepad without reaching for the mouse: a crosshair on the big map, a wheel for target filters, picking targets by looking at them, orders to units, choosing and arming an aircraft, and every menu, with…",
+      "timestamp": "2026-12-29T03:33:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "jp.nuclearoption.mercatorvtol",
+      "name": "Mercator Family",
+      "author": "Jpgamer4045d",
+      "version": "0.1.5.5",
+      "category": "Vehicles",
+      "changelog": "Four single-player variants in the C-75 selector. Land vertically with the C-75V, fly support missions with the AC-75, haul cargo with the thrust-vectoring C-75S or refuel allied FS-20s with the KC-75. Includes Mission Editor support…",
+      "timestamp": "2026-12-29T03:33:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "kuznia.arsenal",
+      "name": "Kuznia Arsenal",
+      "author": "HoneySelect",
+      "version": "0.4.3",
+      "category": "Weapons",
+      "changelog": "Weapon pack with eighteen stores for the game's own aircraft and the SAH-24 Wild Vepr: guided rockets, missiles, glide bomb, gun pods, decoy, take-off boosters and more. Requires Blueprinter. Pre-release, multiplayer not tested.",
+      "timestamp": "2026-12-29T03:33:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "nuclearoption-mouseaim",
+      "name": "WT Mouse Aim",
+      "author": "cosistra",
+      "version": "1.4.7",
+      "category": "Scripts",
+      "changelog": "War Thunder-style point-and-chase mouse aim for Nuclear Option. The mouse moves a world-locked aim marker; a thin instructor rolls the aircraft's lift vector onto it then pulls up into it, and levels out as the nose arrives. The game's own…",
+      "timestamp": "2026-12-29T03:33:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "superbuccaneer.sb3",
+      "name": "SB-3 Super Buccaneer",
+      "author": "MangoHabanero99",
+      "version": "1.4.3",
+      "category": "Vehicles",
+      "changelog": "A PALA transonic low-level strike jet with an internal bomb bay, six wing pylons, a Pave Spike laser pod, AGR-50 Heart Piercer rockets, a bay-mounted 57mm cannon, and twelve 4K liveries. Designed to spawn at airfields on the frontline as a…",
+      "timestamp": "2026-12-29T03:33:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "vg31_manticore",
+      "name": "VG-31 Manticore",
+      "author": "Overlord9S",
+      "version": "1.0.22",
+      "category": "Vehicles",
+      "changelog": "Adds the VG-31 Manticore, a one-seat attack aircraft carried by two tilting ducted fans. Twin turning 30 mm rotary cannons, its own Super Hellfire missile and unguided rockets, a rocket sight with lead mark, flight help for the hover and…",
+      "timestamp": "2026-12-29T03:33:11Z"
+    },
     {
       "type": "new",
       "source": "NOMNOM Community",

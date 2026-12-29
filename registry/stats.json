@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-29T02:00:52Z",
+  "updated_at": "2026-12-29T03:33:11Z",
   "snapshots": [
     {
       "ts": "2026-12-27T06:27:18Z",
@@ -306,92 +306,109 @@
         "9": 5601,
         "10": 16
       }
+    },
+    {
+      "ts": "2026-12-29T03:33:11Z",
+      "totals": {
+        "bepinex": 531628,
+        "blueprinter": 11596,
+        "1": 36,
+        "2": 196,
+        "3": 112,
+        "4": 50,
+        "5": 103,
+        "6": 138,
+        "7": 120,
+        "8": 2016,
+        "9": 5607,
+        "10": 17
+      }
     }
   ],
   "mods": {
     "bepinex": {
-      "downloads_total": 530991,
-      "downloads_day": 12248,
-      "downloads_week": 21339,
-      "downloads_month": 21339,
-      "downloads_year": 21339
+      "downloads_total": 531628,
+      "downloads_day": 12885,
+      "downloads_week": 21976,
+      "downloads_month": 21976,
+      "downloads_year": 21976
     },
     "blueprinter": {
-      "downloads_total": 11517,
-      "downloads_day": 1446,
-      "downloads_week": 2408,
-      "downloads_month": 2408,
-      "downloads_year": 2408
+      "downloads_total": 11596,
+      "downloads_day": 1525,
+      "downloads_week": 2487,
+      "downloads_month": 2487,
+      "downloads_year": 2487
     },
     "1": {
-      "downloads_total": 35,
-      "downloads_day": 9,
-      "downloads_week": 12,
-      "downloads_month": 12,
-      "downloads_year": 12
+      "downloads_total": 36,
+      "downloads_day": 10,
+      "downloads_week": 13,
+      "downloads_month": 13,
+      "downloads_year": 13
     },
     "2": {
-      "downloads_total": 194,
-      "downloads_day": 8,
-      "downloads_week": 12,
-      "downloads_month": 12,
-      "downloads_year": 12
+      "downloads_total": 196,
+      "downloads_day": 10,
+      "downloads_week": 14,
+      "downloads_month": 14,
+      "downloads_year": 14
     },
     "3": {
-      "downloads_total": 111,
-      "downloads_day": 13,
-      "downloads_week": 19,
-      "downloads_month": 19,
-      "downloads_year": 19
+      "downloads_total": 112,
+      "downloads_day": 14,
+      "downloads_week": 20,
+      "downloads_month": 20,
+      "downloads_year": 20
     },
     "4": {
-      "downloads_total": 49,
-      "downloads_day": 17,
-      "downloads_week": 21,
-      "downloads_month": 21,
-      "downloads_year": 21
+      "downloads_total": 50,
+      "downloads_day": 18,
+      "downloads_week": 22,
+      "downloads_month": 22,
+      "downloads_year": 22
     },
     "5": {
-      "downloads_total": 100,
-      "downloads_day": 24,
-      "downloads_week": 38,
-      "downloads_month": 38,
-      "downloads_year": 38
+      "downloads_total": 103,
+      "downloads_day": 27,
+      "downloads_week": 41,
+      "downloads_month": 41,
+      "downloads_year": 41
     },
     "6": {
-      "downloads_total": 134,
-      "downloads_day": 34,
-      "downloads_week": 59,
-      "downloads_month": 59,
-      "downloads_year": 59
+      "downloads_total": 138,
+      "downloads_day": 38,
+      "downloads_week": 63,
+      "downloads_month": 63,
+      "downloads_year": 63
     },
     "7": {
-      "downloads_total": 118,
-      "downloads_day": 20,
-      "downloads_week": 27,
-      "downloads_month": 27,
-      "downloads_year": 27
+      "downloads_total": 120,
+      "downloads_day": 22,
+      "downloads_week": 29,
+      "downloads_month": 29,
+      "downloads_year": 29
     },
     "8": {
-      "downloads_total": 2015,
-      "downloads_day": 2015,
-      "downloads_week": 2015,
-      "downloads_month": 2015,
-      "downloads_year": 2015
+      "downloads_total": 2016,
+      "downloads_day": 2016,
+      "downloads_week": 2016,
+      "downloads_month": 2016,
+      "downloads_year": 2016
     },
     "9": {
-      "downloads_total": 5601,
-      "downloads_day": 5601,
-      "downloads_week": 5601,
-      "downloads_month": 5601,
-      "downloads_year": 5601
+      "downloads_total": 5607,
+      "downloads_day": 5607,
+      "downloads_week": 5607,
+      "downloads_month": 5607,
+      "downloads_year": 5607
     },
     "10": {
-      "downloads_total": 16,
-      "downloads_day": 16,
-      "downloads_week": 16,
-      "downloads_month": 16,
-      "downloads_year": 16
+      "downloads_total": 17,
+      "downloads_day": 17,
+      "downloads_week": 17,
+      "downloads_month": 17,
+      "downloads_year": 17
     }
   }
 }
