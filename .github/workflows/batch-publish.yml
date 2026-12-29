@@ -44,9 +44,14 @@ jobs:
               with urllib.request.urlopen(urllib.request.Request(url, headers=hdrs), timeout=15) as r:
                   items = [i for i in json.loads(r.read().decode("utf-8")) if isinstance(i, dict) and "pull_request" not in i]
                   total += len(items)
+          # Run hourly Health Check at :07 UTC even when queue is idle
+          import datetime
+          now_min = datetime.datetime.now(datetime.timezone.utc).minute
+          run_health = (total > 0) or (ev_name == "workflow_dispatch") or (now_min < 15)
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
               fh.write(f"has_work={'true' if total > 0 else 'false'}\n")
-          print(f"Pending queue items: {total} -> has_work={total > 0}")
+              fh.write(f"run_health={'true' if run_health else 'false'}\n")
+          print(f"Pending queue items: {total} | min=:{now_min:02d} -> has_work={total > 0}, run_health={run_health}")
           PY
 
       - name: Checkout repository
@@ -381,7 +386,7 @@ jobs:
           del_marker_re = re.compile(r"<!--\s*NOHUB_ADMIN_DELETE:([A-Za-z0-9+/=]+)\s*-->")
           arch_path = "registry/archived_mods.json"
           rev_path = "registry/revoked.json"
-          arch = {"mods": {}}
+          arch = {"archived": {}}
           if os.path.exists(arch_path):
               try:
                   with open(arch_path, "r", encoding="utf-8") as fp:
@@ -389,8 +394,8 @@ jobs:
                       if isinstance(loaded_arch, dict):
                           arch = loaded_arch
               except Exception:
-                  arch = {"mods": {}}
-          arch_mods = arch.setdefault("mods", {}) if isinstance(arch, dict) else {}
+                  arch = {"archived": {}}
+          arch_mods = arch.setdefault("archived", {}) if isinstance(arch, dict) else {}
 
           rev = {"issued_at": now_iso, "expires_at": now_iso, "entries": [], "signature": ""}
           if os.path.exists(rev_path):
@@ -475,10 +480,12 @@ jobs:
                   for vk, sha_val in removed_shas:
                       rev_entries.append({
                           "mod_id": mod_id,
-                          "version": vk,
-                          "sha256": sha_val,
+                          "name": mod_name,
                           "reason": reason,
                           "revoked_at": now_iso,
+                          "severity": "malicious",
+                          "sha256": sha_val.lower(),
+                          "version": vk,
                       })
                       del_changed_rev = True
 
@@ -510,7 +517,7 @@ jobs:
                       canonical = json.dumps({"issued_at": rev["issued_at"], "expires_at": rev["expires_at"], "entries": rev.get("entries", [])}, sort_keys=True, separators=(",", ":")).encode("utf-8")
                       rev["signature"] = base64.b64encode(sk.sign(canonical).signature).decode("ascii")
                   with open(rev_path, "w", encoding="utf-8") as fp:
-                      json.dump(rev, fp, indent=2, ensure_ascii=False)
+                      json.dump(rev, fp, indent=2, ensure_ascii=False, sort_keys=True)
                       fp.write("\n")
               if audit_lines:
                   with open(audit_path, "a", encoding="utf-8") as fp:
@@ -551,8 +558,15 @@ jobs:
                   print(f"Could not dispatch update-stats.yml: {e}")
           PY
 
-      - name: Checkout private scanner repo for 30-min health check & daily audit
-        if: steps.check_queue.outputs.has_work == 'true'
+      - name: Checkout repository (for hourly health check when queue empty)
+        if: steps.check_queue.outputs.has_work != 'true' && steps.check_queue.outputs.run_health == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Checkout private scanner repo for health check & daily audit
+        if: steps.check_queue.outputs.run_health == 'true'
         continue-on-error: true
         uses: actions/checkout@v4
         with:
@@ -561,7 +575,7 @@ jobs:
           path: private-scanner
 
       - name: Run 30-min registry health check & bait-and-switch detector
-        if: steps.check_queue.outputs.has_work == 'true'
+        if: steps.check_queue.outputs.run_health == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -615,12 +629,29 @@ jobs:
                   subprocess.run(["git", "commit", "-m", "chore(health): 30-min cleanup & quarantine"], check=False)
                   subprocess.run(["git", "push"], check=False)
           events = hs.get("events", [])
+          ban_changed = False
           if os.path.exists("/tmp/admin_delete_events.json"):
               try:
                   with open("/tmp/admin_delete_events.json", "r", encoding="utf-8") as df:
                       del_evs = json.load(df)
                       if isinstance(del_evs, list):
                           events = del_evs + events
+                          ban_path = "private-scanner/banned_users.json"
+                          bdata = {"banned_ids": []}
+                          if os.path.exists(ban_path):
+                              with open(ban_path, "r", encoding="utf-8") as bf:
+                                  bdata = json.load(bf)
+                          bids = {int(x) for x in (bdata.get("banned_ids") or []) if str(x).isdigit()}
+                          for dev in del_evs:
+                              uid = int(dev.get("owner_id") or 0)
+                              if dev.get("ban_author") and uid > 0 and uid not in bids:
+                                  bids.add(uid)
+                                  ban_changed = True
+                          if ban_changed:
+                              bdata["banned_ids"] = sorted(bids)
+                              with open(ban_path, "w", encoding="utf-8") as bf:
+                                  json.dump(bdata, bf, indent=2, ensure_ascii=False, sort_keys=True)
+                                  bf.write("\n")
               except Exception:
                   pass
           if events:
@@ -640,7 +671,7 @@ jobs:
               subprocess.run(["python3", "private-scanner/scripts/append_daily_audit.py", "--repo-root", "private-scanner", "--kind", "health", "--event-json", json.dumps(hb)], check=False)
           subprocess.run(["git", "-C", "private-scanner", "config", "user.name", "github-actions[bot]"], check=False)
           subprocess.run(["git", "-C", "private-scanner", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
-          subprocess.run(["git", "-C", "private-scanner", "add", "state/health_strikes.json", "audits"], check=False)
+          subprocess.run(["git", "-C", "private-scanner", "add", "state/health_strikes.json", "audits", "banned_users.json"], check=False)
           if subprocess.run(["git", "-C", "private-scanner", "diff", "--cached", "--quiet"]).returncode != 0:
               subprocess.run(["git", "-C", "private-scanner", "commit", "-m", "chore(health): update strikes & daily audit"], check=False)
               subprocess.run(["git", "-C", "private-scanner", "push"], check=False)

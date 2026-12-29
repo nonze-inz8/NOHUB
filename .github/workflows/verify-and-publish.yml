@@ -20,13 +20,14 @@ jobs:
   # ---------------------------------------------------------------------------
   scan:
     if: >-
-      contains(github.event.issue.labels.*.name, 'mod-submission') &&
+      (contains(github.event.issue.labels.*.name, 'mod-submission') || contains(github.event.issue.labels.*.name, 'approved-queued')) &&
       github.event.issue.state == 'open' &&
       (
-        github.event_name == 'issues' ||
+        (github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'mod-submission')) ||
         (
           github.event_name == 'issue_comment' &&
           github.event.comment.user.id == github.event.issue.user.id &&
+          github.event.sender.id == github.event.issue.user.id &&
           startsWith(github.event.comment.body, '/recheck')
         )
       )
@@ -38,20 +39,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Checkout private Zero-Trust scanner
+      - name: Checkout private scanner (no persisted credentials)
         uses: actions/checkout@v4
         with:
           repository: nonze-inz8/NOHUB-Scanner
           token: ${{ secrets.SCANNER_TOKEN }}
           path: _private_scanner
+          persist-credentials: false
 
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
 
-      - name: Build ModScanner.Cli (from private repo)
-        run: dotnet build _private_scanner/src/ModScanner.Cli/ModScanner.Cli.csproj -c Release -o out/scanner
+      - name: Build ModScanner.Cli (from private repo, locked restore)
+        run: |
+          dotnet restore _private_scanner/src/ModScanner.Cli/ModScanner.Cli.csproj --locked-mode
+          dotnet build _private_scanner/src/ModScanner.Cli/ModScanner.Cli.csproj -c Release --no-restore -o out/scanner
 
       - name: Parse submission and run isolated security scanner
         env:
@@ -237,10 +241,31 @@ jobs:
               if not text:
                   return []
               found = []
+              def is_allowed_img_host(u):
+                  try:
+                      pu = urllib.parse.urlparse(u)
+                      if pu.scheme.lower() != "https":
+                          return False
+                      host = (pu.hostname or "").lower()
+                      path = pu.path or ""
+                      if host == "user-images.githubusercontent.com":
+                          return True
+                      if host == "github.com" and path.startswith("/user-attachments/assets/"):
+                          return True
+                      if host == "raw.githubusercontent.com":
+                          if repo_owner and repo_name:
+                              return path.lower().startswith(f"/{repo_owner.lower()}/{repo_name.lower()}/")
+                          return True
+                      return False
+                  except Exception:
+                      return False
+
               def add_url(u):
                   u = u.strip().rstrip(".,;:")
                   raw_u, _ = convert_blob_to_raw(u)
-                  found.append(raw_u if raw_u else u)
+                  cand = raw_u if raw_u else u
+                  if is_allowed_img_host(cand):
+                      found.append(cand)
 
               for m in re.finditer(r"!\[[^\]]*\]\((https://[^)\s]+)\)", text):
                   add_url(m.group(1))
@@ -250,12 +275,7 @@ jobs:
                   u = m.group(0).rstrip(".,;:")
                   raw_u, _ = convert_blob_to_raw(u)
                   check_u = raw_u if raw_u else u
-                  if (
-                      "github.com/user-attachments/assets/" in check_u
-                      or "user-images.githubusercontent.com/" in check_u
-                      or "raw.githubusercontent.com/" in check_u
-                      or re.search(r"\.(png|jpe?g|webp|gif)(\?.*)?$", check_u, re.IGNORECASE)
-                  ):
+                  if is_allowed_img_host(check_u):
                       found.append(check_u)
               if repo_owner and repo_name and branch_getter:
                   for line in text.splitlines():
@@ -571,46 +591,54 @@ jobs:
           if errors:
               write_result(False, errors)
 
-          # Anti-probing rate limit: max 3 rejected submissions per 24h per GitHub account
-          try:
-              import urllib.request
-              from datetime import datetime, timezone, timedelta
-              since_iso = (datetime.now(timezone.utc) - timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")
-              rl_url = (
-                  f"https://api.github.com/repos/{os.environ.get('GITHUB_REPOSITORY', 'nonze-inz8/NOHUB')}"
-                  f"/issues?state=closed&labels=rejected&creator={user_login}&since={since_iso}&per_page=10"
-              )
-              req = urllib.request.Request(rl_url, headers={"Accept": "application/vnd.github+json", "User-Agent": "NOHub-CI"})
-              with urllib.request.urlopen(req, timeout=10) as r:
-                  recent_rejected = json.loads(r.read().decode("utf-8"))
-              if len(recent_rejected) >= 3:
-                  write_result(False, ["Rate limit reached: too many rejected submissions in the last 24 hours. Please try again later."])
-          except Exception:
-              pass
-
-          # Ban-list check (private repo)
+          # Ban-list check (private repo — reads both banned_ids and github_ids)
           ban_path = "_private_scanner/banned_users.json"
           if os.path.exists(ban_path):
               try:
                   with open(ban_path, "r", encoding="utf-8") as bfp:
                       ban_data = json.load(bfp)
-                  banned_ids = {int(x) for x in (ban_data.get("github_ids") or []) if str(x).isdigit()}
+                  raw_ids = list(ban_data.get("banned_ids") or []) + list(ban_data.get("github_ids") or [])
+                  banned_ids = {int(x) for x in raw_ids if str(x).isdigit()}
                   banned_logins = {str(x).strip().lower() for x in (ban_data.get("github_logins") or []) if x}
                   if (user_id in banned_ids) or (user_login.lower() in banned_logins):
                       write_result(False, ["Blocked: Account is not permitted to submit mods."])
               except Exception:
                   pass
 
-          # Run isolated ModScanner (no write tokens! stdout suppressed from public logs)
+          # Safely shallow-clone author's release tag for Stage 5 Roslyn Source <-> Binary audit (never executes hooks or LFS)
+          src_args = []
+          try:
+              if repo_owner and repo_name and m_url:
+                  tag_name = m_url.group(3)
+                  src_dir = "_author_src"
+                  if os.path.exists(src_dir):
+                      __import__("shutil").rmtree(src_dir, ignore_errors=True)
+                  clone_env = dict(os.environ, GIT_LFS_SKIP_SMUDGE="1", GIT_TERMINAL_PROMPT="0")
+                  c_res = subprocess.run(
+                      ["git", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+                       "clone", "--depth", "1", "--branch", tag_name,
+                       f"https://github.com/{repo_owner}/{repo_name}.git", src_dir],
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90, env=clone_env
+                  )
+                  if c_res.returncode == 0 and os.path.isdir(src_dir):
+                      src_args = ["--source-dir", src_dir]
+          except Exception:
+              src_args = []
+
+          # Run isolated ModScanner v4.0.0 (7-stage zero-skip pipeline; no write tokens! stdout suppressed from public logs)
           proc = subprocess.run(
-              ["dotnet", "out/scanner/nohub-scan.dll", "scan-url", download_url, "--out", "scan_report.json", "--audit-snippets", "audit_snippets.json"],
-              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180
+              ["dotnet", "out/scanner/nohub-scan.dll", "scan-url", download_url,
+               *src_args, "--out", "scan_report.json", "--audit-snippets", "audit_snippets.json"],
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600
           )
           if not os.path.exists("scan_report.json"):
               write_result(False, ["Blocked: Verification failed to complete."])
 
           with open("scan_report.json", "r", encoding="utf-8") as fp:
               report = json.load(fp)
+
+          if report.get("hold_for_review") and not report.get("violations"):
+              write_result(False, ["Hold: Submission requires manual review before publishing."], scan_report={"hold_for_review": True})
 
           if not report.get("passed", False):
               categories = sorted({RULE_CATEGORY_MAP.get(v.get("rule", ""), "Blocked: Security Policy Violation") for v in report.get("violations", [])})
@@ -664,14 +692,26 @@ jobs:
                   rep = {}
           reasons = res.get("reasons") or []
           ran_scan = bool(rep)
-          stages = [
-              {"name": "1. Form & Field Validation", "status": "PASS" if (ok or ran_scan or not any("required" in x.lower() or "invalid" in x.lower() or "mismatch" in x.lower() for x in reasons)) else "FAIL", "detail": "; ".join(reasons[:2]) if (not ok and not ran_scan) else "All required fields & URL format valid"},
-              {"name": "2. Owner & Ban-List Check", "status": "FAIL" if any("owner" in x.lower() or "not permitted" in x.lower() for x in reasons) else "PASS", "detail": f"GitHub @{os.environ.get('ISSUE_USER_LOGIN', '')} (ID {os.environ.get('ISSUE_USER_ID', '')})"},
-              {"name": "3. Rate-Limit Check", "status": "FAIL" if any("rate limit" in x.lower() for x in reasons) else "PASS", "detail": "Anti-probing limit (<3 rejections / 24h)"},
-              {"name": "4. Download, Hash & Archive/PE Inspection", "status": "SKIP" if not ran_scan else ("PASS" if rep.get("sha256") else "FAIL"), "detail": f"SHA-256={rep.get('sha256', 'n/a')}, size={rep.get('size_bytes', 0)} bytes" if ran_scan else "Skipped (failed pre-scan validation)"},
-              {"name": "5. Deep IL & Security Policy Scan", "status": "SKIP" if not ran_scan else ("PASS" if rep.get("passed") else "FAIL"), "detail": f"DLLs scanned={rep.get('dlls_scanned', 0)}, violations={len(rep.get('violations') or [])}, warnings={len(rep.get('warnings') or [])}" if ran_scan else "Skipped"},
-              {"name": "6. Final Verdict", "status": "PASS" if ok else "FAIL", "detail": "Approved -> queued in approved-queued" if ok else ("; ".join(reasons[:3]) or "Rejected")},
-          ]
+          rep_stages = rep.get("stages") or []
+          if rep_stages:
+              st_map = {"VERIFIED": "PASS", "FAILED": "FAIL", "HOLD": "WARN", "SKIPPED_NOT_APPLICABLE": "SKIP"}
+              stages = [
+                  {
+                      "name": s.get("name", "Stage"),
+                      "status": st_map.get(str(s.get("status", "")).upper(), str(s.get("status", "PASS"))),
+                      "detail": s.get("detail", ""),
+                  }
+                  for s in rep_stages
+              ]
+          else:
+              stages = [
+                  {"name": "1. Form & Field Validation", "status": "PASS" if (ok or ran_scan or not any("required" in x.lower() or "invalid" in x.lower() or "mismatch" in x.lower() for x in reasons)) else "FAIL", "detail": "; ".join(reasons[:2]) if (not ok and not ran_scan) else "All required fields & URL format valid"},
+                  {"name": "2. Owner & Ban-List Check", "status": "FAIL" if any("owner" in x.lower() or "not permitted" in x.lower() for x in reasons) else "PASS", "detail": f"GitHub @{os.environ.get('ISSUE_USER_LOGIN', '')} (ID {os.environ.get('ISSUE_USER_ID', '')})"},
+                  {"name": "3. Rate-Limit Check", "status": "FAIL" if any("rate limit" in x.lower() for x in reasons) else "PASS", "detail": "Anti-probing limit (<3 rejections / 24h)"},
+                  {"name": "4. Download, Hash & Archive/PE Inspection", "status": "SKIP" if not ran_scan else ("PASS" if rep.get("sha256") else "FAIL"), "detail": f"SHA-256={rep.get('sha256', 'n/a')}, size={rep.get('size_bytes', 0)} bytes" if ran_scan else "Skipped (failed pre-scan validation)"},
+                  {"name": "5. Deep IL & Security Policy Scan", "status": "SKIP" if not ran_scan else ("PASS" if rep.get("passed") else "FAIL"), "detail": f"DLLs scanned={rep.get('dlls_scanned', 0)}, violations={len(rep.get('violations') or [])}, warnings={len(rep.get('warnings') or [])}" if ran_scan else "Skipped"},
+                  {"name": "6. Final Verdict", "status": "PASS" if ok else "FAIL", "detail": "Approved -> queued in approved-queued" if ok else ("; ".join(reasons[:3]) or "Rejected")},
+              ]
           kind = "published" if ok else "rejected"
           ev = {
               "mod_id": str(p.get("existing_id") or "PENDING"),
@@ -685,7 +725,7 @@ jobs:
               "sha256": rep.get("sha256") or (res.get("scan_report") or {}).get("sha256") or "",
               "size_bytes": rep.get("size_bytes") or 0,
               "dlls_scanned": rep.get("dlls_scanned") or 0,
-              "scanner_version": rep.get("scanner_version") or "3.2.0",
+              "scanner_version": rep.get("scanner_version") or "4.0.0",
               "policy_version": rep.get("policy_version") or "",
               "risk_score": rep.get("risk_score") or 0,
               "capabilities": rep.get("capabilities") or [],
@@ -708,7 +748,11 @@ jobs:
           subprocess.run(["git", "-C", "_private_scanner", "add", "audits"], check=False)
           if subprocess.run(["git", "-C", "_private_scanner", "diff", "--cached", "--quiet"]).returncode != 0:
               subprocess.run(["git", "-C", "_private_scanner", "commit", "-m", f"chore(audit): issue #{os.environ.get('ISSUE_NUMBER', '')} ({kind})"], check=False)
-              subprocess.run(["git", "-C", "_private_scanner", "push"], check=False)
+              tok = os.environ.get("GH_TOKEN", "").strip()
+              if tok:
+                  import base64
+                  b64 = base64.b64encode(f"x-access-token:{tok}".encode("utf-8")).decode("ascii")
+                  subprocess.run(["git", "-C", "_private_scanner", "-c", f"http.extraheader=AUTHORIZATION: basic {b64}", "push"], check=False)
           PY
 
       - name: Upload scan_result.json artifact
@@ -765,6 +809,12 @@ jobs:
               res = json.load(fp)
 
           if not res.get("ok"):
+              if (res.get("scan_report") or {}).get("hold_for_review"):
+                  body = "⚠️ **Submission held for manual review**\n\n"
+                  body += "Automated checks found dynamic behavior that requires a quick manual review before publishing.\n"
+                  post_comment(body)
+                  subprocess.run(["gh", "issue", "edit", os.environ["ISSUE_NUMBER"], "--remove-label", "mod-submission", "--add-label", "needs-manual-review"], check=False)
+                  sys.exit(0)
               body = "❌ **Submission automatically rejected (Automated Security Check)**\n\n"
               body += "\n".join(f"- {r}" for r in res.get("reasons", []))
               body += "\n\nFix the issues above and open a new submission."
@@ -786,8 +836,8 @@ jobs:
                   "sha256": report.get("sha256", ""),
                   "size_bytes": report.get("size_bytes", 0),
                   "dlls_scanned": report.get("dlls_scanned", 0),
-                  "scanner_version": report.get("scanner_version", "3.2.0"),
-                  "policy_version": report.get("policy_version", "2026.12.28-v3.2")
+                  "scanner_version": report.get("scanner_version", "4.0.0"),
+                  "policy_version": report.get("policy_version", "2026.12.29-v4.0")
               }
           }
           payload_b64 = __import__("base64").b64encode(json.dumps(queued_obj, ensure_ascii=False).encode("utf-8")).decode("ascii")

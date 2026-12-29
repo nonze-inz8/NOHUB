@@ -832,7 +832,7 @@
                         </StackPanel>
                         <DockPanel Margin="2,4,0,0">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock x:Name="SettingsUpdateStatus" Text="✓ Up to date (v2.0.0)" FontSize="12" FontWeight="Medium"
+                                <TextBlock x:Name="SettingsUpdateStatus" Text="✓ Up to date (v2.0.1)" FontSize="12" FontWeight="Medium"
                                            Foreground="{StaticResource AccentGreen}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                 <Button x:Name="InstallAppUpdateBtn" Style="{StaticResource PrimaryBtn}" Content="Update Now"
                                         Padding="14,7" Margin="0,0,8,0" Visibility="Collapsed" Click="InstallAppUpdate_Click"/>
@@ -844,7 +844,7 @@
                                 </Button>
                             </StackPanel>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="NOHub v2.0.0" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                <TextBlock Text="NOHub v2.0.1" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,3,0,0" Cursor="Hand" MouseLeftButtonUp="OpenRepoHome_Click">
                                     <TextBlock Text="by NONZE" FontSize="12" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                     <Path Data="{StaticResource GeoGitHub}" Fill="#767F8C" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/>

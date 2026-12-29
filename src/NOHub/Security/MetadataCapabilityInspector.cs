@@ -68,6 +68,12 @@ namespace NOHub.ClientGuard
             "System.AppDomain::DefineDynamicAssembly",
             "System.Type::GetTypeFromProgID",
             "System.Type::GetTypeFromCLSID",
+            "System.Type::InvokeMember",
+            "HarmonyLib.AccessTools::MethodDelegate",
+            "System.Xml.XmlReader::Create",
+            "System.Xml.XPath.XPathDocument::.ctor",
+            "System.Xml.XmlTextReader::.ctor",
+            "System.Xml.Linq.XElement::Load",
             "UnityEngine.Application::OpenURL",
             "Steamworks.SteamFriends::ActivateGameOverlayToWebPage",
             "System.Environment::GetFolderPath",
@@ -304,6 +310,26 @@ namespace NOHub.ClientGuard
                 string ns = md.GetString(tr.Namespace);
                 string nm = md.GetString(tr.Name);
                 return string.IsNullOrEmpty(ns) ? nm : $"{ns}.{nm}";
+            }
+            if (parent.Kind == HandleKind.TypeSpecification)
+            {
+                try
+                {
+                    var ts = md.GetTypeSpecification((TypeSpecificationHandle)parent);
+                    var br = md.GetBlobReader(ts.Signature);
+                    // Read generic instantiation / type spec leading element type and resolve first TypeDefOrRef
+                    while (br.RemainingBytes > 0)
+                    {
+                        byte b = br.ReadByte();
+                        if (b == (byte)SignatureTypeKind.Class || b == (byte)SignatureTypeKind.ValueType)
+                        {
+                            var h = br.ReadTypeHandle();
+                            if (h.Kind == HandleKind.TypeReference)
+                                return ResolveParentName(md, h);
+                        }
+                    }
+                }
+                catch { }
             }
             return "";
         }

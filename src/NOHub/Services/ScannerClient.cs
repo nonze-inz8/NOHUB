@@ -73,7 +73,7 @@ namespace NOHub.Scanner
         public const long MaxArchiveBytes = 500L * 1024L * 1024L;
 
         private static readonly Regex ReleaseUrlRegex = new(
-            @"^https://github\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+/releases/download/[^/\s]+/[^/\s]+\.(zip|dll|nobp)$",
+            @"^https://github\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+/releases/download/[^/\s]+/[^/\s]+\.(zip|7z|rar|dll|nobp)$",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly HashSet<string> AllowedHosts = new(StringComparer.OrdinalIgnoreCase)
@@ -94,7 +94,7 @@ namespace NOHub.Scanner
             }
             if (!ReleaseUrlRegex.IsMatch(url.Trim()))
             {
-                error = "URL must be a direct GitHub Release asset link: https://github.com/<owner>/<repo>/releases/download/<tag>/<file.(zip|dll|nobp)>";
+                error = "URL must be a direct GitHub Release asset link: https://github.com/<owner>/<repo>/releases/download/<tag>/<file.(zip|7z|rar|dll|nobp)>";
                 return false;
             }
             error = null;

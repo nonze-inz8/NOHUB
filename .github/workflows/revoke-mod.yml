@@ -89,7 +89,7 @@ jobs:
 
           def save_json(path, obj):
               with open(path, "w", encoding="utf-8") as fp:
-                  json.dump(obj, fp, indent=2, ensure_ascii=False)
+                  json.dump(obj, fp, indent=2, ensure_ascii=False, sort_keys=True)
                   fp.write("\n")
 
           mods_path = "registry/mods.json"

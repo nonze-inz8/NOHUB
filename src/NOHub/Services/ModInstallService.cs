@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 using NOHub.Models;
@@ -45,21 +46,68 @@ namespace NOHub.Services
 
         public sealed class RevokedEntry
         {
-            public string Sha256 { get; set; } = "";
-            public string ModId { get; set; } = "";
-            public string Name { get; set; } = "";
-            public string Version { get; set; } = "";
-            public string Reason { get; set; } = "";
-            public string RevokedAt { get; set; } = "";
-            public string Severity { get; set; } = "";
+            [JsonPropertyName("sha256")] public string Sha256 { get; set; } = "";
+            [JsonPropertyName("mod_id")] public string ModId { get; set; } = "";
+            [JsonPropertyName("name")] public string Name { get; set; } = "";
+            [JsonPropertyName("version")] public string Version { get; set; } = "";
+            [JsonPropertyName("reason")] public string Reason { get; set; } = "";
+            [JsonPropertyName("revoked_at")] public string RevokedAt { get; set; } = "";
+            [JsonPropertyName("severity")] public string Severity { get; set; } = "";
         }
 
         public sealed class RevokedManifest
         {
-            public string IssuedAt { get; set; } = "";
-            public string ExpiresAt { get; set; } = "";
-            public string Signature { get; set; } = "";
-            public List<RevokedEntry> Entries { get; set; } = new();
+            [JsonPropertyName("issued_at")] public string IssuedAt { get; set; } = "";
+            [JsonPropertyName("expires_at")] public string ExpiresAt { get; set; } = "";
+            [JsonPropertyName("signature")] public string Signature { get; set; } = "";
+            [JsonPropertyName("entries")] public List<RevokedEntry> Entries { get; set; } = new();
+        }
+
+        /// <summary>
+        /// Produces compact canonical JSON with sorted object keys matching Python's
+        /// json.dumps(obj, sort_keys=True, separators=(",", ":")).
+        /// </summary>
+        private static void WriteCanonicalJson(Utf8JsonWriter w, JsonElement el)
+        {
+            switch (el.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    w.WriteStartObject();
+                    foreach (var prop in el.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal))
+                    {
+                        w.WritePropertyName(prop.Name);
+                        WriteCanonicalJson(w, prop.Value);
+                    }
+                    w.WriteEndObject();
+                    break;
+                case JsonValueKind.Array:
+                    w.WriteStartArray();
+                    foreach (var item in el.EnumerateArray())
+                        WriteCanonicalJson(w, item);
+                    w.WriteEndArray();
+                    break;
+                default:
+                    el.WriteTo(w);
+                    break;
+            }
+        }
+
+        private static byte[] BuildCanonicalRevokedPayload(JsonElement root)
+        {
+            using var ms = new MemoryStream();
+            using (var w = new Utf8JsonWriter(ms, new JsonWriterOptions { Indented = false, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+            {
+                w.WriteStartObject();
+                w.WritePropertyName("entries");
+                if (root.TryGetProperty("entries", out var ent))
+                    WriteCanonicalJson(w, ent);
+                else
+                    w.WriteRawValue("[]");
+                w.WriteString("expires_at", root.TryGetProperty("expires_at", out var ep) ? ep.GetString() ?? "" : "");
+                w.WriteString("issued_at", root.TryGetProperty("issued_at", out var ip) ? ip.GetString() ?? "" : "");
+                w.WriteEndObject();
+            }
+            return ms.ToArray();
         }
 
         public static void WriteAllTextAtomic(string path, string content)
@@ -97,17 +145,16 @@ namespace NOHub.Services
                 var doc = JsonSerializer.Deserialize<RevokedManifest>(json, JsonOpts);
                 if (doc?.Entries == null || doc.Entries.Count == 0) return matched;
 
-                // Verify Ed25519 signature when present
-                if (!string.IsNullOrWhiteSpace(doc.Signature))
+                // Fail-closed Ed25519 signature + expiry check (always required)
+                if (string.IsNullOrWhiteSpace(doc.Signature)) return matched;
+                if (!DateTimeOffset.TryParse(doc.ExpiresAt, out var expDt) || expDt.ToUniversalTime() < DateTimeOffset.UtcNow)
+                    return matched;
+
+                using (var jdoc = JsonDocument.Parse(json))
                 {
-                    using var jdoc = JsonDocument.Parse(json);
-                    string issued = jdoc.RootElement.TryGetProperty("issued_at", out var ip) ? ip.GetString() ?? "" : "";
-                    string expires = jdoc.RootElement.TryGetProperty("expires_at", out var ep) ? ep.GetString() ?? "" : "";
-                    string entriesRaw = jdoc.RootElement.TryGetProperty("entries", out var ent) ? ent.GetRawText() : "[]";
-                    string canonical = $"{{\"entries\":{entriesRaw},\"expires_at\":\"{expires}\",\"issued_at\":\"{issued}\"}}";
                     byte[] pubKey = Convert.FromBase64String(OfficialEd25519PublicKeyBase64);
                     byte[] sig = Convert.FromBase64String(doc.Signature.Trim());
-                    byte[] payload = System.Text.Encoding.UTF8.GetBytes(canonical);
+                    byte[] payload = BuildCanonicalRevokedPayload(jdoc.RootElement);
                     if (pubKey.Length != 32 || sig.Length != 64 || !Chaos.NaCl.Ed25519.Verify(sig, payload, pubKey))
                         return matched;
                 }
@@ -1364,6 +1411,7 @@ namespace NOHub.Services
             if (ver?.Dependencies == null) return missing;
             foreach (string raw in ver.Dependencies)
             {
+                if (string.IsNullOrWhiteSpace(raw)) continue;
                 string key = raw.Trim().ToLowerInvariant();
                 if (key.StartsWith("bepinex") && !HasBepInEx(gameDir) && !missing.Contains("bepinex"))
                     missing.Add("bepinex");
@@ -1448,6 +1496,7 @@ namespace NOHub.Services
             var all = GetAllInstalledIncludingGameScan(gameDir);
             foreach (string raw in ver.Conflicts)
             {
+                if (string.IsNullOrWhiteSpace(raw)) continue;
                 string key = raw.Trim();
                 if (string.IsNullOrEmpty(key)) continue;
                 var hit = all.FirstOrDefault(m =>
@@ -1572,7 +1621,13 @@ namespace NOHub.Services
                 if (string.Equals(coreType, "blueprinter", StringComparison.OrdinalIgnoreCase))
                 {
                     string bpDir = Path.Combine(gameDir, "BepInEx", "plugins", "com.nikkorap.blueprinter");
-                    SafeDeleteDir(bpDir);
+                    if (Directory.Exists(bpDir))
+                    {
+                        foreach (string dll in Directory.EnumerateFiles(bpDir, "*.dll", SearchOption.TopDirectoryOnly))
+                        {
+                            try { File.Delete(dll); } catch { }
+                        }
+                    }
                 }
                 else if (string.Equals(coreType, "bepinex", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1650,7 +1705,8 @@ namespace NOHub.Services
             IProgress<(int Percent, string Label)> progress = null,
             bool installToActiveProfile = true,
             bool verifySha256 = true,
-            bool isOfficialSource = false)
+            bool isOfficialSource = false,
+            Func<string, bool> confirmWarn = null)
         {
             if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
                 return new InstallResult { Success = false, Message = "Game folder is not set." };
@@ -1719,13 +1775,14 @@ namespace NOHub.Services
                     if (mod.IsCore)
                     {
                         string pinKey = $"{mod.CoreType}@{versionKey}".ToLowerInvariant();
-                        if (OfficialCoreSha256Pins.TryGetValue(pinKey, out string hardcodedPin) &&
+                        // Fail-closed: only allow explicitly pinned official Core hashes
+                        if (!OfficialCoreSha256Pins.TryGetValue(pinKey, out string hardcodedPin) ||
                             !string.Equals(actualHash, hardcodedPin, StringComparison.OrdinalIgnoreCase))
                         {
                             return new InstallResult
                             {
                                 Success = false,
-                                Message = $"Core SHA-256 pin mismatch for {mod.Name}! Aborted."
+                                Message = $"Core SHA-256 pin missing or mismatch for {mod.Name} v{versionKey}! Aborted."
                             };
                         }
 
@@ -1765,7 +1822,7 @@ namespace NOHub.Services
                             Files = relFiles
                         };
                         SaveInstalled(m);
-                    });
+                    }, allowPatchers: true);
 
                     if (installToActiveProfile)
                         SyncActiveProfileToggle(modId, true);
@@ -1810,6 +1867,17 @@ namespace NOHub.Services
                         Message = $"Blocked by ClientCapabilityGuard ({report.Violations.Count} violation(s)): {guardReport.Findings.FirstOrDefault()?.Detail}"
                     };
                 }
+                if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Warn && confirmWarn != null)
+                {
+                    string warnSummary = string.Join("\n", guardReport.Findings
+                        .Where(x => x.Severity == "Warn")
+                        .Take(6)
+                        .Select(x => $"• [{x.Capability}] {x.File}: {x.Detail}"));
+                    if (!confirmWarn($"ClientCapabilityGuard flagged sensitive capabilities in '{mod?.Name ?? modId}':\n\n{warnSummary}\n\nContinue installing?"))
+                    {
+                        return new InstallResult { Success = false, Report = report, Message = "Installation cancelled by user after security warning." };
+                    }
+                }
 
                 progress?.Report((96, "Installing…"));
                 AtomicExtractOrCopy(downloadPath, modId, gameDir, relFiles =>
@@ -1848,7 +1916,7 @@ namespace NOHub.Services
             }
         }
 
-        public static InstallResult InstallLocalFile(string filePath, string gameDir)
+        public static InstallResult InstallLocalFile(string filePath, string gameDir, Func<string, bool> confirmWarn = null)
         {
             if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
                 return new InstallResult { Success = false, Message = "Game folder is not set." };
@@ -1871,12 +1939,24 @@ namespace NOHub.Services
                     Message = $"Local mod blocked by ClientCapabilityGuard ({report.Violations.Count} violation(s)): {guardReport.Findings.FirstOrDefault()?.Detail}"
                 };
             }
+            if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Warn && confirmWarn != null)
+            {
+                string warnSummary = string.Join("\n", guardReport.Findings
+                    .Where(x => x.Severity == "Warn")
+                    .Take(6)
+                    .Select(x => $"• [{x.Capability}] {x.File}: {x.Detail}"));
+                if (!confirmWarn($"ClientCapabilityGuard flagged sensitive capabilities in '{Path.GetFileName(filePath)}':\n\n{warnSummary}\n\nContinue installing?"))
+                {
+                    return new InstallResult { Success = false, Report = report, Message = "Local installation cancelled by user after security warning." };
+                }
+            }
 
             string rawName = Path.GetFileNameWithoutExtension(filePath);
             string safeSlug = new string(rawName.ToLowerInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray()).Trim('-');
             if (string.IsNullOrEmpty(safeSlug)) safeSlug = "mod";
-            // Attack #22 fix: namespace local mods so they NEVER collide with official numeric IDs
-            string modId = $"local:{safeSlug}";
+            // Namespace local mods without ':' so IsValidModId() always accepts them
+            string modId = $"local_{safeSlug}";
+            if (modId.Length > 64) modId = modId[..64];
 
             string displayName = report.DetectedPlugins.FirstOrDefault()?.Name ?? rawName;
             string version = report.DetectedPlugins.FirstOrDefault()?.Version ?? "local";
@@ -2054,7 +2134,7 @@ namespace NOHub.Services
             }
         }
 
-        private static List<string> AtomicExtractOrCopy(string filePath, string modId, string gameDir, Action<List<string>> commitManifest = null)
+        private static List<string> AtomicExtractOrCopy(string filePath, string modId, string gameDir, Action<List<string>> commitManifest = null, bool allowPatchers = false)
         {
             if (!IsValidModId(modId))
                 throw new InvalidOperationException($"Rejected unsafe modId '{modId}'.");
@@ -2062,6 +2142,8 @@ namespace NOHub.Services
             string ext = Path.GetExtension(filePath).ToLowerInvariant();
             string bepInExRoot = Path.Combine(gameDir, "BepInEx");
             string pluginsRoot = Path.Combine(bepInExRoot, "plugins");
+            string configRoot = Path.Combine(bepInExRoot, "config");
+            string patchersRoot = Path.Combine(bepInExRoot, "patchers");
             string bpAddonsRoot = Path.Combine(pluginsRoot, "com.nikkorap.blueprinter", "addons");
             string stageDir = Path.Combine(AppDataDir, "temp", $"stage_{Guid.NewGuid():N}");
             var relFiles = new List<string>();
@@ -2097,12 +2179,23 @@ namespace NOHub.Services
                             : (!anyDll && anyNobp ? bpAddonsRoot : pluginsRoot);
                     Directory.CreateDirectory(extractRoot);
 
+                    // Clean previously tracked files on archive update so stale files don't linger
+                    RemovePreviousModFiles(modId, gameDir);
+
                     foreach (var stagedFile in Directory.EnumerateFiles(stageDir, "*", SearchOption.AllDirectories))
                     {
                         string relToStage = Path.GetRelativePath(stageDir, stagedFile);
                         string finalDst = Path.Combine(extractRoot, relToStage);
                         if (!IsPathInsideRoot(extractRoot, finalDst, out finalDst))
                             throw new InvalidOperationException($"Zip Slip boundary escape for '{relToStage}'.");
+
+                        // Strictly enforce allowed destinations inside BepInEx (never game root, Managed, or core)
+                        bool insidePlugins = IsPathInsideRoot(pluginsRoot, finalDst, out _);
+                        bool insideConfig = IsPathInsideRoot(configRoot, finalDst, out _);
+                        bool insidePatchers = allowPatchers && IsPathInsideRoot(patchersRoot, finalDst, out _);
+                        if (!insidePlugins && !insideConfig && !insidePatchers)
+                            throw new InvalidOperationException($"Blocked unsafe archive entry outside BepInEx plugins/config: '{relToStage}'.");
+
                         string relToGame = Path.GetRelativePath(gameDir, finalDst);
                         if (IsBepInExConfigRelPath(relToGame))
                         {
@@ -2184,9 +2277,11 @@ namespace NOHub.Services
             if (!manifest.Mods.TryGetValue(modId, out var entry)) return false;
 
             bool hadError = false;
+            string bepInExRoot = Path.Combine(gameDir, "BepInEx");
             for (int i = 0; i < entry.Files.Count; i++)
             {
-                string abs = Path.Combine(gameDir, entry.Files[i]);
+                if (!IsPathInsideRoot(bepInExRoot, Path.Combine(gameDir, entry.Files[i]), out string abs))
+                    continue;
                 try
                 {
                     if (enable && abs.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
