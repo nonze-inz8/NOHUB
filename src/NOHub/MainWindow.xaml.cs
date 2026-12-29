@@ -2122,8 +2122,35 @@ namespace NOHub
             {
                 SetStatus(res.Message, warn: true);
                 if (res.Report != null && res.Report.Violations.Count > 0)
-                    new ScanResultDialog(res.Message, res.Report) { Owner = this }.ShowDialog();
-                return;
+                {
+                    var dlg = new ScanResultDialog(res.Message, res.Report, allowSkip: res.CanOverrideSecurityBlock) { Owner = this };
+                    dlg.ShowDialog();
+                    if (dlg.UserChoseSkip)
+                    {
+                        vm.IsBusy = true;
+                        res = await ModInstallService.InstallFromRegistryAsync(
+                            vm.ModId, vm.Raw, vm.SelectedVersion, ver, config.GameDir, progress,
+                            installToActiveProfile: config.InstallToActiveProfile,
+                            verifySha256: config.VerifySha256BeforeInstall,
+                            isOfficialSource: vm.Record.IsOfficial,
+                            confirmWarn: null,
+                            skipSecurityScan: true);
+                        vm.IsBusy = false;
+                        if (!res.Success)
+                        {
+                            SetStatus(res.Message, warn: true);
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        return;
+                    }
+                }
+                else
+                {
+                    return;
+                }
             }
             SetStatus(res.Message);
             UpdateEnvironmentBadges();
@@ -2201,7 +2228,13 @@ namespace NOHub
                 if (!res.Success)
                 {
                     SetStatus(res.Message, warn: true);
-                    new ScanResultDialog(res.Message, res.Report) { Owner = this }.ShowDialog();
+                    var dlg = new ScanResultDialog(res.Message, res.Report, allowSkip: res.CanOverrideSecurityBlock) { Owner = this };
+                    dlg.ShowDialog();
+                    if (dlg.UserChoseSkip)
+                    {
+                        res = await Task.Run(() => ModInstallService.InstallLocalFile(f, config.GameDir, null, skipSecurityScan: true));
+                        SetStatus(res.Message, warn: !res.Success);
+                    }
                 }
                 else
                 {
@@ -2402,7 +2435,25 @@ namespace NOHub
             {
                 SetStatus(res.Message, warn: true);
                 if (res.Report != null && res.Report.Violations.Count > 0)
-                    new ScanResultDialog(res.Message, res.Report) { Owner = this }.ShowDialog();
+                {
+                    var dlg = new ScanResultDialog(res.Message, res.Report, allowSkip: res.CanOverrideSecurityBlock) { Owner = this };
+                    dlg.ShowDialog();
+                    if (dlg.UserChoseSkip)
+                    {
+                        vm.IsUpdating = true;
+                        if (catalogVm != null) catalogVm.IsBusy = true;
+                        res = await ModInstallService.InstallFromRegistryAsync(
+                            rec.ModId, rec.Mod, vm.LatestVersion, ver, config.GameDir, progress,
+                            installToActiveProfile: config.InstallToActiveProfile,
+                            verifySha256: config.VerifySha256BeforeInstall,
+                            isOfficialSource: rec.IsOfficial,
+                            confirmWarn: null,
+                            skipSecurityScan: true);
+                        vm.IsUpdating = false;
+                        if (catalogVm != null) catalogVm.IsBusy = false;
+                        SetStatus(res.Success ? $"Updated {vm.Name} to v{vm.LatestVersion}" : res.Message, warn: !res.Success);
+                    }
+                }
             }
             else
             {

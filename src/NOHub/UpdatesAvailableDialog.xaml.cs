@@ -325,7 +325,45 @@ namespace NOHub
                 state.UpdateBtn.IsEnabled = true;
                 state.UpdateBtn.Content = "Retry";
                 if (res.Report != null && res.Report.Violations.Count > 0)
-                    new ScanResultDialog(res.Message, res.Report) { Owner = this }.ShowDialog();
+                {
+                    var dlg = new ScanResultDialog(res.Message, res.Report, allowSkip: res.CanOverrideSecurityBlock) { Owner = this };
+                    dlg.ShowDialog();
+                    if (dlg.UserChoseSkip)
+                    {
+                        vm.IsBusy = true;
+                        state.IsBusy = true;
+                        state.UpdateBtn.IsEnabled = false;
+                        var retryRes = await ModInstallService.InstallFromRegistryAsync(
+                            vm.Record.ModId, vm.Record.Mod, vm.LatestVersion, vm.Record.Mod.Versions[vm.LatestVersion],
+                            config.GameDir, progress,
+                            installToActiveProfile: config.InstallToActiveProfile,
+                            verifySha256: config.VerifySha256BeforeInstall,
+                            isOfficialSource: vm.Record.IsOfficial,
+                            confirmWarn: null,
+                            skipSecurityScan: true);
+                        vm.IsBusy = false;
+                        state.IsBusy = false;
+                        if (retryRes.Success)
+                        {
+                            state.IsUpdated = true;
+                            state.UpdateBtn.Content = "✓ Updated";
+                            state.UpdateBtn.Style = (Style)FindResource("InstalledBtn");
+                            onStateChanged?.Invoke();
+                            int remaining = rows.Count(r => !r.IsUpdated);
+                            UpdateAllBtn.Content = remaining == 0 ? "Done" : $"Update All ({remaining})";
+                            if (remaining == 0)
+                            {
+                                SkipBtn.Visibility = Visibility.Collapsed;
+                                UpdateAllBtn.Style = (Style)FindResource("InstalledBtn");
+                            }
+                        }
+                        else
+                        {
+                            state.UpdateBtn.IsEnabled = true;
+                            state.UpdateBtn.Content = "Retry";
+                        }
+                    }
+                }
             }
         }
 

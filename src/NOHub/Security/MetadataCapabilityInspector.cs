@@ -69,7 +69,6 @@ namespace NOHub.ClientGuard
             "System.Type::GetTypeFromProgID",
             "System.Type::GetTypeFromCLSID",
             "System.Type::InvokeMember",
-            "HarmonyLib.AccessTools::MethodDelegate",
             "System.Xml.XmlReader::Create",
             "System.Xml.XPath.XPathDocument::.ctor",
             "System.Xml.XmlTextReader::.ctor",
@@ -267,6 +266,9 @@ namespace NOHub.ClientGuard
                             break;
                         }
                     }
+
+                    if (fullCall.StartsWith("HarmonyLib.AccessTools::MethodDelegate", StringComparison.OrdinalIgnoreCase))
+                        report.AddWarn("HarmonyDelegate", fileLabel, $"Harmony delegate helper: {fullCall}");
 
                     if (fullCall is "System.Type::GetType" or "System.Reflection.MethodBase::Invoke" or "System.Activator::CreateInstance")
                         report.AddCapability("Reflection");

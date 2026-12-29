@@ -19,6 +19,7 @@ namespace NOHub.Services
         public bool Success { get; set; }
         public string Message { get; set; } = "";
         public ScanReport Report { get; set; }
+        public bool CanOverrideSecurityBlock { get; set; }
     }
 
     public sealed class MergedModRecord
@@ -1712,7 +1713,8 @@ namespace NOHub.Services
             bool installToActiveProfile = true,
             bool verifySha256 = true,
             bool isOfficialSource = false,
-            Func<string, bool> confirmWarn = null)
+            Func<string, bool> confirmWarn = null,
+            bool skipSecurityScan = false)
         {
             if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
                 return new InstallResult { Success = false, Message = "Game folder is not set." };
@@ -1855,33 +1857,41 @@ namespace NOHub.Services
                 }
 
                 // Run independent ClientCapabilityGuard v1.1.0 (System.Reflection.Metadata + Windows AMSI)
-                var guardReport = NOHub.ClientGuard.ClientPackageGuard.EvaluateFile(downloadPath, runAmsi: true);
-                var report = new ScanReport
+                ScanReport report = null;
+                if (!skipSecurityScan)
                 {
-                    Sha256 = actualHash3p,
-                    SizeBytes = guardReport.SizeBytes,
-                    ScannerVersion = "ClientCapabilityGuard/1.1.0"
-                };
-                if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Block)
-                {
-                    foreach (var f in guardReport.Findings.Where(x => x.Severity == "Block"))
-                        report.Violations.Add(new ScanViolation(f.Capability, "Critical", f.File, f.Capability, f.Detail));
-                    return new InstallResult
+                    var guardReport = NOHub.ClientGuard.ClientPackageGuard.EvaluateFile(downloadPath, runAmsi: true);
+                    report = new ScanReport
                     {
-                        Success = false,
-                        Report = report,
-                        Message = $"Blocked by ClientCapabilityGuard ({report.Violations.Count} violation(s)): {guardReport.Findings.FirstOrDefault()?.Detail}"
+                        Sha256 = actualHash3p,
+                        SizeBytes = guardReport.SizeBytes,
+                        ScannerVersion = "ClientCapabilityGuard/1.1.0"
                     };
-                }
-                if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Warn && confirmWarn != null)
-                {
-                    string warnSummary = string.Join("\n", guardReport.Findings
-                        .Where(x => x.Severity == "Warn")
-                        .Take(6)
-                        .Select(x => $"• [{x.Capability}] {x.File}: {x.Detail}"));
-                    if (!confirmWarn($"ClientCapabilityGuard flagged sensitive capabilities in '{mod?.Name ?? modId}':\n\n{warnSummary}\n\nContinue installing?"))
+                    if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Block)
                     {
-                        return new InstallResult { Success = false, Report = report, Message = "Installation cancelled by user after security warning." };
+                        foreach (var f in guardReport.Findings.Where(x => x.Severity == "Block"))
+                            report.Violations.Add(new ScanViolation(f.Capability, "Critical", f.File, f.Capability, f.Detail));
+                        string blockDetail = guardReport.Findings.FirstOrDefault(x => x.Severity == "Block")?.Detail
+                                             ?? guardReport.Findings.FirstOrDefault()?.Detail;
+                        bool canSkip = guardReport.AmsiState != NOHub.ClientGuard.AmsiState.MalwareDetected;
+                        return new InstallResult
+                        {
+                            Success = false,
+                            Report = report,
+                            CanOverrideSecurityBlock = canSkip,
+                            Message = $"Blocked by ClientCapabilityGuard ({report.Violations.Count} violation(s)): {blockDetail}"
+                        };
+                    }
+                    if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Warn && confirmWarn != null)
+                    {
+                        string warnSummary = string.Join("\n", guardReport.Findings
+                            .Where(x => x.Severity == "Warn")
+                            .Take(6)
+                            .Select(x => $"• [{x.Capability}] {x.File}: {x.Detail}"));
+                        if (!confirmWarn($"ClientCapabilityGuard flagged sensitive capabilities in '{mod?.Name ?? modId}':\n\n{warnSummary}\n\nContinue installing?"))
+                        {
+                            return new InstallResult { Success = false, Report = report, Message = "Installation cancelled by user after security warning." };
+                        }
                     }
                 }
 
@@ -1922,38 +1932,46 @@ namespace NOHub.Services
             }
         }
 
-        public static InstallResult InstallLocalFile(string filePath, string gameDir, Func<string, bool> confirmWarn = null)
+        public static InstallResult InstallLocalFile(string filePath, string gameDir, Func<string, bool> confirmWarn = null, bool skipSecurityScan = false)
         {
             if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
                 return new InstallResult { Success = false, Message = "Game folder is not set." };
 
-            var guardReport = NOHub.ClientGuard.ClientPackageGuard.EvaluateFile(filePath, runAmsi: true);
-            var report = new ScanReport
+            ScanReport report = null;
+            if (!skipSecurityScan)
             {
-                Sha256 = guardReport.Sha256,
-                SizeBytes = guardReport.SizeBytes,
-                ScannerVersion = "ClientCapabilityGuard/1.1.0"
-            };
-            if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Block)
-            {
-                foreach (var f in guardReport.Findings.Where(x => x.Severity == "Block"))
-                    report.Violations.Add(new ScanViolation(f.Capability, "Critical", f.File, f.Capability, f.Detail));
-                return new InstallResult
+                var guardReport = NOHub.ClientGuard.ClientPackageGuard.EvaluateFile(filePath, runAmsi: true);
+                report = new ScanReport
                 {
-                    Success = false,
-                    Report = report,
-                    Message = $"Local mod blocked by ClientCapabilityGuard ({report.Violations.Count} violation(s)): {guardReport.Findings.FirstOrDefault()?.Detail}"
+                    Sha256 = guardReport.Sha256,
+                    SizeBytes = guardReport.SizeBytes,
+                    ScannerVersion = "ClientCapabilityGuard/1.1.0"
                 };
-            }
-            if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Warn && confirmWarn != null)
-            {
-                string warnSummary = string.Join("\n", guardReport.Findings
-                    .Where(x => x.Severity == "Warn")
-                    .Take(6)
-                    .Select(x => $"• [{x.Capability}] {x.File}: {x.Detail}"));
-                if (!confirmWarn($"ClientCapabilityGuard flagged sensitive capabilities in '{Path.GetFileName(filePath)}':\n\n{warnSummary}\n\nContinue installing?"))
+                if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Block)
                 {
-                    return new InstallResult { Success = false, Report = report, Message = "Local installation cancelled by user after security warning." };
+                    foreach (var f in guardReport.Findings.Where(x => x.Severity == "Block"))
+                        report.Violations.Add(new ScanViolation(f.Capability, "Critical", f.File, f.Capability, f.Detail));
+                    string blockDetail = guardReport.Findings.FirstOrDefault(x => x.Severity == "Block")?.Detail
+                                         ?? guardReport.Findings.FirstOrDefault()?.Detail;
+                    bool canSkip = guardReport.AmsiState != NOHub.ClientGuard.AmsiState.MalwareDetected;
+                    return new InstallResult
+                    {
+                        Success = false,
+                        Report = report,
+                        CanOverrideSecurityBlock = canSkip,
+                        Message = $"Local mod blocked by ClientCapabilityGuard ({report.Violations.Count} violation(s)): {blockDetail}"
+                    };
+                }
+                if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Warn && confirmWarn != null)
+                {
+                    string warnSummary = string.Join("\n", guardReport.Findings
+                        .Where(x => x.Severity == "Warn")
+                        .Take(6)
+                        .Select(x => $"• [{x.Capability}] {x.File}: {x.Detail}"));
+                    if (!confirmWarn($"ClientCapabilityGuard flagged sensitive capabilities in '{Path.GetFileName(filePath)}':\n\n{warnSummary}\n\nContinue installing?"))
+                    {
+                        return new InstallResult { Success = false, Report = report, Message = "Local installation cancelled by user after security warning." };
+                    }
                 }
             }
 

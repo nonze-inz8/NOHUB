@@ -8,10 +8,10 @@
         UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
         KeyDown="Window_KeyDown">
-    <Border Background="#F5111315" BorderBrush="#6B2A2F" BorderThickness="1"
+    <Border Background="{DynamicResource WindowBg}" BorderBrush="{DynamicResource DangerBorder}" BorderThickness="1"
             CornerRadius="12" Margin="14" Padding="20,18,20,16">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.55" Color="#000000"/>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.45" Color="#000000"/>
         </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
@@ -21,29 +21,29 @@
             </Grid.RowDefinitions>
 
             <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                <Button DockPanel.Dock="Right" Style="{StaticResource HeaderIconBtn}" Click="Close_Click">
-                    <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoClose}" Stroke="#B8BFC9" Width="11" Height="11"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource HeaderIconBtn}" VerticalAlignment="Top" Click="Close_Click">
+                    <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoClose}" Fill="{DynamicResource TextSecondary}"/>
                 </Button>
                 <StackPanel>
-                    <TextBlock Text="Blocked by Security Scanner" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource DangerRed}"/>
-                    <TextBlock x:Name="SubtitleText" Text="" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                    <TextBlock Text="Blocked by Security Scanner" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource DangerRed}"/>
+                    <TextBlock x:Name="SubtitleText" Text="" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
             </DockPanel>
 
-            <Border Grid.Row="1" Background="#121518" BorderBrush="#262A30" BorderThickness="1" CornerRadius="8" Padding="8" MaxHeight="290">
+            <Border Grid.Row="1" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="8" Padding="8" MaxHeight="290">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ItemsControl x:Name="ViolationsList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="#171A1E" BorderBrush="#40232A" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,0,0,6">
+                                <Border Background="{DynamicResource SurfaceCard}" BorderBrush="{DynamicResource DangerBorder}" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,0,0,6">
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,2">
-                                            <Border DockPanel.Dock="Left" Background="#28F87171" BorderBrush="#66F87171" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,8,0">
-                                                <TextBlock Text="{Binding Rule}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource DangerRed}"/>
+                                            <Border DockPanel.Dock="Left" Background="{DynamicResource DangerBg}" BorderBrush="{DynamicResource DangerBorder}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding Rule}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource DangerFg}"/>
                                             </Border>
-                                            <TextBlock Text="{Binding Target}" FontSize="11" FontWeight="SemiBold" FontFamily="Consolas" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Target}" FontSize="11" FontWeight="SemiBold" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
                                         </DockPanel>
-                                        <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
@@ -53,8 +53,12 @@
             </Border>
 
             <DockPanel Grid.Row="2" Margin="0,14,0,0">
-                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryBtn}" Content="Close" Padding="18,7" Click="Close_Click"/>
-                <TextBlock Text="Nothing was written to your game folder." FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="SkipBtn" Style="{StaticResource DangerPillBtn}" Content="Skip &amp; Install (Risk)" Padding="14,7" Margin="0,0,8,0"
+                            Visibility="Collapsed" ToolTip="Bypass ClientCapabilityGuard for this install at your own risk (SHA-256 checks still apply)" Click="Skip_Click"/>
+                    <Button Style="{StaticResource SecondaryBtn}" Content="Close" Padding="18,7" Click="Close_Click"/>
+                </StackPanel>
+                <TextBlock Text="Nothing was written to your game folder." FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
             </DockPanel>
         </Grid>
     </Border>
