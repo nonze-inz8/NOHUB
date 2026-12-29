@@ -124,15 +124,19 @@ namespace NOHub
         private static readonly Brush CoreDefFg = FreezeBrush(new SolidColorBrush(Color.FromRgb(0xD4, 0xD4, 0xD8)));
         private static Brush FreezeBrush(SolidColorBrush b) { b.Freeze(); return b; }
 
+        private static readonly Brush NeutralCatBg = FreezeBrush(new SolidColorBrush(Color.FromRgb(0x20, 0x24, 0x2A)));
+        private static readonly Brush NeutralCatBorder = FreezeBrush(new SolidColorBrush(Color.FromRgb(0x2E, 0x34, 0x3D)));
+        private static readonly Brush NeutralCatFg = FreezeBrush(new SolidColorBrush(Color.FromRgb(0xB8, 0xBF, 0xC9)));
+
         public Brush InlineBadgeBg => Raw.IsCore
             ? (string.Equals(CoreBadgeText, "Required", StringComparison.OrdinalIgnoreCase) ? CoreReqBg : CoreDefBg)
-            : CategoryBg;
+            : NeutralCatBg;
         public Brush InlineBadgeBorder => Raw.IsCore
             ? (string.Equals(CoreBadgeText, "Required", StringComparison.OrdinalIgnoreCase) ? CoreReqBorder : CoreDefBorder)
-            : CategoryBorder;
+            : NeutralCatBorder;
         public Brush InlineBadgeFg => Raw.IsCore
             ? (string.Equals(CoreBadgeText, "Required", StringComparison.OrdinalIgnoreCase) ? CoreReqFg : CoreDefFg)
-            : CategoryFg;
+            : NeutralCatFg;
 
         public string AuthorLine => Raw.IsCore
             ? $"Official Core  ·  by {Raw.Author}"
@@ -199,6 +203,7 @@ namespace NOHub
         public Visibility InstalledControlsVisibility => !IsBusy && IsInstalled && !HasUpdate ? Visibility.Visible : Visibility.Collapsed;
         public Visibility CardToggleVisibility => !Raw.IsCore ? Visibility.Visible : Visibility.Collapsed;
         public Visibility CardCoreLockVisibility => Raw.IsCore ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility CardDeleteVisibility => !Raw.IsCore ? Visibility.Visible : Visibility.Collapsed;
         public Visibility UpdateBtnVisibility => !IsBusy && HasUpdate ? Visibility.Visible : Visibility.Collapsed;
         public Visibility DownloadBtnVisibility => !IsBusy && !IsInstalled ? Visibility.Visible : Visibility.Collapsed;
 
@@ -207,14 +212,15 @@ namespace NOHub
             Notify(nameof(HasUpdate));
             Notify(nameof(BusyVisibility));
             Notify(nameof(InstalledControlsVisibility));
+            Notify(nameof(CardDeleteVisibility));
             Notify(nameof(UpdateBtnVisibility));
             Notify(nameof(DownloadBtnVisibility));
         }
 
         private static string FormatCompact(long n) =>
-            n >= 1_000_000 ? $"{n / 1_000_000.0:0.#}M" :
-            n >= 1_000 ? $"{n / 1_000.0:0.#}K" :
-            n.ToString();
+            n >= 1_000_000 ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.#}M", n / 1_000_000.0) :
+            n >= 1_000 ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.#}K", n / 1_000.0) :
+            n.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         public event PropertyChangedEventHandler PropertyChanged;
         private void Notify(string p) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
@@ -477,7 +483,8 @@ namespace NOHub
         private System.Windows.Threading.DispatcherTimer liveSyncTimer;
         private string lastSyncSlotKey = "";
         private bool wasViewingNews;
-        private const string CurrentAppVersion = "2.0.0";
+        private static readonly string CurrentAppVersion =
+            typeof(MainWindow).Assembly.GetName().Version is Version v ? $"{v.Major}.{v.Minor}.{v.Build}" : "2.0.2";
 
         private static readonly string[] SplashTips =
         {
@@ -600,9 +607,17 @@ namespace NOHub
             profiles = ModInstallService.LoadProfiles();
 
             SettingsGameDir.Text = string.IsNullOrWhiteSpace(config.GameDir) ? "Not detected — click Browse" : config.GameDir;
+            SettingsAppVersionText.Text = $"NOHub v{CurrentAppVersion}";
+            SettingsUpdateStatus.Text = $"✓ Up to date (v{CurrentAppVersion})";
             ChkAutoUpdate.IsChecked = config.AutoCheckUpdatesOnLaunch;
             ChkMinimizeTray.IsChecked = config.MinimizeToTrayOnClose;
             ChkActiveProfile.IsChecked = config.InstallToActiveProfile;
+
+            InitColorWheel();
+            if (!string.IsNullOrWhiteSpace(config.AccentColorHex) && TryParseHexColor(config.AccentColorHex, out Color savedAccent))
+                ApplyAccentColor(savedAccent, saveConfig: false, syncWheel: true);
+            else
+                ApplyAccentColor(Color.FromRgb(0xE8, 0x63, 0x1A), saveConfig: false, syncWheel: true);
 
             NewsList.ItemsSource = newsItems;
             CatalogList.ItemsSource = catalogItems;
@@ -1164,25 +1179,18 @@ namespace NOHub
                 var iconPath = new System.Windows.Shapes.Path
                 {
                     Data = (Geometry)FindResource(geoKey),
-                    StrokeThickness = 2.0,
-                    StrokeStartLineCap = PenLineCap.Round,
-                    StrokeEndLineCap = PenLineCap.Round,
-                    StrokeLineJoin = PenLineJoin.Round,
-                    SnapsToDevicePixels = true
-                };
-                iconPath.SetBinding(System.Windows.Shapes.Shape.StrokeProperty,
-                    new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(RadioButton), 1) });
-                var iconCanvas = new Canvas { Width = 24, Height = 24 };
-                iconCanvas.Children.Add(iconPath);
-                var iconBox = new Viewbox
-                {
-                    Width = 15,
-                    Height = 15,
+                    Width = 16,
+                    Height = 16,
+                    Stretch = Stretch.None,
                     Margin = new Thickness(0, 0, 9, 0),
                     VerticalAlignment = VerticalAlignment.Center,
-                    Child = iconCanvas
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    UseLayoutRounding = true,
+                    SnapsToDevicePixels = true
                 };
-                sp.Children.Add(iconBox);
+                iconPath.SetBinding(System.Windows.Shapes.Shape.FillProperty,
+                    new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(RadioButton), 1) });
+                sp.Children.Add(iconPath);
                 sp.Children.Add(new TextBlock { Text = cat, VerticalAlignment = VerticalAlignment.Center });
                 dp.Children.Add(sp);
 
@@ -2338,6 +2346,30 @@ namespace NOHub
             SetStatus($"{vm.Name} {(vm.IsEnabled ? "enabled" : "disabled")} (unsaved)");
         }
 
+        private void InstalledMoreMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.Tag is not InstalledRowVm vm) return;
+            var cm = new ContextMenu { PlacementTarget = btn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            var folderItem = new MenuItem { Header = "Open Folder" };
+            folderItem.Click += (_, _) =>
+            {
+                btn.Tag = vm;
+                InstalledFolder_Click(btn, new RoutedEventArgs());
+            };
+            cm.Items.Add(folderItem);
+            if (vm.RemoveVisibility == Visibility.Visible)
+            {
+                var removeItem = new MenuItem { Header = "Remove Mod", Foreground = new SolidColorBrush(Color.FromRgb(0xFC, 0xA5, 0xA5)) };
+                removeItem.Click += (_, _) =>
+                {
+                    btn.Tag = vm;
+                    InstalledRemove_Click(btn, new RoutedEventArgs());
+                };
+                cm.Items.Add(removeItem);
+            }
+            cm.IsOpen = true;
+        }
+
         private void InstalledFolder_Click(object sender, RoutedEventArgs e)
         {
             if (sender is not Button btn || btn.Tag is not InstalledRowVm vm) return;
@@ -2494,12 +2526,7 @@ namespace NOHub
 
                 if (!string.IsNullOrEmpty(latest.DownloadUrl))
                 {
-                    string notes = (latest.ReleaseNotes ?? "").Trim();
-                    if (notes.Length > 420) notes = notes[..420].TrimEnd() + "…";
-                    string msg = $"A new version of NOHub is available: v{CurrentAppVersion} → {latest.TagName}\n\n"
-                               + (string.IsNullOrEmpty(notes) ? "" : $"{notes}\n\n")
-                               + "Your settings, installed list, and profiles inside data\\ will be preserved.";
-                    if (ConfirmDarkDialog($"NOHub {latest.TagName} Available", msg, "Update & Restart", "Later", "AccentAmber"))
+                    if (ShowUpdateAvailableDialog(latest))
                         await RunAppSelfUpdateAsync(latest);
                 }
             }
@@ -2512,29 +2539,223 @@ namespace NOHub
             }
         }
 
+        private bool ShowUpdateAvailableDialog(ModInstallService.AppReleaseInfo release)
+        {
+            bool accepted = false;
+            var dlg = new Window
+            {
+                Owner = this,
+                Title = $"NOHub {release.TagName} Available",
+                Width = 520,
+                SizeToContent = SizeToContent.Height,
+                MaxHeight = 560,
+                WindowStyle = WindowStyle.None,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Background = (Brush)FindResource("WindowBg"),
+                Foreground = (Brush)FindResource("TextPrimary"),
+                FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"),
+                UseLayoutRounding = true,
+                SnapsToDevicePixels = true
+            };
+
+            var root = new StackPanel { Margin = new Thickness(24, 20, 24, 18) };
+            var header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            header.Children.Add(new System.Windows.Shapes.Path
+            {
+                Data = (Geometry)FindResource("GeoAlertTriangle"),
+                Fill = (Brush)FindResource("AccentAmber"),
+                Width = 16, Height = 16, Stretch = Stretch.None,
+                Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center
+            });
+            header.Children.Add(new TextBlock
+            {
+                Text = $"NOHub {release.TagName} Available",
+                FontSize = 16, FontWeight = FontWeights.Bold,
+                Foreground = (Brush)FindResource("TextPrimary"), VerticalAlignment = VerticalAlignment.Center
+            });
+            root.Children.Add(header);
+
+            root.Children.Add(new TextBlock
+            {
+                Text = $"Version v{CurrentAppVersion} → {release.TagName}",
+                FontSize = 12, Foreground = (Brush)FindResource("TextMuted"),
+                Margin = new Thickness(0, 0, 0, 12)
+            });
+
+            string notes = string.IsNullOrWhiteSpace(release.ReleaseNotes)
+                ? "Bug fixes and stability improvements."
+                : release.ReleaseNotes.Trim();
+            var doc = BuildMarkdownFlowDocument(notes);
+            var viewer = new FlowDocumentScrollViewer
+            {
+                Document = doc,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                MaxHeight = 280,
+                IsToolBarVisible = false,
+                Background = (Brush)FindResource("SurfaceSubtle"),
+                Margin = new Thickness(0)
+            };
+            root.Children.Add(new Border
+            {
+                Background = (Brush)FindResource("SurfaceSubtle"),
+                BorderBrush = (Brush)FindResource("BorderHairline"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(4),
+                Child = viewer,
+                Margin = new Thickness(0, 0, 0, 12)
+            });
+
+            root.Children.Add(new TextBlock
+            {
+                Text = "Your settings, installed list, and profiles inside data\\ will be preserved.",
+                FontSize = 11.5, Foreground = (Brush)FindResource("TextMuted"),
+                Margin = new Thickness(0, 0, 0, 14)
+            });
+
+            var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var laterBtn = new Button { Content = "Later", Style = (Style)FindResource("SecondaryBtn"), Padding = new Thickness(16, 7, 16, 7), Margin = new Thickness(0, 0, 8, 0) };
+            laterBtn.Click += (_, _) => { accepted = false; dlg.Close(); };
+            var updateBtn = new Button { Content = "Update & Restart", Style = (Style)FindResource("PrimaryBtn"), Padding = new Thickness(16, 7, 16, 7) };
+            updateBtn.Click += (_, _) => { accepted = true; dlg.Close(); };
+            footer.Children.Add(laterBtn);
+            footer.Children.Add(updateBtn);
+            root.Children.Add(footer);
+
+            dlg.Content = new Border
+            {
+                BorderBrush = (Brush)FindResource("BorderHi"),
+                BorderThickness = new Thickness(1),
+                Background = (Brush)FindResource("WindowBg"),
+                Child = root
+            };
+            ModalDimOverlay.Visibility = Visibility.Visible;
+            try
+            {
+                dlg.ShowDialog();
+            }
+            finally
+            {
+                ModalDimOverlay.Visibility = Visibility.Collapsed;
+            }
+            return accepted;
+        }
+
+        private static System.Windows.Documents.FlowDocument BuildMarkdownFlowDocument(string md)
+        {
+            var doc = new System.Windows.Documents.FlowDocument
+            {
+                PagePadding = new Thickness(12, 10, 12, 10),
+                FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"),
+                FontSize = 12.5,
+                Foreground = new SolidColorBrush(Color.FromRgb(0xC8, 0xCF, 0xDA))
+            };
+            var lines = (md ?? "").Replace("\r\n", "\n").Split('\n');
+            foreach (var raw in lines)
+            {
+                string line = raw.TrimEnd();
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                var p = new System.Windows.Documents.Paragraph { Margin = new Thickness(0, 2, 0, 4), LineHeight = 18 };
+                if (line.StartsWith("### "))
+                {
+                    p.Margin = new Thickness(0, 8, 0, 3);
+                    p.FontSize = 13;
+                    p.FontWeight = FontWeights.SemiBold;
+                    p.Foreground = new SolidColorBrush(Color.FromRgb(0xF3, 0xF4, 0xF6));
+                    AddInlineMarkdown(p, line[4..].Trim());
+                }
+                else if (line.StartsWith("## "))
+                {
+                    p.Margin = new Thickness(0, 4, 0, 6);
+                    p.FontSize = 14;
+                    p.FontWeight = FontWeights.Bold;
+                    p.Foreground = new SolidColorBrush(Color.FromRgb(0xF3, 0xF4, 0xF6));
+                    AddInlineMarkdown(p, line[3..].Trim());
+                }
+                else if (line.StartsWith("# "))
+                {
+                    p.Margin = new Thickness(0, 2, 0, 6);
+                    p.FontSize = 15;
+                    p.FontWeight = FontWeights.Bold;
+                    p.Foreground = new SolidColorBrush(Color.FromRgb(0xF3, 0xF4, 0xF6));
+                    AddInlineMarkdown(p, line[2..].Trim());
+                }
+                else if (line.TrimStart().StartsWith("- ") || line.TrimStart().StartsWith("* "))
+                {
+                    p.Margin = new Thickness(12, 1, 0, 3);
+                    p.Inlines.Add(new System.Windows.Documents.Run("• ") { Foreground = new SolidColorBrush(Color.FromRgb(0x9C, 0xA3, 0xAF)) });
+                    AddInlineMarkdown(p, line.TrimStart()[2..].Trim());
+                }
+                else
+                {
+                    AddInlineMarkdown(p, line.Trim());
+                }
+                doc.Blocks.Add(p);
+            }
+            return doc;
+        }
+
+        private static void AddInlineMarkdown(System.Windows.Documents.Paragraph p, string text)
+        {
+            var rx = new System.Text.RegularExpressions.Regex(@"(\*\*[^*]+\*\*|`[^`]+`)");
+            int idx = 0;
+            foreach (System.Text.RegularExpressions.Match m in rx.Matches(text))
+            {
+                if (m.Index > idx)
+                    p.Inlines.Add(new System.Windows.Documents.Run(text[idx..m.Index]));
+                string tok = m.Value;
+                if (tok.StartsWith("**") && tok.EndsWith("**") && tok.Length > 4)
+                {
+                    p.Inlines.Add(new System.Windows.Documents.Bold(new System.Windows.Documents.Run(tok[2..^2]))
+                    {
+                        Foreground = new SolidColorBrush(Color.FromRgb(0xF3, 0xF4, 0xF6))
+                    });
+                }
+                else if (tok.StartsWith('`') && tok.EndsWith('`') && tok.Length > 2)
+                {
+                    p.Inlines.Add(new System.Windows.Documents.Run($" {tok[1..^1]} ")
+                    {
+                        FontFamily = new FontFamily("Consolas"),
+                        FontSize = 11.5,
+                        Background = new SolidColorBrush(Color.FromRgb(0x20, 0x24, 0x2A)),
+                        Foreground = new SolidColorBrush(Color.FromRgb(0xE5, 0xE7, 0xEB))
+                    });
+                }
+                idx = m.Index + m.Length;
+            }
+            if (idx < text.Length)
+                p.Inlines.Add(new System.Windows.Documents.Run(text[idx..]));
+        }
+
         private async Task RunAppSelfUpdateAsync(ModInstallService.AppReleaseInfo release)
         {
             if (isUpdatingApp || release == null) return;
             isUpdatingApp = true;
             InstallAppUpdateBtn.IsEnabled = false;
+
+            var progWin = new UpdateProgressWindow(release.TagName);
+            this.Hide();
+            progWin.Show();
+
             var prog = new Progress<(int Percent, string Label)>(p =>
             {
-                SettingsUpdateStatus.Text = p.Label;
-                SettingsUpdateStatus.Foreground = (Brush)FindResource("AccentAmber");
-                InstallAppUpdateBtn.Content = $"{p.Percent}%";
-                SetStatus($"NOHub update: {p.Label}");
+                progWin.UpdateProgress(p.Percent, p.Label);
             });
 
             var (ok, message) = await ModInstallService.DownloadAndApplyPortableUpdateAsync(release, prog);
             if (ok)
             {
-                SetStatus(message);
-                await Task.Delay(250);
+                progWin.UpdateProgress(100, "Restarting NOHub…");
+                await Task.Delay(260);
                 isRealExit = true;
+                progWin.Close();
                 Application.Current.Shutdown();
             }
             else
             {
+                progWin.Close();
+                this.Show();
                 isUpdatingApp = false;
                 InstallAppUpdateBtn.IsEnabled = true;
                 InstallAppUpdateBtn.Content = $"Update to {release.TagName}";
@@ -2542,6 +2763,213 @@ namespace NOHub
                 SettingsUpdateStatus.Foreground = (Brush)FindResource("DangerRed");
                 SetStatus(message, warn: true);
             }
+        }
+
+        // -------- Settings Customization: Interactive HSV Color Wheel --------
+        private bool isDraggingWheel;
+        private bool isUpdatingColorUi;
+        private double currentHue = 21.0;
+        private double currentSat = 0.90;
+        private double currentVal = 0.91;
+
+        private void InitColorWheel()
+        {
+            const int size = 136;
+            var wb = new System.Windows.Media.Imaging.WriteableBitmap(size, size, 96, 96, PixelFormats.Bgra32, null);
+            byte[] px = new byte[size * size * 4];
+            double r = size / 2.0;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    double dx = x - r + 0.5;
+                    double dy = y - r + 0.5;
+                    double dist = Math.Sqrt(dx * dx + dy * dy);
+                    int i = (y * size + x) * 4;
+                    if (dist > r)
+                    {
+                        px[i + 3] = 0;
+                        continue;
+                    }
+                    double angle = Math.Atan2(dy, dx) * 180.0 / Math.PI;
+                    if (angle < 0) angle += 360.0;
+                    double sat = Math.Clamp(dist / r, 0, 1);
+                    Color c = HsvToColor(angle, sat, 1.0);
+                    double alpha = dist > r - 1.2 ? Math.Clamp((r - dist) / 1.2, 0, 1) : 1.0;
+                    px[i] = c.B;
+                    px[i + 1] = c.G;
+                    px[i + 2] = c.R;
+                    px[i + 3] = (byte)(alpha * 255);
+                }
+            }
+            wb.WritePixels(new Int32Rect(0, 0, size, size), px, size * 4, 0);
+            wb.Freeze();
+            ColorWheelImg.Source = wb;
+        }
+
+        private void ColorWheel_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            isDraggingWheel = true;
+            ColorWheelCanvas.CaptureMouse();
+            PickColorAtPoint(e.GetPosition(ColorWheelCanvas));
+        }
+
+        private void ColorWheel_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (isDraggingWheel)
+                PickColorAtPoint(e.GetPosition(ColorWheelCanvas));
+        }
+
+        private void ColorWheel_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (!isDraggingWheel) return;
+            isDraggingWheel = false;
+            ColorWheelCanvas.ReleaseMouseCapture();
+            ApplyAccentColor(HsvToColor(currentHue, currentSat, currentVal), saveConfig: true, syncWheel: false);
+        }
+
+        private void PickColorAtPoint(Point pt)
+        {
+            const double r = 68.0;
+            double dx = pt.X - r;
+            double dy = pt.Y - r;
+            double dist = Math.Sqrt(dx * dx + dy * dy);
+            if (dist > r)
+            {
+                dx = dx * r / dist;
+                dy = dy * r / dist;
+                dist = r;
+            }
+            double angle = Math.Atan2(dy, dx) * 180.0 / Math.PI;
+            if (angle < 0) angle += 360.0;
+            currentHue = angle;
+            currentSat = Math.Clamp(dist / r, 0, 1);
+            Canvas.SetLeft(ColorWheelThumb, r + dx - 7);
+            Canvas.SetTop(ColorWheelThumb, r + dy - 7);
+            ApplyAccentColor(HsvToColor(currentHue, currentSat, currentVal), saveConfig: false, syncWheel: false);
+        }
+
+        private void ColorBrightnessSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (isUpdatingColorUi || !IsLoaded) return;
+            currentVal = e.NewValue;
+            ApplyAccentColor(HsvToColor(currentHue, currentSat, currentVal), saveConfig: true, syncWheel: false);
+        }
+
+        private void AccentHexBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+                ApplyHexFromBox();
+        }
+
+        private void AccentHexBox_LostFocus(object sender, RoutedEventArgs e) => ApplyHexFromBox();
+
+        private void ApplyHexFromBox()
+        {
+            if (TryParseHexColor(AccentHexBox.Text, out Color c))
+                ApplyAccentColor(c, saveConfig: true, syncWheel: true);
+        }
+
+        private void PresetAccent_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button b && b.Tag is string hex && TryParseHexColor(hex, out Color c))
+                ApplyAccentColor(c, saveConfig: true, syncWheel: true);
+        }
+
+        private void ResetAccentColor_Click(object sender, RoutedEventArgs e)
+        {
+            ApplyAccentColor(Color.FromRgb(0xE8, 0x63, 0x1A), saveConfig: true, syncWheel: true);
+        }
+
+        private void ApplyAccentColor(Color baseCol, bool saveConfig, bool syncWheel)
+        {
+            isUpdatingColorUi = true;
+            try
+            {
+                ColorToHsv(baseCol, out double h, out double s, out double v);
+                if (syncWheel)
+                {
+                    currentHue = h;
+                    currentSat = s;
+                    currentVal = Math.Clamp(v, 0.35, 1.0);
+                    ColorBrightnessSlider.Value = currentVal;
+                    double rad = currentHue * Math.PI / 180.0;
+                    double dist = currentSat * 68.0;
+                    Canvas.SetLeft(ColorWheelThumb, 68.0 + Math.Cos(rad) * dist - 7);
+                    Canvas.SetTop(ColorWheelThumb, 68.0 + Math.Sin(rad) * dist - 7);
+                }
+
+                Color hoverCol = HsvToColor(h, Math.Max(0, s * 0.88), Math.Min(1.0, v + 0.12));
+                var res = Application.Current.Resources;
+                res["AccentOrange"] = new SolidColorBrush(baseCol);
+                res["AccentOrangeHover"] = new SolidColorBrush(hoverCol);
+                res["AccentBlue"] = new SolidColorBrush(baseCol);
+                res["AccentBlueHover"] = new SolidColorBrush(hoverCol);
+                res["AccentSoftBg"] = new SolidColorBrush(Color.FromArgb(0x20, baseCol.R, baseCol.G, baseCol.B));
+                res["AccentSoftBorder"] = new SolidColorBrush(Color.FromArgb(0x48, baseCol.R, baseCol.G, baseCol.B));
+
+                ColorWheelThumbFill.Color = baseCol;
+                string hex = $"#{baseCol.R:X2}{baseCol.G:X2}{baseCol.B:X2}";
+                if (AccentHexBox != null) AccentHexBox.Text = hex;
+
+                if (saveConfig)
+                {
+                    config.AccentColorHex = hex;
+                    ModInstallService.SaveConfig(config);
+                }
+            }
+            finally
+            {
+                isUpdatingColorUi = false;
+            }
+        }
+
+        private static bool TryParseHexColor(string input, out Color color)
+        {
+            color = Color.FromRgb(0xE8, 0x63, 0x1A);
+            if (string.IsNullOrWhiteSpace(input)) return false;
+            string s = input.Trim();
+            if (!s.StartsWith('#')) s = "#" + s;
+            if (s.Length != 7) return false;
+            try
+            {
+                color = (Color)ColorConverter.ConvertFromString(s);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        private static Color HsvToColor(double h, double s, double v)
+        {
+            h = (h % 360 + 360) % 360;
+            double c = v * s;
+            double x = c * (1 - Math.Abs((h / 60.0) % 2 - 1));
+            double m = v - c;
+            (double r1, double g1, double b1) = h < 60 ? (c, x, 0.0)
+                : h < 120 ? (x, c, 0.0)
+                : h < 180 ? (0.0, c, x)
+                : h < 240 ? (0.0, x, c)
+                : h < 300 ? (x, 0.0, c)
+                : (c, 0.0, x);
+            return Color.FromRgb(
+                (byte)Math.Clamp(Math.Round((r1 + m) * 255), 0, 255),
+                (byte)Math.Clamp(Math.Round((g1 + m) * 255), 0, 255),
+                (byte)Math.Clamp(Math.Round((b1 + m) * 255), 0, 255));
+        }
+
+        private static void ColorToHsv(Color col, out double h, out double s, out double v)
+        {
+            double r = col.R / 255.0, g = col.G / 255.0, b = col.B / 255.0;
+            double max = Math.Max(r, Math.Max(g, b));
+            double min = Math.Min(r, Math.Min(g, b));
+            double d = max - min;
+            v = max;
+            s = max == 0 ? 0 : d / max;
+            if (d == 0) h = 0;
+            else if (max == r) h = 60 * (((g - b) / d) % 6);
+            else if (max == g) h = 60 * (((b - r) / d) + 2);
+            else h = 60 * (((r - g) / d) + 4);
+            if (h < 0) h += 360;
         }
 
         // Launch buttons

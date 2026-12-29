@@ -23,7 +23,7 @@
             <!-- Draggable Header -->
             <DockPanel x:Name="HeaderPanel" Grid.Row="0" Margin="0,0,0,14" Background="Transparent" MouseLeftButtonDown="Window_DragMove">
                 <Button DockPanel.Dock="Right" Style="{StaticResource HeaderIconBtn}" VerticalAlignment="Top" Click="Close_Click">
-                    <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoClose}" Stroke="#B8BFC9" Width="11" Height="11"/>
+                    <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoClose}" Fill="#B8BFC9"/>
                 </Button>
                 <Border Width="56" Height="56" CornerRadius="8" Background="#121518"
                         BorderBrush="#262A30" BorderThickness="1" Margin="0,0,14,0" ClipToBounds="True">
@@ -45,9 +45,9 @@
                                 CornerRadius="5" Padding="8,0" Height="21" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
                             <TextBlock x:Name="CoreBadgeText" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource AccentAmber}" VerticalAlignment="Center"/>
                         </Border>
-                        <Border x:Name="CategoryBadgeBorder" Background="#1AF97316" BorderBrush="#55F97316" BorderThickness="1"
+                        <Border x:Name="CategoryBadgeBorder" Background="#20242A" BorderBrush="#2E343D" BorderThickness="1"
                                 CornerRadius="5" Padding="8,0" Height="21" Margin="7,0,0,0" VerticalAlignment="Center">
-                            <TextBlock x:Name="ModCategoryBadge" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeHover}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="ModCategoryBadge" FontSize="10.5" FontWeight="SemiBold" Foreground="#B8BFC9" VerticalAlignment="Center"/>
                         </Border>
                         <Border x:Name="AiBadge" Background="#24A855F7" BorderBrush="#66A855F7" BorderThickness="1"
                                 CornerRadius="5" Padding="8,0" Height="21" Margin="7,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
@@ -82,11 +82,11 @@
 
                 <!-- Left Column: Tab Content -->
                 <Grid Grid.Column="0">
-                    <!-- Description Tab -->
-                    <ScrollViewer x:Name="PaneDesc" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                    <!-- Description Tab (flat, hairline divider, no giant empty box) -->
+                    <ScrollViewer x:Name="PaneDesc" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                         <StackPanel>
-                            <TextBlock Text="DESCRIPTION" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="2,0,0,6"/>
-                            <Border Background="#121518" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1" CornerRadius="8" Padding="15" MinHeight="180">
+                            <TextBlock Text="DESCRIPTION" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8"/>
+                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
                                 <TextBlock x:Name="ModDescription" FontSize="13" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" LineHeight="21"/>
                             </Border>
                         </StackPanel>
@@ -161,8 +161,8 @@
                             </Border>
                         </StackPanel>
 
-                        <TextBlock Text="INFO" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="2,0,0,6"/>
-                        <Border Background="#121518" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1" CornerRadius="8" Padding="13">
+                        <TextBlock Text="INFO" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
+                        <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                             <StackPanel>
                                 <TextBlock Text="Source" FontSize="11" Foreground="{StaticResource TextMuted}"/>
                                 <TextBlock x:Name="InfoSource" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,10"/>
@@ -176,13 +176,11 @@
                                 <TextBlock Text="Category" FontSize="11" Foreground="{StaticResource TextMuted}"/>
                                 <TextBlock x:Name="InfoCategory" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,10"/>
 
-                                <TextBlock Text="SHA-256" FontSize="11" Foreground="{StaticResource TextMuted}"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,2,0,10" VerticalAlignment="Center">
-                                    <TextBlock x:Name="InfoHashShort" FontSize="11.5" FontFamily="Consolas"
-                                               Foreground="{StaticResource AccentGreen}" VerticalAlignment="Center"/>
-                                    <Button x:Name="CopyHashBtn" Style="{StaticResource HeaderIconBtn}" Width="24" Height="24" Margin="6,0,0,0"
-                                            ToolTip="Copy full SHA-256 hash" Click="CopyHash_Click">
-                                        <Path x:Name="CopyHashIcon" Style="{StaticResource VecIcon}" Data="{StaticResource GeoCopy}" Stroke="#B8BFC9" Width="12" Height="12"/>
+                                <!-- Hidden legacy controls kept for code-behind compatibility; SHA-256 is displayed only in Versions tab -->
+                                <StackPanel Visibility="Collapsed">
+                                    <TextBlock x:Name="InfoHashShort"/>
+                                    <Button x:Name="CopyHashBtn" Click="CopyHash_Click">
+                                        <Path x:Name="CopyHashIcon" Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoCopy}" Fill="#B8BFC9"/>
                                     </Button>
                                 </StackPanel>
 
@@ -210,13 +208,13 @@
                         </Button>
                         <Button x:Name="FolderBtn" Style="{StaticResource FolderPillBtn}" Margin="0,0,8,0" Visibility="Collapsed" Click="Folder_Click">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoFolder}" Stroke="#B8BFC9" Width="12" Height="12" Margin="0,0,6,0"/>
+                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}" Fill="#B8BFC9" Margin="0,0,6,0"/>
                                 <TextBlock Text="Folder" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                         <Button x:Name="DeleteBtn" Style="{StaticResource DangerPillBtn}" Margin="0,0,8,0" Visibility="Collapsed" Click="Delete_Click">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoTrash}" Stroke="#FCA5A5" Width="12" Height="12" Margin="0,0,6,0"/>
+                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoTrash}" Fill="#FCA5A5" Margin="0,0,6,0"/>
                                 <TextBlock Text="Delete" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>

@@ -360,8 +360,8 @@ namespace NOHub
         }
 
         private static string FormatBytes(long b) =>
-            b >= 1_048_576 ? $"{b / 1_048_576.0:0.1} MB" :
-            b >= 1024 ? $"{b / 1024.0:0} KB" :
+            b >= 1_048_576 ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0} MB", b / 1_048_576.0) :
+            b >= 1024 ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0} KB", b / 1024.0) :
             $"{b} B";
 
         private static string FormatDate(string iso) =>

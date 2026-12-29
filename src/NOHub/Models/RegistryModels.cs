@@ -296,6 +296,7 @@ namespace NOHub.Models
         public bool AutoCheckUpdatesOnLaunch { get; set; } = true;
         public bool MinimizeToTrayOnClose { get; set; } = false;
         public bool InstallToActiveProfile { get; set; } = true;
+        public string AccentColorHex { get; set; } = "#E8631A";
         public bool VerifySha256BeforeInstall { get; set; } = true;
 
         public void EnsureDefaultRepository()
