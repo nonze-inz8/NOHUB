@@ -675,6 +675,20 @@ namespace NOHub
             InstalledList.ItemsSource = installedItems;
             InstalledGrid.ItemsSource = installedItems;
             RepoList.ItemsSource = repoItems;
+            LogsList.ItemsSource = logItems;
+            LogFilterBox.ItemsSource = new[] { "All Logs", "BepInEx", "Unity Player", "Errors Only" };
+            LogFilterBox.SelectedIndex = 0;
+
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    var p = ModInstallService.LoadProfiles();
+                    string prof = string.IsNullOrWhiteSpace(p?.ActiveProfile) ? "Default" : p.ActiveProfile;
+                    GameLogArchiveService.CollectLogs(config.GameDir, prof);
+                }
+                catch { }
+            });
 
             SortFilterBox.ItemsSource = SortOptions;
             SortFilterBox.SelectedIndex = 0;
@@ -1010,6 +1024,7 @@ namespace NOHub
             UIElement target = TabNewsBtn.IsChecked == true ? NewsView
                              : TabCatalogBtn.IsChecked == true ? CatalogView
                              : TabInstalledBtn.IsChecked == true ? InstalledView
+                             : TabLogsBtn.IsChecked == true ? LogsView
                              : SettingsView;
 
             bool enteringNews = target == NewsView;
@@ -1039,7 +1054,10 @@ namespace NOHub
             NewsView.Visibility = target == NewsView ? Visibility.Visible : Visibility.Collapsed;
             CatalogView.Visibility = target == CatalogView ? Visibility.Visible : Visibility.Collapsed;
             InstalledView.Visibility = target == InstalledView ? Visibility.Visible : Visibility.Collapsed;
+            LogsView.Visibility = target == LogsView ? Visibility.Visible : Visibility.Collapsed;
             SettingsView.Visibility = target == SettingsView ? Visibility.Visible : Visibility.Collapsed;
+
+            if (target == LogsView) RefreshLogsView();
 
             target.Opacity = 0;
             var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
@@ -3031,6 +3049,7 @@ namespace NOHub
             {
                 foreach (var c in catalogItems) c.NotifyThemeChanged();
                 foreach (var r in installedItems) r.NotifyThemeChanged();
+                foreach (var l in logItems) l.NotifyThemeChanged();
                 try { ApplyCatalogFilterCore(); } catch { }
                 try { RefreshInstalled(); } catch { }
                 try { RefreshProfilesCombo(); } catch { }
@@ -3135,17 +3154,294 @@ namespace NOHub
             if (h < 0) h += 360;
         }
 
-        // Launch buttons
-        private void PlayModded_Click(object sender, RoutedEventArgs e)
+        // Launch buttons (with pre-launch & post-exit automatic log archiving)
+        private void PlayModded_Click(object sender, RoutedEventArgs e) => LaunchGameWithLogArchive(modded: true);
+
+        private void PlayVanilla_Click(object sender, RoutedEventArgs e) => LaunchGameWithLogArchive(modded: false);
+
+        private void LaunchGameWithLogArchive(bool modded)
         {
-            var (ok, msg) = ModInstallService.LaunchGame(config.GameDir, modded: true);
+            string profileName = "Vanilla";
+            if (modded)
+            {
+                try
+                {
+                    var p = ModInstallService.LoadProfiles();
+                    profileName = string.IsNullOrWhiteSpace(p?.ActiveProfile) ? "Default" : p.ActiveProfile;
+                }
+                catch { profileName = "Default"; }
+            }
+
+            // Snapshot previous session's log BEFORE the game clears it on startup
+            try
+            {
+                var (added, _) = GameLogArchiveService.CollectLogs(config.GameDir, profileName);
+                if (added > 0 && TabLogsBtn?.IsChecked == true) RefreshLogsView();
+            }
+            catch { }
+
+            var (ok, msg) = ModInstallService.LaunchGame(config.GameDir, modded);
             SetStatus(msg, warn: !ok);
+
+            if (ok)
+            {
+                string capturedGameDir = config.GameDir;
+                string capturedProfile = profileName;
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        // Wait for NuclearOption process to appear (up to 30s)
+                        Process gameProc = null;
+                        for (int i = 0; i < 15; i++)
+                        {
+                            await Task.Delay(2000);
+                            gameProc = Process.GetProcessesByName("NuclearOption").FirstOrDefault();
+                            if (gameProc != null) break;
+                        }
+                        if (gameProc != null)
+                        {
+                            while (!gameProc.HasExited)
+                                await Task.Delay(4000);
+                        }
+                        else
+                        {
+                            await Task.Delay(5000);
+                        }
+                        GameLogArchiveService.CollectLogs(capturedGameDir, capturedProfile);
+                        Dispatcher.Invoke(() =>
+                        {
+                            if (TabLogsBtn?.IsChecked == true) RefreshLogsView();
+                        });
+                    }
+                    catch { }
+                });
+            }
         }
 
-        private void PlayVanilla_Click(object sender, RoutedEventArgs e)
+        // ==================== LOGS TAB ====================
+        private readonly ObservableCollection<ArchivedLogVm> logItems = new();
+        private List<ArchivedLogEntry> allArchivedLogs = new();
+        private ArchivedLogEntry selectedLogEntry;
+
+        private sealed class ArchivedLogVm : INotifyPropertyChanged
         {
-            var (ok, msg) = ModInstallService.LaunchGame(config.GameDir, modded: false);
-            SetStatus(msg, warn: !ok);
+            public ArchivedLogEntry Entry { get; set; }
+            public string DisplayTitle =>
+                string.Equals(Entry.SourceType, "Unity", StringComparison.OrdinalIgnoreCase)
+                    ? $"[Unity] {Entry.OriginalName}"
+                    : $"[Profile: {Entry.ProfileName}] {Entry.OriginalName}";
+            public string TimestampText => Entry.FileLastWriteUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+            public string StatsText =>
+                string.Equals(Entry.SourceType, "Unity", StringComparison.OrdinalIgnoreCase)
+                    ? $"{Entry.ErrorCount} errors · {Entry.SizeBytes / 1024.0:0.0} KB"
+                    : $"{Entry.PluginCount} plugins · {Entry.ErrorCount} errors · {Entry.VersionMismatchCount} version mismatch(es)";
+
+            public Brush StatsBrush => Entry.ErrorCount > 0 || Entry.VersionMismatchCount > 0
+                ? (Brush)Application.Current.FindResource("AmberBadgeFg")
+                : (Brush)Application.Current.FindResource("InstalledBadgeFg");
+
+            private bool isSelected;
+            public bool IsSelected
+            {
+                get => isSelected;
+                set
+                {
+                    if (isSelected == value) return;
+                    isSelected = value;
+                    Notify(nameof(IsSelected));
+                    Notify(nameof(CardBg));
+                    Notify(nameof(CardBorder));
+                }
+            }
+
+            public Brush CardBg => isSelected
+                ? (Brush)Application.Current.FindResource("AccentSoftBg")
+                : (Brush)Application.Current.FindResource("SurfaceSubtle");
+            public Brush CardBorder => isSelected
+                ? (Brush)Application.Current.FindResource("AccentOrange")
+                : (Brush)Application.Current.FindResource("BorderHairline");
+
+            public void NotifyThemeChanged()
+            {
+                Notify(nameof(StatsBrush));
+                Notify(nameof(CardBg));
+                Notify(nameof(CardBorder));
+            }
+
+            public event PropertyChangedEventHandler PropertyChanged;
+            private void Notify(string p) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+        }
+
+        private void RefreshLogsView()
+        {
+            allArchivedLogs = GameLogArchiveService.LoadIndex();
+            ApplyLogsFilter();
+        }
+
+        private void ApplyLogsFilter()
+        {
+            if (LogsList == null) return;
+            string q = (LogSearchBox?.Text ?? "").Trim();
+            string mode = LogFilterBox?.SelectedItem as string ?? "All Logs";
+
+            IEnumerable<ArchivedLogEntry> filtered = allArchivedLogs;
+            if (mode == "BepInEx")
+                filtered = filtered.Where(e => string.Equals(e.SourceType, "BepInEx", StringComparison.OrdinalIgnoreCase));
+            else if (mode == "Unity Player")
+                filtered = filtered.Where(e => string.Equals(e.SourceType, "Unity", StringComparison.OrdinalIgnoreCase));
+            else if (mode == "Errors Only")
+                filtered = filtered.Where(e => e.ErrorCount > 0 || e.VersionMismatchCount > 0);
+
+            if (!string.IsNullOrEmpty(q))
+            {
+                filtered = filtered.Where(e =>
+                    (e.ProfileName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (e.OriginalName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (e.Plugins?.Any(p => p.Contains(q, StringComparison.OrdinalIgnoreCase)) ?? false) ||
+                    (e.MismatchSummary?.Any(m => m.Contains(q, StringComparison.OrdinalIgnoreCase)) ?? false));
+            }
+
+            var list = filtered.ToList();
+            string keepId = selectedLogEntry?.Id;
+
+            logItems.Clear();
+            foreach (var entry in list)
+                logItems.Add(new ArchivedLogVm { Entry = entry, IsSelected = entry.Id == keepId });
+
+            LogsEmpty.Visibility = logItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            if (logItems.Count == 0)
+            {
+                SelectLogEntry(null);
+            }
+            else if (keepId == null || logItems.All(x => x.Entry.Id != keepId))
+            {
+                logItems[0].IsSelected = true;
+                SelectLogEntry(logItems[0].Entry);
+            }
+            else
+            {
+                var found = logItems.FirstOrDefault(x => x.Entry.Id == keepId);
+                if (found != null) SelectLogEntry(found.Entry);
+            }
+        }
+
+        private void SelectLogEntry(ArchivedLogEntry entry)
+        {
+            selectedLogEntry = entry;
+            bool has = entry != null;
+            LogCopyBtn.IsEnabled = has;
+            LogOpenFileBtn.IsEnabled = has;
+            LogDeleteBtn.IsEnabled = has;
+            LogRevealBtn.IsEnabled = has;
+
+            if (!has)
+            {
+                LogHeaderTitle.Text = "Select a log snapshot";
+                LogHeaderMeta.Text = "Archived logs are preserved before the game clears them on launch.";
+                LogSummaryPlugins.Text = "Loaded Plugins (0): —";
+                LogSummaryErrors.Text = "Errors (0): —";
+                LogSummaryMismatches.Text = "Version Mismatches (0): —";
+                LogContentBox.Text = "";
+                return;
+            }
+
+            string title = string.Equals(entry.SourceType, "Unity", StringComparison.OrdinalIgnoreCase)
+                ? $"[Unity] {entry.OriginalName}"
+                : $"[Profile: {entry.ProfileName}] {entry.OriginalName}";
+            LogHeaderTitle.Text = title;
+            LogHeaderMeta.Text = $"{entry.FileLastWriteUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} · {entry.SizeBytes:N0} bytes";
+
+            string pluginsStr = entry.PluginCount == 0
+                ? "None detected"
+                : string.Join(", ", entry.Plugins.Take(12)) + (entry.PluginCount > 12 ? $" (+{entry.PluginCount - 12} more)" : "");
+            LogSummaryPlugins.Text = $"Loaded Plugins ({entry.PluginCount}): {pluginsStr}";
+            LogSummaryErrors.Text = $"Errors ({entry.ErrorCount}): {(entry.ErrorCount == 0 ? "None" : "Detected — inspect log below")}";
+            string mismatchStr = entry.VersionMismatchCount == 0
+                ? "None"
+                : string.Join(" | ", entry.MismatchSummary.Take(3));
+            LogSummaryMismatches.Text = $"Version Mismatches ({entry.VersionMismatchCount}): {mismatchStr}";
+
+            LogContentBox.Text = GameLogArchiveService.ReadLogContent(entry);
+            LogContentBox.ScrollToHome();
+        }
+
+        private void LogFilter_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            ApplyLogsFilter();
+        }
+
+        private void LogItem_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (sender is FrameworkElement fe && fe.Tag is ArchivedLogVm vm)
+            {
+                foreach (var item in logItems) item.IsSelected = item == vm;
+                SelectLogEntry(vm.Entry);
+            }
+        }
+
+        private async void CollectLogs_Click(object sender, RoutedEventArgs e)
+        {
+            string prof = "Default";
+            try
+            {
+                var p = ModInstallService.LoadProfiles();
+                prof = string.IsNullOrWhiteSpace(p?.ActiveProfile) ? "Default" : p.ActiveProfile;
+            }
+            catch { }
+
+            var (added, _) = await Task.Run(() => GameLogArchiveService.CollectLogs(config.GameDir, prof));
+            RefreshLogsView();
+            SetStatus(added > 0 ? $"Archived {added} new log file(s)." : "Logs are already up to date.");
+        }
+
+        private void OpenLogArchive_Click(object sender, RoutedEventArgs e) => GameLogArchiveService.OpenArchiveFolder();
+
+        private void CopySelectedLog_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrEmpty(LogContentBox.Text)) return;
+            try
+            {
+                Clipboard.SetText(LogContentBox.Text);
+                SetStatus("Copied log contents to clipboard.");
+            }
+            catch { }
+        }
+
+        private void OpenSelectedLogFile_Click(object sender, RoutedEventArgs e)
+        {
+            if (selectedLogEntry != null) GameLogArchiveService.OpenLogFile(selectedLogEntry);
+        }
+
+        private void DeleteSelectedLog_Click(object sender, RoutedEventArgs e)
+        {
+            if (selectedLogEntry == null) return;
+            if (GameLogArchiveService.DeleteEntry(selectedLogEntry.Id))
+            {
+                selectedLogEntry = null;
+                RefreshLogsView();
+                SetStatus("Deleted archived log.");
+            }
+        }
+
+        private void RevealSelectedLogInFolder_Click(object sender, RoutedEventArgs e)
+        {
+            if (selectedLogEntry != null) GameLogArchiveService.RevealInFolder(selectedLogEntry);
+        }
+
+        private void OpenGameLogsFolder_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                string dir = string.IsNullOrWhiteSpace(config.GameDir) ? "" : Path.Combine(config.GameDir, "BepInEx");
+                if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+                    Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+                else
+                    SetStatus("Game BepInEx folder not found.", warn: true);
+            }
+            catch { }
         }
 
         private void SetStatus(string text, bool warn = false)

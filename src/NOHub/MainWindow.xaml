@@ -49,6 +49,8 @@
                                          GroupName="MainNav" IsChecked="True" Checked="NavTab_Changed"/>
                             <RadioButton x:Name="TabInstalledBtn" Style="{StaticResource NavSegmentRadio}" Content="Installed"
                                          GroupName="MainNav" Checked="NavTab_Changed"/>
+                            <RadioButton x:Name="TabLogsBtn" Style="{StaticResource NavSegmentRadio}" Content="Logs"
+                                         GroupName="MainNav" Checked="NavTab_Changed"/>
                             <RadioButton x:Name="TabSettingsBtn" Style="{StaticResource NavSegmentRadio}" Content="Settings"
                                          GroupName="MainNav" Checked="NavTab_Changed"/>
                         </StackPanel>
@@ -632,6 +634,175 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+                </Grid>
+
+                <!-- 2.5. LOGS VIEW (portable archive + viewer) -->
+                <Grid x:Name="LogsView" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Clean single-row toolbar (no empty dummy boxes) -->
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ComboBox x:Name="LogFilterBox" Width="136" Height="34" Margin="8,0,0,0"
+                                      SelectionChanged="LogFilter_Changed"/>
+                            <Button Style="{StaticResource PrimaryBtn}" Height="34" Padding="14,0" Margin="8,0,0,0"
+                                    Content="Collect Now" ToolTip="Snapshot current BepInEx &amp; Unity logs into portable archive"
+                                    Click="CollectLogs_Click"/>
+                            <Button Style="{StaticResource SecondaryBtn}" Height="34" Padding="13,0" Margin="8,0,0,0"
+                                    Content="Open Archive" ToolTip="Open archived logs folder next to NOHub.exe"
+                                    Click="OpenLogArchive_Click"/>
+                        </StackPanel>
+                        <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}"
+                                BorderThickness="1" CornerRadius="7" Height="34" Padding="10,0">
+                            <Grid>
+                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoSearch}"
+                                      Fill="{DynamicResource TextMuted}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                <TextBox x:Name="LogSearchBox" Margin="24,0,0,0" Background="Transparent" BorderThickness="0"
+                                         Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource AccentOrange}"
+                                         FontSize="12.5" VerticalContentAlignment="Center" TextChanged="LogFilter_Changed"/>
+                                <TextBlock Text="Search archived logs by profile, filename, or text..." FontSize="12"
+                                           Foreground="{DynamicResource TextMuted}" Margin="26,0,0,0"
+                                           VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=LogSearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+                    </DockPanel>
+
+                    <!-- Split: Left log list + Right log viewer -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="300"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left List -->
+                        <Border Grid.Column="0" Style="{StaticResource GlassCard}" Padding="8">
+                            <Grid>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl x:Name="LogsList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{Binding CardBg}" BorderBrush="{Binding CardBorder}"
+                                                        BorderThickness="1" CornerRadius="8" Padding="11,9" Margin="0,0,0,7"
+                                                        Cursor="Hand" Tag="{Binding}" MouseLeftButtonUp="LogItem_Click">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding DisplayTitle}" FontSize="12.5" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding TimestampText}" FontSize="10.5"
+                                                                   Foreground="{DynamicResource TextMuted}" Margin="0,3,0,0"/>
+                                                        <TextBlock Text="{Binding StatsText}" FontSize="10.5" FontWeight="SemiBold"
+                                                                   Foreground="{Binding StatsBrush}" Margin="0,3,0,0"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <StackPanel x:Name="LogsEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16"
+                                            IsHitTestVisible="False">
+                                    <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFileText}"
+                                          Fill="{DynamicResource TextMuted}" Margin="0,0,0,8"/>
+                                    <TextBlock Text="No archived logs yet" FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Logs are saved automatically before &amp; after launching the game, or click Collect Now."
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"
+                                               TextAlignment="Center" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Right Viewer -->
+                        <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="16,14">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Header -->
+                                <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="LogCopyBtn" Style="{StaticResource FolderPillBtn}" Height="28" Padding="10,0"
+                                                Margin="0,0,6,0" Content="Copy" IsEnabled="False" Click="CopySelectedLog_Click"/>
+                                        <Button x:Name="LogOpenFileBtn" Style="{StaticResource FolderPillBtn}" Height="28" Padding="10,0"
+                                                Margin="0,0,6,0" Content="Open File" IsEnabled="False" Click="OpenSelectedLogFile_Click"/>
+                                        <Button x:Name="LogDeleteBtn" Style="{StaticResource DangerPillBtn}" Height="28" Padding="10,0"
+                                                Content="Delete" IsEnabled="False" Click="DeleteSelectedLog_Click"/>
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="LogHeaderTitle" Text="Select a log snapshot" FontSize="14.5" FontWeight="Bold"
+                                                   Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="LogHeaderMeta" Text="Archived logs are preserved before the game clears them on launch."
+                                                   FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <!-- Summary Box -->
+                                <Border Grid.Row="1" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}"
+                                        BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock x:Name="LogSummaryPlugins" Text="Loaded Plugins (0): —" FontSize="11.5"
+                                                   Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="LogSummaryErrors" Text="Errors (0): —" FontSize="11.5"
+                                                   Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="LogSummaryMismatches" Text="Version Mismatches (0): —" FontSize="11.5"
+                                                   Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Monospace Viewer -->
+                                <TextBox x:Name="LogContentBox" Grid.Row="2" IsReadOnly="True"
+                                         FontFamily="Consolas" FontSize="12"
+                                         Background="{DynamicResource SurfaceSubtle}"
+                                         Foreground="{DynamicResource TextPrimary}"
+                                         BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1"
+                                         Padding="10,8" TextWrapping="NoWrap"
+                                         HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
+
+                                <!-- Bottom-right folder action buttons -->
+                                <DockPanel Grid.Row="3" Margin="0,10,0,0">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button Style="{StaticResource FolderPillBtn}" Height="30" Padding="12,0" Margin="0,0,8,0"
+                                                ToolTip="Open game BepInEx folder" Click="OpenGameLogsFolder_Click">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}"
+                                                      Fill="{DynamicResource TextSecondary}" Margin="0,0,6,0"/>
+                                                <TextBlock Text="Open Game Logs" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="LogRevealBtn" Style="{StaticResource SecondaryBtn}" Height="30" Padding="12,0"
+                                                IsEnabled="False" ToolTip="Show selected archived log in File Explorer"
+                                                Click="RevealSelectedLogInFolder_Click">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}"
+                                                      Fill="{DynamicResource TextPrimary}" Margin="0,0,6,0"/>
+                                                <TextBlock Text="Open in Folder" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                    <TextBlock x:Name="LogArchiveHint" Text="Stored portably next to NOHub.exe (data\logs)"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
                 </Grid>
 
                 <!-- 3. SETTINGS VIEW (calm, flat, restrained design) -->
