@@ -3,7 +3,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$version = '2.0.7'
+$version = '2.1.0'
 $outDir = Join-Path $root "builds\v$version"
 
 Write-Host "=== Publishing NOHub v$version (win-x64, single-file) ==="

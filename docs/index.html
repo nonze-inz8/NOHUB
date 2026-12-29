@@ -340,7 +340,7 @@
     }
     .cat-item.active {
       background: rgba(249, 115, 22, 0.12);
-      border-color: rgba(249, 115, 22, 0.28);
+      border-color: rgba(249, 115, 22, 0.72);
       color: #ffffff;
       font-weight: 700;
     }
@@ -922,7 +922,7 @@
       position: relative;
       width: 100%;
       height: 360px;
-      background: #0f1114;
+      background: radial-gradient(circle at 50% 40%, #272b33 0%, #16191f 100%);
       border: 1px solid var(--border);
       border-radius: 8px;
       overflow: hidden;
@@ -937,7 +937,7 @@
       width: 100%;
       height: 100%;
       display: block;
-      background: #0f1114;
+      background: transparent;
     }
     .m3d-fs-btn {
       position: absolute;
@@ -1420,7 +1420,7 @@
     }
     [data-theme="light"] .cat-item.active {
       background: rgba(232, 99, 26, 0.12);
-      border-color: rgba(232, 99, 26, 0.30);
+      border-color: rgba(232, 99, 26, 0.78);
       color: #c2410c;
       font-weight: 700;
     }
@@ -1635,6 +1635,42 @@
     [data-theme="light"] .tag.cat-scripts  { background: #fef3c7; color: #a16207; border-color: #fcd34d; }
     [data-theme="light"] .tag.cat-server   { background: #ede9fe; color: #6d28d9; border-color: #c4b5fd; }
     [data-theme="light"] .tag.cat-other    { background: #e4e4e7; color: #3f3f46; border-color: #d4d4d8; }
+
+    /* Light mode studio gray 3D viewport */
+    [data-theme="light"] .m3d-stage {
+      background: radial-gradient(circle at 50% 40%, #e5e7eb 0%, #cbd5e1 100%);
+      border-color: rgba(60, 60, 67, 0.16);
+    }
+    [data-theme="light"] .m3d-stage model-viewer { background: transparent; }
+    [data-theme="light"] .m3d-fs-btn {
+      background: rgba(255, 255, 255, 0.84);
+      border-color: rgba(60, 60, 67, 0.22);
+      color: #1c1c1e;
+    }
+    [data-theme="light"] .m3d-fs-btn:hover {
+      background: #ffffff;
+      border-color: #e8631a;
+      color: #1c1c1e;
+    }
+    [data-theme="light"] .m3d-tabs-bar {
+      background: rgba(255, 255, 255, 0.86);
+      border-color: rgba(60, 60, 67, 0.18);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+    [data-theme="light"] .m3d-tabs-bar .pill { color: #3a3a3c; }
+    [data-theme="light"] .m3d-tabs-bar .pill:hover { background: rgba(60, 60, 67, 0.08); color: #1c1c1e; }
+    [data-theme="light"] .m3d-tabs-bar .pill.active {
+      background: rgba(232, 99, 26, 0.15);
+      border-color: rgba(232, 99, 26, 0.55);
+      color: #c2410c;
+    }
+    [data-theme="light"] .m3d-loader {
+      background: rgba(226, 232, 240, 0.94);
+    }
+    [data-theme="light"] .m3d-loader-top { color: #1c1c1e; }
+    [data-theme="light"] .m3d-pct { color: #c2410c; }
+    [data-theme="light"] .m3d-bar { background: #cbd5e1; border-color: rgba(60, 60, 67, 0.14); }
+    [data-theme="light"] .m3d-loader-hint { color: #48484a; }
 
     /* Monochrome SVG theme button */
     #themeToggleBtn { width: 36px; padding: 0; }
@@ -1963,15 +1999,15 @@
     let latestGameVersion = "0.35";
     const CATEGORIES = ["All", "Vehicles", "Weapons", "UI/HUD", "Sound", "Maps", "Scripts", "Server", "Other"];
     const CAT_ICONS = {
-      "All": `<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>`,
-      "Vehicles": `<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/>`,
-      "Weapons": `<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>`,
-      "UI/HUD": `<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>`,
-      "Sound": `<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`,
-      "Maps": `<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z"/><path d="M9 3v15M15 6v15"/>`,
-      "Scripts": `<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>`,
-      "Server": `<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>`,
-      "Other": `<circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>`
+      "All": `<rect x="3" y="3" width="5" height="5" rx="0.8"/><rect x="9.5" y="3" width="5" height="5" rx="0.8"/><rect x="16" y="3" width="5" height="5" rx="0.8"/><rect x="3" y="9.5" width="5" height="5" rx="0.8"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.8"/><rect x="16" y="9.5" width="5" height="5" rx="0.8"/><rect x="3" y="16" width="5" height="5" rx="0.8"/><rect x="9.5" y="16" width="5" height="5" rx="0.8"/><rect x="16" y="16" width="5" height="5" rx="0.8"/>`,
+      "Vehicles": `<path d="M12 2.2l1.8 6.3 7.2 4.3v2.3l-7.2-1.8v4.3l2.6 1.9V21.5L12 20l-4.4 1.5v-2l2.6-1.9v-4.3L3 15.1v-2.3l7.2-4.3L12 2.2z"/>`,
+      "Weapons": `<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><path d="M17.5 6.5L13 11M16.5 3.5l1 3 3 1"/>`,
+      "UI/HUD": `<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>`,
+      "Sound": `<path d="M11 5L6.5 9H3v6h3.5L11 19V5z"/><path d="M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/><path d="M18.3 5.7a9 9 0 0 1 0 12.6"/>`,
+      "Maps": `<path d="M12 12.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M12 12.5v4.5"/><path d="M5.5 15l-2 5.5h17l-2-5.5h-4"/>`,
+      "Scripts": `<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3.2 3L7 15"/><path d="M12.5 15h4.5"/>`,
+      "Server": `<rect x="6" y="3" width="12" height="13" rx="1.8"/><path d="M9.5 7h5M9.5 10h5"/><circle cx="12" cy="13" r="0.8" fill="currentColor" stroke="none"/><path d="M12 16v4M7.5 20h9"/>`,
+      "Other": `<path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z"/><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h15A1.5 1.5 0 0 1 21 4.5V8H3V4.5z"/><path d="M9.5 12h5"/>`
     };
     const SORT_OPTS = [
       { value: "newest", label: "Sort: Newest" },

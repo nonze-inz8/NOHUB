@@ -354,29 +354,48 @@ namespace NOHub
         private static string Build3dViewerHtml(List<Preview3dModelEntry> list)
         {
             string modelsJson = System.Text.Json.JsonSerializer.Serialize(list.Select(m => new { name = m.Name, url = m.Url }));
+            bool light = CatalogCardVm.IsLightTheme;
+            string bgCss = light
+                ? "radial-gradient(circle at 50% 40%, #e5e7eb 0%, #cbd5e1 100%)"
+                : "radial-gradient(circle at 50% 40%, #272b33 0%, #16191f 100%)";
+            string textCss = light ? "#1c1c1e" : "#f3f4f6";
+            string loaderBg = light ? "rgba(226,232,240,0.94)" : "rgba(22,25,31,0.94)";
+            string barBg = light ? "#cbd5e1" : "#23272e";
+            string barBd = light ? "rgba(60,60,67,0.14)" : "#2e333c";
+            string pctColor = light ? "#c2410c" : "#fb923c";
+            string tabsBg = light ? "rgba(255,255,255,0.86)" : "rgba(22,25,31,0.88)";
+            string tabsBd = light ? "rgba(60,60,67,0.18)" : "#30353e";
+            string pillColor = light ? "#3a3a3c" : "#b8bfc9";
+            string pillActBg = light ? "rgba(232,99,26,0.15)" : "rgba(249,115,22,0.2)";
+            string pillActBd = light ? "rgba(232,99,26,0.55)" : "rgba(249,115,22,0.5)";
+            string pillActFg = light ? "#c2410c" : "#fff";
+            string fsBg = light ? "rgba(255,255,255,0.84)" : "rgba(22,25,31,0.82)";
+            string fsBd = light ? "rgba(60,60,67,0.22)" : "#383e47";
+            string fsFg = light ? "#1c1c1e" : "#e5e7eb";
+            string fsHovBg = light ? "#ffffff" : "rgba(39,43,51,0.95)";
             return $@"<!DOCTYPE html>
 <html>
 <head>
 <meta charset='utf-8'/>
 <script type='module' src='https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js'></script>
 <style>
-  html, body {{ margin:0; padding:0; width:100%; height:100%; background:#0f1114; overflow:hidden; font-family:Segoe UI, sans-serif; color:#f3f4f6; }}
-  model-viewer {{ width:100%; height:100%; background:#0f1114; }}
-  .loader {{ position:fixed; inset:0; background:rgba(13,15,17,0.94); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; z-index:20; transition:opacity .18s; }}
+  html, body {{ margin:0; padding:0; width:100%; height:100%; background:{bgCss}; overflow:hidden; font-family:Segoe UI, sans-serif; color:{textCss}; }}
+  model-viewer {{ width:100%; height:100%; background:transparent; }}
+  .loader {{ position:fixed; inset:0; background:{loaderBg}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; z-index:20; transition:opacity .18s; }}
   .loader.hide {{ opacity:0; pointer-events:none; }}
-  .bar {{ width:220px; height:6px; border-radius:99px; background:#23272e; overflow:hidden; border:1px solid #2e333c; }}
+  .bar {{ width:220px; height:6px; border-radius:99px; background:{barBg}; overflow:hidden; border:1px solid {barBd}; }}
   .fill {{ height:100%; width:0%; background:linear-gradient(90deg,#e8631a,#fb923c); transition:width .1s; }}
-  .tabs {{ position:fixed; bottom:10px; left:50%; transform:translateX(-50%); display:flex; gap:6px; background:rgba(17,19,21,0.88); border:1px solid #30353e; border-radius:8px; padding:4px; z-index:15; max-width:94%; overflow-x:auto; }}
-  .pill {{ border:1px solid transparent; background:transparent; color:#b8bfc9; font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:5px; cursor:pointer; white-space:nowrap; }}
-  .pill.active {{ background:rgba(249,115,22,0.2); border-color:rgba(249,115,22,0.5); color:#fff; }}
-  .fs-btn {{ position:fixed; top:10px; right:10px; z-index:25; background:rgba(17,19,21,0.82); border:1px solid #383e47; color:#e5e7eb; font-size:11.5px; font-weight:600; padding:6px 11px; border-radius:6px; cursor:pointer; backdrop-filter:blur(6px); transition:border-color .15s, background .15s; }}
-  .fs-btn:hover {{ background:rgba(29,33,38,0.95); border-color:#f97316; color:#fff; }}
+  .tabs {{ position:fixed; bottom:10px; left:50%; transform:translateX(-50%); display:flex; gap:6px; background:{tabsBg}; border:1px solid {tabsBd}; border-radius:8px; padding:4px; z-index:15; max-width:94%; overflow-x:auto; }}
+  .pill {{ border:1px solid transparent; background:transparent; color:{pillColor}; font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:5px; cursor:pointer; white-space:nowrap; }}
+  .pill.active {{ background:{pillActBg}; border-color:{pillActBd}; color:{pillActFg}; }}
+  .fs-btn {{ position:fixed; top:10px; right:10px; z-index:25; background:{fsBg}; border:1px solid {fsBd}; color:{fsFg}; font-size:11.5px; font-weight:600; padding:6px 11px; border-radius:6px; cursor:pointer; backdrop-filter:blur(6px); transition:border-color .15s, background .15s; }}
+  .fs-btn:hover {{ background:{fsHovBg}; border-color:#f97316; color:{textCss}; }}
 </style>
 </head>
 <body>
   <model-viewer id='mv' camera-controls auto-rotate environment-image='neutral' shadow-intensity='0.85' exposure='1.15'><div slot='progress-bar'></div></model-viewer>
   <button id='fsBtn' class='fs-btn' type='button'>Fullscreen</button>
-  <div id='loader' class='loader'><div id='lbl' style='font-size:12.5px'>Loading model… <b id='pct' style='color:#fb923c'>0%</b></div><div class='bar'><div id='fill' class='fill'></div></div></div>
+  <div id='loader' class='loader'><div id='lbl' style='font-size:12.5px'>Loading model… <b id='pct' style='color:{pctColor}'>0%</b></div><div class='bar'><div id='fill' class='fill'></div></div></div>
   <div id='tabs' class='tabs' style='display:none'></div>
   <script>
     const MODELS = {modelsJson};
@@ -687,9 +706,9 @@ namespace NOHub
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
-            tb.Inlines.Add(new Run(displayName) { FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0xF3, 0xF4, 0xF6)) });
+            tb.Inlines.Add(new Run(displayName) { FontWeight = FontWeights.SemiBold, Foreground = (Brush)Application.Current.FindResource("TextPrimary") });
             if (!string.IsNullOrEmpty(ver))
-                tb.Inlines.Add(new Run(" " + ver) { Foreground = new SolidColorBrush(Color.FromRgb(0x76, 0x7F, 0x8C)) });
+                tb.Inlines.Add(new Run(" " + ver) { Foreground = (Brush)Application.Current.FindResource("TextMuted") });
             return tb;
         }
 
@@ -834,9 +853,9 @@ namespace NOHub
 
                 var card = new Border
                 {
-                    Background = new SolidColorBrush(Color.FromRgb(0x12, 0x15, 0x18)),
+                    Background = (Brush)FindResource("SurfaceSubtle"),
                     BorderBrush = isLatest
-                        ? new SolidColorBrush(Color.FromArgb(0x55, 0x34, 0xD3, 0x99))
+                        ? (Brush)FindResource("InstalledBadgeBorder")
                         : (Brush)FindResource("BorderHairline"),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(8),
@@ -895,20 +914,20 @@ namespace NOHub
                 {
                     left.Children.Add(new Border
                     {
-                        Background = new SolidColorBrush(Color.FromArgb(0x20, 0x34, 0xD3, 0x99)),
-                        BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, 0x34, 0xD3, 0x99)),
+                        Background = (Brush)FindResource("InstalledBadgeBg"),
+                        BorderBrush = (Brush)FindResource("InstalledBadgeBorder"),
                         BorderThickness = new Thickness(1),
                         CornerRadius = new CornerRadius(4),
                         Padding = new Thickness(6, 1, 6, 1),
                         Margin = new Thickness(0, 0, 6, 0),
                         VerticalAlignment = VerticalAlignment.Center,
-                        Child = new TextBlock { Text = "Latest", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("AccentGreen") }
+                        Child = new TextBlock { Text = "Latest", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("InstalledBadgeFg") }
                     });
                 }
                 left.Children.Add(new Border
                 {
-                    Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x22, 0x28)),
-                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x2F, 0x35, 0x3E)),
+                    Background = (Brush)FindResource("ControlBg"),
+                    BorderBrush = (Brush)FindResource("BorderHairline"),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(4),
                     Padding = new Thickness(6, 1, 6, 1),
@@ -936,7 +955,7 @@ namespace NOHub
                 string changelog = string.IsNullOrWhiteSpace(vo.Changelog) ? "No changelog provided." : vo.Changelog.Trim();
                 stack.Children.Add(new Border
                 {
-                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x1F, 0x23, 0x29)),
+                    BorderBrush = (Brush)FindResource("BorderHairline"),
                     BorderThickness = new Thickness(0, 1, 0, 0),
                     Margin = new Thickness(0, 9, 0, 0),
                     Padding = new Thickness(0, 8, 0, 0),
@@ -954,7 +973,7 @@ namespace NOHub
                 string shaShort = sha.Length >= 16 ? $"{sha[..8]}…{sha[^5..]}" : (string.IsNullOrEmpty(sha) ? "—" : sha);
                 var foot = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                 foot.Children.Add(new TextBlock { Text = "SHA-256: ", FontSize = 11, Foreground = (Brush)FindResource("TextMuted"), VerticalAlignment = VerticalAlignment.Center });
-                foot.Children.Add(new TextBlock { Text = shaShort, FontSize = 11, FontFamily = new FontFamily("Consolas"), Foreground = (Brush)FindResource("AccentGreen"), VerticalAlignment = VerticalAlignment.Center });
+                foot.Children.Add(new TextBlock { Text = shaShort, FontSize = 11, FontFamily = new FontFamily("Consolas"), Foreground = (Brush)FindResource("InstalledBadgeFg"), VerticalAlignment = VerticalAlignment.Center });
                 if (!string.IsNullOrEmpty(sha))
                 {
                     var cp = new Button

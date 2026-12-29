@@ -248,6 +248,19 @@ namespace NOHub
 
         public event PropertyChangedEventHandler PropertyChanged;
         private void Notify(string p) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+
+        public void NotifyThemeChanged()
+        {
+            Notify(nameof(CategoryBg));
+            Notify(nameof(CategoryFg));
+            Notify(nameof(CategoryBorder));
+            Notify(nameof(FallbackIconBg));
+            Notify(nameof(FallbackIconBorder));
+            Notify(nameof(FallbackIconFg));
+            Notify(nameof(InlineBadgeBg));
+            Notify(nameof(InlineBadgeBorder));
+            Notify(nameof(InlineBadgeFg));
+        }
     }
 
     public sealed class InstalledRowVm : INotifyPropertyChanged
@@ -319,6 +332,16 @@ namespace NOHub
         public Brush FallbackIconBg => Entry.IsCore ? CoreBgBrush : CatalogCardVm.GetCategoryBrush(Entry.Category, 0xCC, 0x10, 0x20, 0x30, isBg: true);
         public Brush FallbackIconBorder => Entry.IsCore ? CoreBdBrush : CatalogCardVm.GetCategoryBrush(Entry.Category, 0x88, 0x60, 0xA5, 0xFA);
         public Brush FallbackIconFg => Entry.IsCore ? CoreFgBrush : CatalogCardVm.GetCategoryBrush(Entry.Category, 0xFF, 0x93, 0xC5, 0xFD, isFg: true);
+
+        public void NotifyThemeChanged()
+        {
+            Notify(nameof(FallbackIconBg));
+            Notify(nameof(FallbackIconBorder));
+            Notify(nameof(FallbackIconFg));
+            Notify(nameof(BadgeBg));
+            Notify(nameof(BadgeBorder));
+            Notify(nameof(BadgeFg));
+        }
 
         public bool IsEnabled
         {
@@ -1644,7 +1667,7 @@ namespace NOHub
                 };
                 rowBorder.MouseEnter += (_, _) =>
                 {
-                    if (!isActive) rowBorder.Background = new SolidColorBrush(Color.FromRgb(0x24, 0x28, 0x2F));
+                    if (!isActive) rowBorder.Background = (Brush)FindResource("ControlBgHover");
                 };
                 rowBorder.MouseLeave += (_, _) =>
                 {
@@ -1696,7 +1719,7 @@ namespace NOHub
                 {
                     Text = name,
                     FontSize = 12.5,
-                    Foreground = isActive ? new SolidColorBrush(Color.FromRgb(0xFD, 0xBA, 0x74)) : new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1)),
+                    Foreground = isActive ? (Brush)FindResource("CatActiveText") : (Brush)FindResource("TextSecondary"),
                     FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal,
                     VerticalAlignment = VerticalAlignment.Center
                 };
@@ -2916,6 +2939,10 @@ namespace NOHub
                 res["DangerBgHover"] = new SolidColorBrush(Color.FromRgb(0xFE, 0xCA, 0xCA));
                 res["DangerBorder"] = new SolidColorBrush(Color.FromRgb(0xFC, 0xA5, 0xA5));
                 res["DangerFg"] = new SolidColorBrush(Color.FromRgb(0xB9, 0x1C, 0x1C));
+                res["AmberBadgeBg"] = new SolidColorBrush(Color.FromRgb(0xFE, 0xF3, 0xC7));
+                res["AmberBadgeBorder"] = new SolidColorBrush(Color.FromRgb(0xFC, 0xD3, 0x4D));
+                res["AmberBadgeFg"] = new SolidColorBrush(Color.FromRgb(0x92, 0x40, 0x0E));
+                res["AccentGreen"] = new SolidColorBrush(Color.FromRgb(0x15, 0x80, 0x3D));
                 res["ScrollThumbBg"] = new SolidColorBrush(Color.FromArgb(0x48, 0x3C, 0x3C, 0x43));
             }
             else
@@ -2943,12 +2970,19 @@ namespace NOHub
                 res["DangerBgHover"] = new SolidColorBrush(Color.FromRgb(0x3B, 0x1A, 0x22));
                 res["DangerBorder"] = new SolidColorBrush(Color.FromRgb(0x5C, 0x24, 0x2E));
                 res["DangerFg"] = new SolidColorBrush(Color.FromRgb(0xFC, 0xA5, 0xA5));
+                res["AmberBadgeBg"] = new SolidColorBrush(Color.FromRgb(0x25, 0x1C, 0x14));
+                res["AmberBadgeBorder"] = new SolidColorBrush(Color.FromRgb(0x59, 0x3B, 0x1F));
+                res["AmberBadgeFg"] = new SolidColorBrush(Color.FromRgb(0xFB, 0x92, 0x3C));
+                res["AccentGreen"] = new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99));
                 res["ScrollThumbBg"] = new SolidColorBrush(Color.FromRgb(0x30, 0x35, 0x3E));
             }
             if (IsLoaded)
             {
+                foreach (var c in catalogItems) c.NotifyThemeChanged();
+                foreach (var r in installedItems) r.NotifyThemeChanged();
                 try { ApplyCatalogFilterCore(); } catch { }
                 try { RefreshInstalled(); } catch { }
+                try { RefreshProfilesCombo(); } catch { }
             }
             if (saveConfig)
             {

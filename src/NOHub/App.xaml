@@ -27,6 +27,9 @@
         <SolidColorBrush x:Key="DangerBgHover" Color="#3B1A22"/>
         <SolidColorBrush x:Key="DangerBorder" Color="#5C242E"/>
         <SolidColorBrush x:Key="DangerFg" Color="#FCA5A5"/>
+        <SolidColorBrush x:Key="AmberBadgeBg" Color="#251C14"/>
+        <SolidColorBrush x:Key="AmberBadgeBorder" Color="#593B1F"/>
+        <SolidColorBrush x:Key="AmberBadgeFg" Color="#FB923C"/>
         <SolidColorBrush x:Key="ScrollThumbBg" Color="#30353E"/>
         <SolidColorBrush x:Key="AccentBlue" Color="#E8631A"/>
         <SolidColorBrush x:Key="AccentBlueHover" Color="#FB923C"/>
@@ -384,7 +387,8 @@
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBg}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentSoftBorder}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentOrange}"/>
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="1.2"/>
                                 <Setter TargetName="Bar" Property="Opacity" Value="1"/>
                                 <Setter Property="Foreground" Value="{DynamicResource CatActiveText}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
