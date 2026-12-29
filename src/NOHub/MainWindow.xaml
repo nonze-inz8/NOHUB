@@ -6,7 +6,7 @@
         Icon="pack://application:,,,/Assets/app.ico"
         Width="1280" Height="740" MinWidth="1024" MinHeight="640"
         WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
-        Background="{StaticResource WindowBg}" Foreground="{StaticResource TextPrimary}"
+        Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextPrimary}"
         FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="13"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
@@ -26,21 +26,21 @@
             </Grid.RowDefinitions>
 
             <!-- Top Header Bar (native DWM 144Hz dragging via WindowChrome) -->
-            <Border Grid.Row="0" Background="{StaticResource WindowBg}" BorderThickness="0">
+            <Border Grid.Row="0" Background="{DynamicResource WindowBg}" BorderThickness="0">
                 <Grid>
                     <!-- Left Brand -->
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0" IsHitTestVisible="False">
                         <Image Source="pack://application:,,,/Assets/logo.png" Width="32" Height="32" Margin="0,0,10,0"
                                RenderOptions.BitmapScalingMode="HighQuality"/>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="NOHub" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" LineHeight="18"/>
-                            <TextBlock Text="NUCLEAR OPTION MOD MANAGER" FontSize="8.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}"/>
+                            <TextBlock Text="NOHub" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" LineHeight="18"/>
+                            <TextBlock Text="NUCLEAR OPTION MOD MANAGER" FontSize="8.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
                         </StackPanel>
                     </StackPanel>
 
                     <!-- Center Segmented Tabs (News | Catalog | Installed | Settings) -->
                     <Border HorizontalAlignment="Center" VerticalAlignment="Center"
-                            Background="#14171B" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1"
+                            Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1"
                             CornerRadius="8" Padding="3" shell:WindowChrome.IsHitTestVisibleInChrome="True">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton x:Name="TabNewsBtn" Style="{StaticResource NavSegmentRadio}" Content="News"
@@ -58,13 +58,13 @@
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
                                 shell:WindowChrome.IsHitTestVisibleInChrome="True">
                         <Button Style="{StaticResource HeaderIconBtn}" Click="Minimize_Click" ToolTip="Minimize">
-                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoMinimize}" Fill="#B8BFC9"/>
+                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoMinimize}" Fill="{DynamicResource TextSecondary}"/>
                         </Button>
                         <Button Style="{StaticResource HeaderIconBtn}" Click="Maximize_Click" ToolTip="Maximize">
-                            <Path x:Name="MaxIconPath" Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoMaximize}" Fill="#B8BFC9"/>
+                            <Path x:Name="MaxIconPath" Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoMaximize}" Fill="{DynamicResource TextSecondary}"/>
                         </Button>
                         <Button Style="{StaticResource HeaderIconBtn}" Click="Close_Click" ToolTip="Close">
-                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoClose}" Fill="#B8BFC9"/>
+                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoClose}" Fill="{DynamicResource TextSecondary}"/>
                         </Button>
                     </StackPanel>
                 </Grid>
@@ -87,8 +87,8 @@
                         </Button>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoNewspaper}" Fill="{DynamicResource AccentOrangeHover}" Margin="0,0,9,0"/>
-                            <TextBlock Text="What's New" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
-                            <TextBlock Text="Recent mod releases &amp; updates (synced every 30 min)" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="10,2,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="What's New" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Recent mod releases &amp; updates (synced every 30 min)" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="10,2,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </DockPanel>
                     <ScrollViewer x:Name="NewsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -101,7 +101,7 @@
                                             <DockPanel>
                                                 <StackPanel DockPanel.Dock="Right" Orientation="Vertical" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="14,0,0,0">
                                                     <TextBlock Text="{Binding DateText}" FontSize="11" HorizontalAlignment="Right"
-                                                               Foreground="{StaticResource TextMuted}" Margin="0,0,0,6"/>
+                                                               Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
                                                     <Button Style="{Binding ActionButtonStyle}" Content="{Binding ActionButtonText}"
                                                             Height="28" Padding="12,0" FontSize="11.5"
                                                             IsEnabled="{Binding CanInstall}" Tag="{Binding}" Click="NewsInstall_Click"/>
@@ -117,15 +117,15 @@
                                                                 CornerRadius="4" Padding="6,1" Margin="0,0,7,0" VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding TypeLabel}" FontSize="9.5" FontWeight="Bold" Foreground="{Binding TypeFg}"/>
                                                         </Border>
-                                                        <Border Background="#1D222A" BorderBrush="#2E3642" BorderThickness="1"
+                                                        <Border Background="{DynamicResource ControlBg}" BorderBrush="{DynamicResource BorderHi}" BorderThickness="1"
                                                                 CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding SourceName}" FontSize="9.5" FontWeight="SemiBold" Foreground="#B8BFC9"/>
+                                                            <TextBlock Text="{Binding SourceName}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"/>
                                                         </Border>
-                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                                                         <TextBlock Text="{Binding VersionText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#FB923C" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                                                        <TextBlock Text="{Binding AuthorText}" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding AuthorText}" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                                     </StackPanel>
-                                                    <TextBlock Text="{Binding Changelog}" FontSize="12.5" Foreground="#B8BFC9"
+                                                    <TextBlock Text="{Binding Changelog}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}"
                                                                TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="18" MaxHeight="54" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
                                             </DockPanel>
@@ -134,7 +134,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock x:Name="NewsEmpty" Text="No recent announcements yet." FontSize="13"
-                                       Foreground="{StaticResource TextMuted}" Margin="4,16,0,0" Visibility="Collapsed"/>
+                                       Foreground="{DynamicResource TextMuted}" Margin="4,16,0,0" Visibility="Collapsed"/>
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>
@@ -189,7 +189,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Path Grid.Column="0" Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoSearch}" Fill="#9EA6B2" Margin="0,0,9,0"/>
+                                    <Path Grid.Column="0" Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoSearch}" Fill="{DynamicResource TextSecondary}" Margin="0,0,9,0"/>
                                     <Grid Grid.Column="1">
                                         <TextBlock x:Name="SearchPlaceholder" Text="Search mods by name, author..."
                                                    FontSize="13" Foreground="{DynamicResource TextMuted}"
@@ -258,7 +258,7 @@
                                                                     <ColumnDefinition Width="Auto"/>
                                                                 </Grid.ColumnDefinitions>
                                                                 <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" FontWeight="Bold"
-                                                                           Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                                           Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
                                                                 <Path Grid.Column="1" Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoShield}" Fill="#34D399"
                                                                       Margin="5,0,0,0" Visibility="{Binding OfficialBadgeVisibility}"
                                                                       ToolTip="NOHub Official — Verified"/>
@@ -268,7 +268,7 @@
                                                                     <ColumnDefinition Width="*"/>
                                                                     <ColumnDefinition Width="Auto"/>
                                                                 </Grid.ColumnDefinitions>
-                                                                <TextBlock Grid.Column="0" Text="{Binding AuthorLineCompact}" FontSize="11" Foreground="{StaticResource TextMuted}"
+                                                                <TextBlock Grid.Column="0" Text="{Binding AuthorLineCompact}" FontSize="11" Foreground="{DynamicResource TextMuted}"
                                                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,5,0"/>
                                                                 <Border Grid.Column="1" Background="{Binding InlineBadgeBg}" BorderBrush="{Binding InlineBadgeBorder}" BorderThickness="1"
                                                                         CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
@@ -279,7 +279,7 @@
                                                     </Grid>
 
                                                     <!-- Middle: 2-line Description -->
-                                                    <TextBlock Grid.Row="1" Text="{Binding Description}" FontSize="12" Foreground="#9EA6B2"
+                                                    <TextBlock Grid.Row="1" Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
                                                                TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="0,9,0,6"
                                                                MaxHeight="36" LineHeight="17" VerticalAlignment="Top"
                                                                Cursor="Hand" Tag="{Binding}" MouseLeftButtonUp="CatalogCard_Click"/>
@@ -300,10 +300,10 @@
                                                                               IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                                                                               Visibility="{Binding CardToggleVisibility}"
                                                                               ToolTip="Enable / Disable" Tag="{Binding}" Click="CardToggle_Click"/>
-                                                                    <Border Background="#142620" BorderBrush="#285445" BorderThickness="1"
+                                                                    <Border Background="{DynamicResource InstalledBadgeBg}" BorderBrush="{DynamicResource InstalledBadgeBorder}" BorderThickness="1"
                                                                             CornerRadius="5" Padding="8,2" VerticalAlignment="Center"
                                                                             Visibility="{Binding CardCoreLockVisibility}">
-                                                                        <TextBlock Text="Installed" FontSize="10.5" FontWeight="SemiBold" Foreground="#34D399"/>
+                                                                        <TextBlock Text="Installed" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource InstalledBadgeFg}"/>
                                                                     </Border>
                                                                     <Button Style="{StaticResource CardDangerIconBtn}" ToolTip="Delete mod"
                                                                             Visibility="{Binding CardDeleteVisibility}"
@@ -320,8 +320,8 @@
                                                             </StackPanel>
 
                                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoDownload}" Fill="#767F8C" Margin="0,0,4,0"/>
-                                                                <TextBlock Text="{Binding DownloadsShortNum}" FontSize="11.5" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                                                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoDownload}" Fill="{DynamicResource TextMuted}" Margin="0,0,4,0"/>
+                                                                <TextBlock Text="{Binding DownloadsShortNum}" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                                                                 <Border Background="#22A855F7" BorderBrush="#60A855F7" BorderThickness="1"
                                                                         CornerRadius="4" Padding="4,0" Margin="6,0,0,0" VerticalAlignment="Center"
                                                                         Visibility="{Binding AiBadgeVisibility}" ToolTip="AI Assisted">
@@ -348,7 +348,7 @@
 
                             <!-- Plain text empty state (matching website) -->
                             <TextBlock x:Name="CatalogEmpty" Text="No mods match the current filters."
-                                       FontSize="13.5" Foreground="{StaticResource TextMuted}" Margin="4,18,0,0"
+                                       FontSize="13.5" Foreground="{DynamicResource TextMuted}" Margin="4,18,0,0"
                                        VerticalAlignment="Top" HorizontalAlignment="Left" Visibility="Collapsed"/>
                         </Grid>
                     </Grid>
@@ -364,18 +364,18 @@
                     <!-- Compact Profiles Bar + Save + List/Grid + Search + Add Local Mod -->
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
                         <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryBtn}" Content="+ Add Local Mod" Height="34" Click="AddLocalMod_Click"/>
-                        <Border DockPanel.Dock="Right" Width="210" Height="34" Background="{StaticResource SurfaceSubtle}" BorderBrush="{StaticResource BorderHairline}"
+                        <Border DockPanel.Dock="Right" Width="210" Height="34" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}"
                                 BorderThickness="1" CornerRadius="6" Padding="10,0" Margin="0,0,8,0">
                             <Grid>
                                 <TextBlock x:Name="InstalledSearchPlaceholder" Text="Search installed..."
-                                           FontSize="12" Foreground="{StaticResource TextMuted}"
+                                           FontSize="12" Foreground="{DynamicResource TextMuted}"
                                            VerticalAlignment="Center" IsHitTestVisible="False"/>
                                 <TextBox x:Name="InstalledSearchBox" Background="Transparent" BorderThickness="0"
-                                         Foreground="{StaticResource TextPrimary}" CaretBrush="White" FontSize="12"
+                                         Foreground="{DynamicResource TextPrimary}" CaretBrush="White" FontSize="12"
                                          VerticalContentAlignment="Center" TextChanged="InstalledSearchBox_TextChanged"/>
                             </Grid>
                         </Border>
-                        <Border DockPanel.Dock="Right" Background="#121518" BorderBrush="#262A30" BorderThickness="1"
+                        <Border DockPanel.Dock="Right" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1"
                                 CornerRadius="6" Padding="2" Margin="0,0,8,0" Height="34">
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton x:Name="InstalledListViewBtn" GroupName="InstalledViewMode"
@@ -397,16 +397,16 @@
                             </StackPanel>
                         </Border>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Profile:" FontSize="12" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="Profile:" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <Grid>
                                 <ToggleButton x:Name="ProfileToggleBtn" Width="190" Height="34" Cursor="Hand" FocusVisualStyle="{x:Null}">
                                     <ToggleButton.Template>
                                         <ControlTemplate TargetType="ToggleButton">
-                                            <Border x:Name="Bd" Background="#1C1F24" BorderBrush="#383E47" BorderThickness="1" CornerRadius="6" Padding="11,0,8,0">
+                                            <Border x:Name="Bd" Background="{DynamicResource ControlBg}" BorderBrush="{DynamicResource BorderHi}" BorderThickness="1" CornerRadius="6" Padding="11,0,8,0">
                                                 <DockPanel VerticalAlignment="Center">
                                                     <Path DockPanel.Dock="Right" VerticalAlignment="Center" Margin="6,0,2,0"
                                                           Data="M 0 0 L 4 4 L 8 0" Stroke="#767F8C" StrokeThickness="1.5"/>
-                                                    <TextBlock x:Name="ProfileActiveLabel" Text="Default" FontSize="12.5" Foreground="#F3F4F6"
+                                                    <TextBlock x:Name="ProfileActiveLabel" Text="Default" FontSize="12.5" Foreground="{DynamicResource TextPrimary}"
                                                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                                 </DockPanel>
                                             </Border>
@@ -425,7 +425,7 @@
                                 <Popup x:Name="ProfilePopup" PlacementTarget="{Binding ElementName=ProfileToggleBtn}"
                                        Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True"
                                        IsOpen="{Binding IsChecked, ElementName=ProfileToggleBtn, Mode=TwoWay}">
-                                    <Border MinWidth="210" Background="#171A1E" BorderBrush="#383E47" BorderThickness="1"
+                                    <Border MinWidth="210" Background="{DynamicResource SurfaceCard}" BorderBrush="{DynamicResource BorderHi}" BorderThickness="1"
                                             CornerRadius="8" Padding="5">
                                         <Border.Effect>
                                             <DropShadowEffect Color="Black" Opacity="0.6" BlurRadius="18" ShadowDepth="6"/>
@@ -460,7 +460,7 @@
                                     <ItemsControl x:Name="InstalledList">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Background="Transparent" BorderBrush="{StaticResource BorderHairline}"
+                                                <Border Background="Transparent" BorderBrush="{DynamicResource BorderHairline}"
                                                         BorderThickness="0,0,0,1" Padding="10,11">
                                                     <Border.Style>
                                                         <Style TargetType="Border">
@@ -502,10 +502,10 @@
                                                                 <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                                                 <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoShield}" Fill="#34D399"
                                                                       Margin="5,0,0,0" Visibility="{Binding OfficialBadgeVisibility}" ToolTip="NOHub Official — Verified"/>
-                                                                <Border Background="#20242A" BorderBrush="#2E343D" BorderThickness="1"
+                                                                <Border Background="{DynamicResource ControlBgHover}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1"
                                                                         CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
                                                                     <TextBlock Text="{Binding VersionText}" FontSize="10" FontWeight="SemiBold"
-                                                                               Foreground="#B8BFC9" VerticalAlignment="Center"/>
+                                                                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
                                                                 </Border>
                                                                 <Border Background="{Binding BadgeBg}" BorderBrush="{Binding BadgeBorder}" BorderThickness="1"
                                                                         CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
@@ -513,7 +513,7 @@
                                                                                Foreground="{Binding BadgeFg}" VerticalAlignment="Center"/>
                                                                 </Border>
                                                             </StackPanel>
-                                                            <TextBlock Text="{Binding SubText}" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0"/>
+                                                            <TextBlock Text="{Binding SubText}" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,3,0,0"/>
                                                         </StackPanel>
 
                                                         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
@@ -522,7 +522,7 @@
                                                                     Margin="0,0,7,0" Tag="{Binding}" Click="InstalledUpdate_Click"/>
                                                             <Button Style="{StaticResource HeaderIconBtn}" Width="30" Height="30"
                                                                     ToolTip="More actions" Tag="{Binding}" Click="InstalledMoreMenu_Click">
-                                                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoMore}" Fill="#B8BFC9"/>
+                                                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoMore}" Fill="{DynamicResource TextSecondary}"/>
                                                             </Button>
                                                         </StackPanel>
                                                     </Grid>
@@ -540,7 +540,7 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Background="{StaticResource SurfaceSubtle}" BorderBrush="{StaticResource BorderHairline}"
+                                                <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}"
                                                         BorderThickness="1" CornerRadius="9" Height="150" Margin="0,0,10,10" Padding="13,12,13,10">
                                                     <Grid Opacity="{Binding RowOpacity}">
                                                         <Grid.RowDefinitions>
@@ -571,9 +571,9 @@
                                                                         <ColumnDefinition Width="Auto"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" FontWeight="Bold"
-                                                                               Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                                               Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
                                                                     <ContentControl Grid.Column="1" Style="{StaticResource CrispIcon}" Width="12" Height="12" Margin="4,0,0,0"
-                                                                                    Content="{StaticResource GeoShield}" Foreground="#34D399"
+                                                                                    Content="{StaticResource GeoShield}" Foreground="{DynamicResource InstalledBadgeFg}"
                                                                                     Visibility="{Binding OfficialBadgeVisibility}" ToolTip="NOHub Official — Verified"/>
                                                                 </Grid>
                                                                 <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
@@ -590,7 +590,7 @@
                                                             </StackPanel>
                                                         </Grid>
 
-                                                        <TextBlock Grid.Row="1" Text="{Binding SubText}" FontSize="11" Foreground="{StaticResource TextMuted}"
+                                                        <TextBlock Grid.Row="1" Text="{Binding SubText}" FontSize="11" Foreground="{DynamicResource TextMuted}"
                                                                    Margin="0,10,0,0" TextWrapping="Wrap" VerticalAlignment="Top"/>
 
                                                         <Border Grid.Row="2" BorderBrush="#23272E" BorderThickness="0,1,0,0" Padding="0,8,0,0">
@@ -630,10 +630,10 @@
                             </ScrollViewer>
 
                             <StackPanel x:Name="InstalledEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-                                <TextBlock Style="{StaticResource IconText}" Text="&#xE898;" FontSize="28" Foreground="{StaticResource TextMuted}" Margin="0,0,0,10"/>
-                                <TextBlock Text="Drag &amp; Drop local .dll, .zip, or .nobp mods here" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center"/>
+                                <TextBlock Style="{StaticResource IconText}" Text="&#xE898;" FontSize="28" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,10"/>
+                                <TextBlock Text="Drag &amp; Drop local .dll, .zip, or .nobp mods here" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
                                 <TextBlock Text="Every file is scanned automatically before entering your game folder."
-                                           FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                                           FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -644,17 +644,17 @@
                     <StackPanel Margin="4,4,4,8" MaxWidth="980" HorizontalAlignment="Stretch">
                         <!-- GAME DIRECTORY -->
                         <StackPanel Orientation="Horizontal" Margin="2,2,0,8">
-                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}" Fill="#767F8C" Margin="0,0,7,0"/>
-                            <TextBlock Text="GAME DIRECTORY" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}" Fill="{DynamicResource TextMuted}" Margin="0,0,7,0"/>
+                            <TextBlock Text="GAME DIRECTORY" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,0,0,18" Margin="0,0,0,18">
+                        <Border BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,0,0,18" Margin="0,0,0,18">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,11">
                                     <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryBtn}" Content="+ Browse" Padding="14,7" Margin="10,0,0,0" Click="BrowseGame_Click"/>
-                                    <Border Background="{StaticResource SurfaceSubtle}" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1" CornerRadius="6" Padding="11,7">
+                                    <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="6" Padding="11,7">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}" Fill="#767F8C" Margin="0,0,9,0"/>
-                                            <TextBlock x:Name="SettingsGameDir" FontSize="12.5" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}" Fill="{DynamicResource TextMuted}" Margin="0,0,9,0"/>
+                                            <TextBlock x:Name="SettingsGameDir" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Border>
                                 </DockPanel>
@@ -668,17 +668,17 @@
                                         </Button>
                                         <Button Style="{StaticResource SecondaryBtn}" Height="28" Padding="11,0" FontSize="11.5" Click="OpenGameLog_Click">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFileText}" Fill="#B8BFC9" Margin="0,0,6,0"/>
+                                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFileText}" Fill="{DynamicResource TextSecondary}" Margin="0,0,6,0"/>
                                                 <TextBlock Text="Open Game Log" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border x:Name="BepStatusBadge" Background="#142B22" BorderBrush="#2A5E4B" BorderThickness="1" CornerRadius="5" Padding="9,3" Margin="0,0,8,0">
-                                            <TextBlock x:Name="BepStatusText" Text="BepInEx: —" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentGreen}"/>
+                                        <Border x:Name="BepStatusBadge" Background="{DynamicResource InstalledBadgeBg}" BorderBrush="{DynamicResource InstalledBadgeBorder}" BorderThickness="1" CornerRadius="5" Padding="9,3" Margin="0,0,8,0">
+                                            <TextBlock x:Name="BepStatusText" Text="BepInEx: —" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreen}"/>
                                         </Border>
-                                        <Border x:Name="BpStatusBadge" Background="#142B22" BorderBrush="#2A5E4B" BorderThickness="1" CornerRadius="5" Padding="9,3" Margin="0,0,8,0">
-                                            <TextBlock x:Name="BpStatusText" Text="Blueprinter: —" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentGreen}"/>
+                                        <Border x:Name="BpStatusBadge" Background="{DynamicResource InstalledBadgeBg}" BorderBrush="{DynamicResource InstalledBadgeBorder}" BorderThickness="1" CornerRadius="5" Padding="9,3" Margin="0,0,8,0">
+                                            <TextBlock x:Name="BpStatusText" Text="Blueprinter: —" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreen}"/>
                                         </Border>
                                         <Border x:Name="GameExeBadge" Background="#251C14" BorderBrush="#593B1F" BorderThickness="1" CornerRadius="5" Padding="9,3">
                                             <TextBlock x:Name="GameExeText" Text="Nuclear Option: —" FontSize="11" FontWeight="SemiBold" Foreground="#FB923C"/>
@@ -690,18 +690,18 @@
 
                         <!-- REPOSITORIES -->
                         <StackPanel Orientation="Horizontal" Margin="2,0,0,8">
-                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoGlobe}" Fill="#767F8C" Margin="0,0,7,0"/>
-                            <TextBlock Text="REPOSITORIES" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoGlobe}" Fill="{DynamicResource TextMuted}" Margin="0,0,7,0"/>
+                            <TextBlock Text="REPOSITORIES" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,0,0,18" Margin="0,0,0,18">
+                        <Border BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,0,0,18" Margin="0,0,0,18">
                             <StackPanel>
                                 <ItemsControl x:Name="RepoList" Margin="0,0,0,12">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="4,10">
+                                            <Border BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,0,0,1" Padding="4,10">
                                                 <DockPanel>
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Border Background="#181B20" BorderBrush="#2A2F38" BorderThickness="1" CornerRadius="5"
+                                                        <Border Background="{DynamicResource ControlBg}" BorderBrush="#2A2F38" BorderThickness="1" CornerRadius="5"
                                                                 Padding="8,3" Margin="0,0,10,0" ToolTip="{Binding StatusTooltip}">
                                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                                 <Ellipse Width="6" Height="6" Fill="{Binding StatusDotBrush}" Margin="0,0,6,0"/>
@@ -710,7 +710,7 @@
                                                         </Border>
                                                         <StackPanel Orientation="Horizontal" Visibility="{Binding OfficialVisibility}" VerticalAlignment="Center" Margin="4,0,2,0">
                                                             <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoLock}" Stroke="#767F8C" Width="11" Height="11" Margin="0,0,5,0"/>
-                                                            <TextBlock Text="Protected" FontSize="11.5" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="Protected" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                                                         </StackPanel>
                                                         <Button Style="{StaticResource DangerPillBtn}" Content="Remove"
                                                                 Visibility="{Binding RemoveVisibility}" Tag="{Binding}" Click="RemoveRepo_Click"/>
@@ -728,7 +728,7 @@
                                                                 <TextBlock Text="COMMUNITY" FontSize="9" FontWeight="Bold" Foreground="#FBBF24"/>
                                                             </Border>
                                                         </StackPanel>
-                                                        <TextBlock Text="{Binding Url}" FontSize="11" Foreground="{StaticResource TextMuted}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                                        <TextBlock Text="{Binding Url}" FontSize="11" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
                                                     </StackPanel>
                                                 </DockPanel>
                                             </Border>
@@ -738,53 +738,53 @@
 
                                 <DockPanel Margin="0,0,0,8">
                                     <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryBtn}" Content="+ Add Repository" Padding="14,7" Margin="8,0,0,0" Click="AddRepo_Click"/>
-                                    <Border Background="{StaticResource SurfaceSubtle}" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1" CornerRadius="6" Padding="11,6">
+                                    <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="6" Padding="11,6">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Style="{StaticResource IconText}" Text="&#xE71B;" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,0,8,0"/>
+                                            <TextBlock Grid.Column="0" Style="{StaticResource IconText}" Text="&#xE71B;" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,8,0"/>
                                             <TextBox Grid.Column="1" x:Name="AddRepoUrlBox" Background="Transparent" BorderThickness="0"
-                                                     Foreground="{StaticResource TextPrimary}" CaretBrush="White" FontSize="12"
+                                                     Foreground="{DynamicResource TextPrimary}" CaretBrush="White" FontSize="12"
                                                      ToolTip="Direct URL to a mods.json registry file" TextChanged="AddRepoUrlBox_TextChanged"/>
                                             <TextBlock Grid.Column="1" x:Name="AddRepoPlaceholder" Text="Enter custom repository JSON URL (https://...)"
-                                                       FontSize="12" Foreground="{StaticResource TextMuted}" IsHitTestVisible="False" VerticalAlignment="Center"/>
+                                                       FontSize="12" Foreground="{DynamicResource TextMuted}" IsHitTestVisible="False" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
                                 </DockPanel>
 
                                 <TextBlock Text="Custom repositories are scanned locally before installation."
-                                           FontSize="11.5" Foreground="{StaticResource TextMuted}"/>
+                                           FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
                             </StackPanel>
                         </Border>
 
                         <!-- APPLICATION SETTINGS (unified Signal Orange toggles; SHA-256 always enforced) -->
                         <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
                             <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoGear}" Stroke="#767F8C" Width="13" Height="13" Margin="0,0,7,0"/>
-                            <TextBlock Text="APPLICATION SETTINGS" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                            <TextBlock Text="APPLICATION SETTINGS" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,0,0,18" Margin="0,0,0,18">
+                        <Border BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,0,0,18" Margin="0,0,0,18">
                             <WrapPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,34,8">
                                     <CheckBox x:Name="ChkAutoUpdate" Style="{StaticResource ModToggleSwitch}" Margin="0,0,10,0" Click="AppSetting_Changed"/>
-                                    <TextBlock Text="Auto-check for updates on launch" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Auto-check for updates on launch" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,34,8">
                                     <CheckBox x:Name="ChkMinimizeTray" Style="{StaticResource ModToggleSwitch}" Margin="0,0,10,0" Click="AppSetting_Changed"/>
-                                    <TextBlock Text="Minimize to system tray on close" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Minimize to system tray on close" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
                                     <CheckBox x:Name="ChkActiveProfile" Style="{StaticResource ModToggleSwitch}" Margin="0,0,10,0" Click="AppSetting_Changed"/>
-                                    <TextBlock Text="Install mods directly to active profile" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Install mods directly to active profile" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </WrapPanel>
                         </Border>
 
                         <!-- CUSTOMIZATION (Compact Presets + HEX) -->
                         <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
-                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoPalette}" Fill="#767F8C" Margin="0,0,7,0"/>
-                            <TextBlock Text="CUSTOMIZATION" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoPalette}" Fill="{DynamicResource TextMuted}" Margin="0,0,7,0"/>
+                            <TextBlock Text="CUSTOMIZATION" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <Border BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,0,0,18" Margin="0,0,0,18">
                             <StackPanel>
@@ -803,17 +803,17 @@
                                 <DockPanel VerticalAlignment="Center">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border x:Name="AccentPreviewSwatch" Width="26" Height="26" CornerRadius="5"
-                                            Background="{DynamicResource AccentOrange}" BorderBrush="{StaticResource BorderHi}" BorderThickness="1" Margin="0,0,8,0"/>
-                                    <Border Background="{StaticResource SurfaceSubtle}" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1"
+                                            Background="{DynamicResource AccentOrange}" BorderBrush="{DynamicResource BorderHi}" BorderThickness="1" Margin="0,0,8,0"/>
+                                    <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1"
                                             CornerRadius="5" Padding="8,4" Margin="0,0,8,0">
                                         <TextBox x:Name="AccentHexBox" Text="#E8631A" Width="76" Background="Transparent" BorderThickness="0"
-                                                 Foreground="{StaticResource TextPrimary}" CaretBrush="White" FontFamily="Consolas" FontSize="12"
+                                                 Foreground="{DynamicResource TextPrimary}" CaretBrush="White" FontFamily="Consolas" FontSize="12"
                                                  KeyDown="AccentHexBox_KeyDown" LostFocus="AccentHexBox_LostFocus"/>
                                     </Border>
                                     <Button Style="{StaticResource SecondaryBtn}" Content="Reset" Padding="10,5" FontSize="11.5" Click="ResetAccentColor_Click"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Accent" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                    <TextBlock Text="Accent" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                                     <Button Width="24" Height="24" Margin="0,0,8,0" Cursor="Hand" Tag="#E8631A" Click="PresetAccent_Click" ToolTip="Signal Orange">
                                         <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" Background="#E8631A" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
                                     </Button>
@@ -845,13 +845,13 @@
 
                         <!-- ABOUT & UPDATES -->
                         <StackPanel Orientation="Horizontal" Margin="2,0,0,8">
-                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoInfo}" Fill="#767F8C" Margin="0,0,7,0"/>
-                            <TextBlock Text="ABOUT &amp; UPDATES" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoInfo}" Fill="{DynamicResource TextMuted}" Margin="0,0,7,0"/>
+                            <TextBlock Text="ABOUT &amp; UPDATES" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <DockPanel Margin="2,4,0,0">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock x:Name="SettingsUpdateStatus" Text="✓ Up to date" FontSize="12" FontWeight="Medium"
-                                           Foreground="{StaticResource AccentGreen}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                           Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                 <Button x:Name="InstallAppUpdateBtn" Style="{StaticResource PrimaryBtn}" Content="Update Now"
                                         Padding="14,7" Margin="0,0,8,0" Visibility="Collapsed" Click="InstallAppUpdate_Click"/>
                                 <Button Style="{StaticResource SecondaryBtn}" Padding="12,7" Click="CheckUpdate_Click">
@@ -862,10 +862,10 @@
                                 </Button>
                             </StackPanel>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock x:Name="SettingsAppVersionText" Text="NOHub" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                <TextBlock x:Name="SettingsAppVersionText" Text="NOHub" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,3,0,0" Cursor="Hand" MouseLeftButtonUp="OpenRepoHome_Click">
-                                    <TextBlock Text="by NONZE" FontSize="12" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <Path Data="{StaticResource GeoGitHub}" Fill="#767F8C" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/>
+                                    <TextBlock Text="by NONZE" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <Path Data="{StaticResource GeoGitHub}" Fill="{DynamicResource TextMuted}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </StackPanel>
                         </DockPanel>
@@ -874,15 +874,15 @@
             </Grid>
 
             <!-- Persistent Bottom Footer (seamless, no dividing line, no Registry 2/2 clutter) -->
-            <Border Grid.Row="2" Background="{StaticResource WindowBg}" BorderThickness="0" Padding="18,0">
+            <Border Grid.Row="2" Background="{DynamicResource WindowBg}" BorderThickness="0" Padding="18,0">
                 <DockPanel VerticalAlignment="Center">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource SecondaryBtn}" Content="Play (Vanilla)" Margin="0,0,8,0" Click="PlayVanilla_Click"/>
                         <Button Style="{StaticResource SuccessBtn}" Content="Play (Modded)" Click="PlayModded_Click"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{StaticResource AccentGreen}" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="StatusText" Text="Ready" FontSize="11.5" Foreground="{StaticResource TextSecondary}"/>
+                        <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{DynamicResource AccentGreen}" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="StatusText" Text="Ready" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -893,7 +893,7 @@
                     Visibility="Collapsed" IsHitTestVisible="False"/>
 
             <!-- Startup Loading Splash (0% -> 100% + Tactical Tip) -->
-            <Border x:Name="BootSplashOverlay" Background="#0D0F11" Visibility="Visible">
+            <Border x:Name="BootSplashOverlay" Background="{DynamicResource WindowBg}" Visibility="Visible">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Width="460">
                     <Image Source="pack://application:,,,/Assets/logo.png" Width="96" Height="96"
                            HorizontalAlignment="Center" Margin="0,0,0,18" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -901,9 +901,9 @@
                         <TextBlock x:Name="SplashPctText" DockPanel.Dock="Right" Text="0%" FontSize="12"
                                    FontWeight="Bold" Foreground="#FB923C"/>
                         <TextBlock x:Name="SplashLabelText" Text="INITIALIZING REGISTRY" FontSize="11"
-                                   FontWeight="SemiBold" Foreground="#B8BFC9"/>
+                                   FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"/>
                     </DockPanel>
-                    <Border Height="6" CornerRadius="3" Background="#1C1F24" BorderBrush="#2B3038"
+                    <Border Height="6" CornerRadius="3" Background="{DynamicResource ControlBg}" BorderBrush="#2B3038"
                             BorderThickness="1" Margin="40,0,40,20" ClipToBounds="True">
                         <Border x:Name="SplashBarFill" HorizontalAlignment="Left" Width="0" CornerRadius="3">
                             <Border.Background>
@@ -914,12 +914,12 @@
                             </Border.Background>
                         </Border>
                     </Border>
-                    <Border Background="#171A1E" BorderBrush="#262A30" BorderThickness="1" CornerRadius="8"
+                    <Border Background="{DynamicResource SurfaceCard}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="8"
                             Padding="16,12">
                         <StackPanel>
                             <TextBlock Text="TACTICAL TIP" FontSize="10" FontWeight="Bold" Foreground="#FB923C"
                                        HorizontalAlignment="Center" Margin="0,0,0,5"/>
-                            <TextBlock x:Name="SplashTipText" Text="" FontSize="12.5" Foreground="#D2D7DF"
+                            <TextBlock x:Name="SplashTipText" Text="" FontSize="12.5" Foreground="{DynamicResource TextSecondary}"
                                        TextWrapping="Wrap" TextAlignment="Center" LineHeight="18"/>
                         </StackPanel>
                     </Border>

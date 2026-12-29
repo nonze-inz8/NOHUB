@@ -68,29 +68,53 @@ namespace NOHub
         public Visibility OutdatedGameBadgeVisibility => IsOutdatedGameVersion ? Visibility.Visible : Visibility.Collapsed;
         public string OutdatedGameBadgeText => IsOutdatedGameVersion ? $"For {LatestGameVersion}" : "";
 
-        private static readonly Dictionary<string, Brush> CategoryBrushCache = new(StringComparer.OrdinalIgnoreCase);
+        public static bool IsLightTheme { get; set; }
+        public static readonly Dictionary<string, Brush> CategoryBrushCache = new(StringComparer.OrdinalIgnoreCase);
 
         public static Brush GetCategoryBrush(string category, byte alpha, byte dr, byte dg, byte db, bool isBg = false, bool isFg = false)
         {
-            string key = $"{category}|{alpha}|{isBg}|{isFg}";
+            string key = $"{(IsLightTheme ? "L" : "D")}|{category}|{alpha}|{isBg}|{isFg}";
             if (CategoryBrushCache.TryGetValue(key, out var cached)) return cached;
 
             var (r, g, b) = (category ?? "").Trim().ToLowerInvariant() switch
             {
-                "vehicles" => ((byte)0x38, (byte)0xBD, (byte)0xF8), // Sky Blue
-                "weapons"  => ((byte)0xF8, (byte)0x71, (byte)0x71), // Coral Red
-                "ui/hud"   => ((byte)0x2D, (byte)0xD4, (byte)0xBF), // Teal
-                "sound"    => ((byte)0xF4, (byte)0x72, (byte)0xB6), // Pink
-                "maps"     => ((byte)0x34, (byte)0xD3, (byte)0x99), // Emerald
-                "scripts"  => ((byte)0xFB, (byte)0xBF, (byte)0x24), // Amber
-                "server"   => ((byte)0xA7, (byte)0x8B, (byte)0xFA), // Violet
-                _          => ((byte)0x94, (byte)0xA3, (byte)0xB8), // Slate
+                "vehicles" => ((byte)0x02, (byte)0x84, (byte)0xC7), // Sky Blue
+                "weapons"  => ((byte)0xDC, (byte)0x26, (byte)0x26), // Coral Red
+                "ui/hud"   => ((byte)0x0D, (byte)0x94, (byte)0x88), // Teal
+                "sound"    => ((byte)0xDB, (byte)0x27, (byte)0x77), // Pink
+                "maps"     => ((byte)0x05, (byte)0x96, (byte)0x69), // Emerald
+                "scripts"  => ((byte)0xD9, (byte)0x77, (byte)0x06), // Amber
+                "server"   => ((byte)0x7C, (byte)0x3A, (byte)0xED), // Violet
+                _          => ((byte)0x64, (byte)0x74, (byte)0x8B), // Slate
             };
-            var brush = isBg
-                ? new SolidColorBrush(Color.FromArgb(0xD8, (byte)(r / 5 + 8), (byte)(g / 5 + 10), (byte)(b / 5 + 14)))
-                : isFg
-                    ? new SolidColorBrush(Color.FromArgb(0xFF, (byte)Math.Min(255, r + 35), (byte)Math.Min(255, g + 35), (byte)Math.Min(255, b + 35)))
-                    : new SolidColorBrush(Color.FromArgb(alpha, r, g, b));
+            SolidColorBrush brush;
+            if (IsLightTheme)
+            {
+                brush = isBg
+                    ? new SolidColorBrush(Color.FromArgb(0xFF, (byte)(r / 8 + 220), (byte)(g / 8 + 222), (byte)(b / 8 + 226)))
+                    : isFg
+                        ? new SolidColorBrush(Color.FromArgb(0xFF, (byte)(r * 0.72), (byte)(g * 0.72), (byte)(b * 0.72)))
+                        : new SolidColorBrush(Color.FromArgb(0x66, r, g, b));
+            }
+            else
+            {
+                var (dr2, dg2, db2) = (category ?? "").Trim().ToLowerInvariant() switch
+                {
+                    "vehicles" => ((byte)0x38, (byte)0xBD, (byte)0xF8),
+                    "weapons"  => ((byte)0xF8, (byte)0x71, (byte)0x71),
+                    "ui/hud"   => ((byte)0x2D, (byte)0xD4, (byte)0xBF),
+                    "sound"    => ((byte)0xF4, (byte)0x72, (byte)0xB6),
+                    "maps"     => ((byte)0x34, (byte)0xD3, (byte)0x99),
+                    "scripts"  => ((byte)0xFB, (byte)0xBF, (byte)0x24),
+                    "server"   => ((byte)0xA7, (byte)0x8B, (byte)0xFA),
+                    _          => ((byte)0x94, (byte)0xA3, (byte)0xB8),
+                };
+                brush = isBg
+                    ? new SolidColorBrush(Color.FromArgb(0xD8, (byte)(dr2 / 5 + 8), (byte)(dg2 / 5 + 10), (byte)(db2 / 5 + 14)))
+                    : isFg
+                        ? new SolidColorBrush(Color.FromArgb(0xFF, (byte)Math.Min(255, dr2 + 35), (byte)Math.Min(255, dg2 + 35), (byte)Math.Min(255, db2 + 35)))
+                        : new SolidColorBrush(Color.FromArgb(alpha, dr2, dg2, db2));
+            }
             brush.Freeze();
             CategoryBrushCache[key] = brush;
             return brush;
@@ -2862,28 +2886,69 @@ namespace NOHub
         private void ApplyTheme(string theme, bool saveConfig)
         {
             bool light = string.Equals(theme, "Light", StringComparison.OrdinalIgnoreCase);
+            CatalogCardVm.IsLightTheme = light;
+            CatalogCardVm.CategoryBrushCache.Clear();
+
             var res = Application.Current.Resources;
             if (light)
             {
-                res["WindowBg"] = new SolidColorBrush(Color.FromRgb(0xF4, 0xF5, 0xF7));
+                // iOS 26 Liquid Glass Light
+                res["WindowBg"] = new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7));
                 res["SurfaceCard"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
-                res["SurfaceSubtle"] = new SolidColorBrush(Color.FromRgb(0xEE, 0xF0, 0xF4));
-                res["BorderHairline"] = new SolidColorBrush(Color.FromRgb(0xDD, 0xE2, 0xE8));
-                res["BorderHi"] = new SolidColorBrush(Color.FromRgb(0xC8, 0xCF, 0xD8));
-                res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0x11, 0x13, 0x15));
-                res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63));
-                res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80));
+                res["SurfaceCardHover"] = new SolidColorBrush(Color.FromRgb(0xF7, 0xF7, 0xFA));
+                res["SurfaceSubtle"] = new SolidColorBrush(Color.FromRgb(0xEC, 0xEC, 0xF2));
+                res["ControlBg"] = new SolidColorBrush(Color.FromRgb(0xE5, 0xE5, 0xEA));
+                res["ControlBgHover"] = new SolidColorBrush(Color.FromRgb(0xD8, 0xD8, 0xDE));
+                res["BorderHairline"] = new SolidColorBrush(Color.FromArgb(0x20, 0x3C, 0x3C, 0x43));
+                res["BorderHi"] = new SolidColorBrush(Color.FromArgb(0x36, 0x3C, 0x3C, 0x43));
+                res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E));
+                res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0x48, 0x48, 0x4A));
+                res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x8E, 0x8E, 0x93));
+                res["CatActiveText"] = new SolidColorBrush(Color.FromRgb(0xC2, 0x41, 0x0C));
+                res["CatHoverBg"] = new SolidColorBrush(Color.FromArgb(0x12, 0x3C, 0x3C, 0x43));
+                res["ToggleOffTrack"] = new SolidColorBrush(Color.FromRgb(0xD1, 0xD1, 0xD6));
+                res["ToggleOffBorder"] = new SolidColorBrush(Color.FromRgb(0xC7, 0xC7, 0xCC));
+                res["ToggleOffThumb"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+                res["InstalledBadgeBg"] = new SolidColorBrush(Color.FromRgb(0xDC, 0xFC, 0xE7));
+                res["InstalledBadgeBorder"] = new SolidColorBrush(Color.FromRgb(0x86, 0xEF, 0xAC));
+                res["InstalledBadgeFg"] = new SolidColorBrush(Color.FromRgb(0x15, 0x80, 0x3D));
+                res["DangerBg"] = new SolidColorBrush(Color.FromRgb(0xFE, 0xE2, 0xE2));
+                res["DangerBgHover"] = new SolidColorBrush(Color.FromRgb(0xFE, 0xCA, 0xCA));
+                res["DangerBorder"] = new SolidColorBrush(Color.FromRgb(0xFC, 0xA5, 0xA5));
+                res["DangerFg"] = new SolidColorBrush(Color.FromRgb(0xB9, 0x1C, 0x1C));
+                res["ScrollThumbBg"] = new SolidColorBrush(Color.FromArgb(0x48, 0x3C, 0x3C, 0x43));
             }
             else
             {
                 res["WindowBg"] = new SolidColorBrush(Color.FromRgb(0x11, 0x13, 0x15));
                 res["SurfaceCard"] = new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x1E));
+                res["SurfaceCardHover"] = new SolidColorBrush(Color.FromRgb(0x1D, 0x21, 0x26));
                 res["SurfaceSubtle"] = new SolidColorBrush(Color.FromRgb(0x12, 0x15, 0x18));
+                res["ControlBg"] = new SolidColorBrush(Color.FromRgb(0x1C, 0x1F, 0x24));
+                res["ControlBgHover"] = new SolidColorBrush(Color.FromRgb(0x24, 0x28, 0x2F));
                 res["BorderHairline"] = new SolidColorBrush(Color.FromRgb(0x26, 0x2A, 0x30));
                 res["BorderHi"] = new SolidColorBrush(Color.FromRgb(0x38, 0x3E, 0x47));
                 res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0xF3, 0xF4, 0xF6));
                 res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0xB8, 0xBF, 0xC9));
                 res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x76, 0x7F, 0x8C));
+                res["CatActiveText"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+                res["CatHoverBg"] = new SolidColorBrush(Color.FromArgb(0x0E, 0xFF, 0xFF, 0xFF));
+                res["ToggleOffTrack"] = new SolidColorBrush(Color.FromRgb(0x2B, 0x30, 0x38));
+                res["ToggleOffBorder"] = new SolidColorBrush(Color.FromRgb(0x3C, 0x42, 0x4D));
+                res["ToggleOffThumb"] = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+                res["InstalledBadgeBg"] = new SolidColorBrush(Color.FromRgb(0x14, 0x26, 0x20));
+                res["InstalledBadgeBorder"] = new SolidColorBrush(Color.FromRgb(0x28, 0x54, 0x45));
+                res["InstalledBadgeFg"] = new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99));
+                res["DangerBg"] = new SolidColorBrush(Color.FromRgb(0x28, 0x15, 0x1A));
+                res["DangerBgHover"] = new SolidColorBrush(Color.FromRgb(0x3B, 0x1A, 0x22));
+                res["DangerBorder"] = new SolidColorBrush(Color.FromRgb(0x5C, 0x24, 0x2E));
+                res["DangerFg"] = new SolidColorBrush(Color.FromRgb(0xFC, 0xA5, 0xA5));
+                res["ScrollThumbBg"] = new SolidColorBrush(Color.FromRgb(0x30, 0x35, 0x3E));
+            }
+            if (IsLoaded)
+            {
+                try { ApplyCatalogFilterCore(); } catch { }
+                try { RefreshInstalled(); } catch { }
             }
             if (saveConfig)
             {
