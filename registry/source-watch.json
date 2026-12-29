@@ -1,4 +1,4 @@
-﻿{
+{
   "auto_watch_enabled": true,
   "full_scan_sources": [
     "https://kopterbuzz.github.io/NOMNOM/manifest/manifest.json"
@@ -7,5 +7,5 @@
     "https://kopterbuzz.github.io/NOMNOM/manifest/manifest.json"
   ],
   "batch_size": 12,
-  "updated_at": "2026-12-29T14:38:00Z"
+  "updated_at": "2026-12-29T14:39:39Z"
 }
