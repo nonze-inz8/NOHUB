@@ -1,6 +1,28 @@
 {
-  "updated_at": "2026-12-29T11:09:37Z",
+  "updated_at": "2026-12-29T12:21:09Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "emptiedbankz.r3play",
+      "name": "R3PLAY",
+      "author": "EmptiedBankz",
+      "version": "1.1.0",
+      "category": "UI/HUD",
+      "changelog": "Record single player or any server you can join, and watch it again from any angle: free camera, cockpit with head tracking, slow motion, and a Director that films your fight for you.",
+      "timestamp": "2026-12-29T12:21:09Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "pta_optimisation",
+      "name": "PTA Optimisation and Fixes Pack",
+      "author": "TomosBombos",
+      "version": "2.5.1",
+      "category": "Sound",
+      "changelog": "Performance mod for Nuclear Option 0.35 with SoundLimit built in: presets, an FPS test, Auto FPS, lighter distant units, effects and target camera, and an F1 settings menu. Client and server.",
+      "timestamp": "2026-12-29T12:21:09Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",
