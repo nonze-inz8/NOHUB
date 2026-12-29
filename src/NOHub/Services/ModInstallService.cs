@@ -2334,7 +2334,7 @@ namespace NOHub.Services
 
             foreach (var item in allOnDisk)
             {
-                if (item.IsCore || !item.IsLocal) continue;
+                if (item.IsCore || (!item.IsLocal && !item.IsDetectedExternal)) continue;
                 if (item.Files == null || item.Files.Count == 0) continue;
                 string relFile = item.Files[0];
                 string absFile = Path.Combine(gameDir, relFile);

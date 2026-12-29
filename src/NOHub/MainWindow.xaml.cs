@@ -624,18 +624,23 @@ namespace NOHub
 
             NewsList.ItemsSource = newsItems;
             CatalogList.ItemsSource = catalogItems;
+            AnimateContentEnter(CatalogList);
             InstalledList.ItemsSource = installedItems;
             InstalledGrid.ItemsSource = installedItems;
             RepoList.ItemsSource = repoItems;
 
             SortFilterBox.ItemsSource = SortOptions;
             SortFilterBox.SelectedIndex = 0;
-            SourceFilterBox.ItemsSource = new[] { "Source: All" };
+            SourceFilterBox.ItemsSource = new[] { "All Sources" };
             SourceFilterBox.SelectedIndex = 0;
-            GameVerFilterBox.ItemsSource = new[] { "Game: All", "0.35", "0.34" };
+            GameVerFilterBox.ItemsSource = new[] { "All Versions", "0.35", "0.34" };
             GameVerFilterBox.SelectedIndex = 0;
-            AiFilterBox.ItemsSource = new[] { "AI: All", "No AI", "AI Only" };
+            AiFilterBox.ItemsSource = new[] { "All AI", "No AI", "AI Only" };
             AiFilterBox.SelectedIndex = 0;
+
+            string initTheme = string.Equals(config.Theme, "Light", StringComparison.OrdinalIgnoreCase) ? "Light" : "Dark";
+            if (initTheme == "Light") ThemeLightBtn.IsChecked = true; else ThemeDarkBtn.IsChecked = true;
+            ApplyTheme(initTheme, saveConfig: false);
 
             SplashTipText.Text = SplashTips[new Random().Next(SplashTips.Length)];
 
@@ -1101,8 +1106,22 @@ namespace NOHub
         private void InstalledItem_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             if (sender is not FrameworkElement fe || fe.Tag is not InstalledRowVm vm) return;
+            static string NormModKey(string s)
+            {
+                if (string.IsNullOrWhiteSpace(s)) return "";
+                string x = s.ToLowerInvariant();
+                x = System.Text.RegularExpressions.Regex.Replace(x, @"[_.-]?v?\d+(\.\d+){1,3}$", "");
+                return System.Text.RegularExpressions.Regex.Replace(x, @"[^a-z0-9]", "");
+            }
+            string vmNorm = NormModKey(vm.Name);
             var rec = mergedMods.FirstOrDefault(r => string.Equals(r.ModId, vm.ModId, StringComparison.OrdinalIgnoreCase))
-                   ?? mergedMods.FirstOrDefault(r => string.Equals(r.Mod.Name, vm.Name, StringComparison.OrdinalIgnoreCase));
+                   ?? mergedMods.FirstOrDefault(r => string.Equals(r.Mod.Name, vm.Name, StringComparison.OrdinalIgnoreCase))
+                   ?? (vmNorm.Length >= 3 ? mergedMods.FirstOrDefault(r =>
+                   {
+                       string rn = NormModKey(r.Mod.Name);
+                       return (rn.Length >= 3 && (vmNorm == rn || vmNorm.StartsWith(rn, StringComparison.Ordinal) || rn.StartsWith(vmNorm, StringComparison.Ordinal))) ||
+                              r.Mod.Versions.Values.Any(v => !string.IsNullOrEmpty(v.DownloadUrl) && NormModKey(System.IO.Path.GetFileNameWithoutExtension(v.DownloadUrl)) == vmNorm);
+                   }) : null);
             if (rec == null)
             {
                 SetStatus($"No catalog card found for '{vm.Name}'.", warn: true);
@@ -1143,15 +1162,15 @@ namespace NOHub
         {
             CategoryBar.Children.Clear();
             string q = (SearchBox?.Text ?? "").Trim();
-            string src = SourceFilterBox?.SelectedItem as string ?? "Source: All";
-            string srcName = src.StartsWith("Source: ", StringComparison.OrdinalIgnoreCase) && src != "Source: All" ? src["Source: ".Length..] : "";
-            string gv = GameVerFilterBox?.SelectedItem as string ?? "Game: All";
-            string ai = AiFilterBox?.SelectedItem as string ?? "AI: All";
+            string src = SourceFilterBox?.SelectedItem as string ?? "All Sources";
+            string srcName = src != "All Sources" ? src : "";
+            string gv = GameVerFilterBox?.SelectedItem as string ?? "All Versions";
+            string ai = AiFilterBox?.SelectedItem as string ?? "All AI";
 
             var baseFiltered = mergedMods.Where(r =>
             {
                 if (!string.IsNullOrEmpty(srcName) && !string.Equals(r.SourceName, srcName, StringComparison.OrdinalIgnoreCase)) return false;
-                if (gv != "Game: All" && !r.Mod.Versions.Values.Any(v => string.Equals(v.GameVersion, gv, StringComparison.OrdinalIgnoreCase))) return false;
+                if (gv != "All Versions" && !r.Mod.Versions.Values.Any(v => string.Equals(v.GameVersion, gv, StringComparison.OrdinalIgnoreCase))) return false;
                 if (ai == "AI Only" && !r.Mod.IsAiAssisted) return false;
                 if (ai == "No AI" && r.Mod.IsAiAssisted) return false;
                 if (!string.IsNullOrEmpty(q) &&
@@ -1238,31 +1257,31 @@ namespace NOHub
                 .OrderBy(s => string.Equals(s, "NOHub Official", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                 .ThenBy(s => s, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            var srcList = new List<string> { "Source: All" };
-            foreach (var sn in srcNames) srcList.Add($"Source: {sn}");
-            string prevSrc = SourceFilterBox.SelectedItem as string ?? "Source: All";
+            var srcList = new List<string> { "All Sources" };
+            srcList.AddRange(srcNames);
+            string prevSrc = SourceFilterBox.SelectedItem as string ?? "All Sources";
             bool prevRefreshingSrc = isRefreshingUi;
             isRefreshingUi = true;
             try
             {
                 SourceFilterBox.ItemsSource = srcList;
-                SourceFilterBox.SelectedItem = srcList.Contains(prevSrc) ? prevSrc : "Source: All";
+                SourceFilterBox.SelectedItem = srcList.Contains(prevSrc) ? prevSrc : "All Sources";
             }
             finally
             {
                 isRefreshingUi = prevRefreshingSrc;
             }
 
-            // Refresh Game Version dropdown
+            // Refresh Game Version dropdown (clean values only, no repeated prefix)
             var gvSet = new SortedSet<string>(StringComparer.OrdinalIgnoreCase) { "0.35", "0.34" };
             foreach (var rec in mergedMods)
                 foreach (var v in rec.Mod.Versions.Values)
                     if (!string.IsNullOrWhiteSpace(v.GameVersion)) gvSet.Add(v.GameVersion);
-            var gvList = new List<string> { "Game: All" };
+            var gvList = new List<string> { "All Versions" };
             gvList.AddRange(gvSet.Reverse());
-            string prevGv = GameVerFilterBox.SelectedItem as string ?? "Game: All";
+            string prevGv = GameVerFilterBox.SelectedItem as string ?? "All Versions";
             GameVerFilterBox.ItemsSource = gvList;
-            GameVerFilterBox.SelectedItem = gvList.Contains(prevGv) ? prevGv : "Game: All";
+            GameVerFilterBox.SelectedItem = gvList.Contains(prevGv) ? prevGv : "All Versions";
 
             ApplyCatalogFilter();
             RefreshInstalled();
@@ -1287,10 +1306,10 @@ namespace NOHub
         private void ApplyCatalogFilterCore()
         {
             string q = (SearchBox?.Text ?? "").Trim();
-            string src = SourceFilterBox?.SelectedItem as string ?? "Source: All";
-            string srcName = src.StartsWith("Source: ", StringComparison.OrdinalIgnoreCase) && src != "Source: All" ? src["Source: ".Length..] : "";
-            string gv = GameVerFilterBox?.SelectedItem as string ?? "Game: All";
-            string ai = AiFilterBox?.SelectedItem as string ?? "AI: All";
+            string src = SourceFilterBox?.SelectedItem as string ?? "All Sources";
+            string srcName = src != "All Sources" ? src : "";
+            string gv = GameVerFilterBox?.SelectedItem as string ?? "All Versions";
+            string ai = AiFilterBox?.SelectedItem as string ?? "All AI";
             string sort = SortFilterBox?.SelectedItem as string ?? "Newest";
             var installed = ModInstallService.LoadInstalled();
 
@@ -1299,7 +1318,7 @@ namespace NOHub
                 query = query.Where(r => string.Equals(r.Mod.Category, selectedCategory, StringComparison.OrdinalIgnoreCase));
             if (!string.IsNullOrEmpty(srcName))
                 query = query.Where(r => string.Equals(r.SourceName, srcName, StringComparison.OrdinalIgnoreCase));
-            if (gv != "Game: All")
+            if (gv != "All Versions")
                 query = query.Where(r => r.Mod.Versions.Values.Any(v => string.Equals(v.GameVersion, gv, StringComparison.OrdinalIgnoreCase)));
             if (ai == "AI Only")
                 query = query.Where(r => r.Mod.IsAiAssisted);
@@ -1727,9 +1746,9 @@ namespace NOHub
             var normalBd = (Brush)FindResource("BorderHairline");
             var normalBg = (Brush)FindResource("SurfaceSubtle");
 
-            bool srcOn = src != "Source: All";
-            bool gvOn = gv != "Game: All";
-            bool aiOn = ai != "AI: All";
+            bool srcOn = src != "All Sources";
+            bool gvOn = gv != "All Versions";
+            bool aiOn = ai != "All AI";
             bool sortOn = sort != "Newest";
 
             if (SourceFilterBox != null) SourceFilterBox.BorderBrush = srcOn ? activeBd : normalBd;
@@ -2814,6 +2833,56 @@ namespace NOHub
         {
             if (sender is Button b && b.Tag is string hex && TryParseHexColor(hex, out Color c))
                 ApplyAccentColor(c, saveConfig: true, syncWheel: true);
+        }
+
+        private void ThemeRadio_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            string next = ThemeLightBtn?.IsChecked == true ? "Light" : "Dark";
+            ApplyTheme(next, saveConfig: true);
+        }
+
+        private void ApplyTheme(string theme, bool saveConfig)
+        {
+            bool light = string.Equals(theme, "Light", StringComparison.OrdinalIgnoreCase);
+            var res = Application.Current.Resources;
+            if (light)
+            {
+                res["WindowBg"] = new SolidColorBrush(Color.FromRgb(0xF4, 0xF5, 0xF7));
+                res["SurfaceCard"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+                res["SurfaceSubtle"] = new SolidColorBrush(Color.FromRgb(0xEE, 0xF0, 0xF4));
+                res["BorderHairline"] = new SolidColorBrush(Color.FromRgb(0xDD, 0xE2, 0xE8));
+                res["BorderHi"] = new SolidColorBrush(Color.FromRgb(0xC8, 0xCF, 0xD8));
+                res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0x11, 0x13, 0x15));
+                res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63));
+                res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80));
+            }
+            else
+            {
+                res["WindowBg"] = new SolidColorBrush(Color.FromRgb(0x11, 0x13, 0x15));
+                res["SurfaceCard"] = new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x1E));
+                res["SurfaceSubtle"] = new SolidColorBrush(Color.FromRgb(0x12, 0x15, 0x18));
+                res["BorderHairline"] = new SolidColorBrush(Color.FromRgb(0x26, 0x2A, 0x30));
+                res["BorderHi"] = new SolidColorBrush(Color.FromRgb(0x38, 0x3E, 0x47));
+                res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0xF3, 0xF4, 0xF6));
+                res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0xB8, 0xBF, 0xC9));
+                res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x76, 0x7F, 0x8C));
+            }
+            if (saveConfig)
+            {
+                config.Theme = light ? "Light" : "Dark";
+                ModInstallService.SaveConfig(config);
+            }
+        }
+
+        private static void AnimateContentEnter(UIElement el)
+        {
+            if (el == null) return;
+            var tt = new TranslateTransform(0, 6);
+            el.RenderTransform = tt;
+            var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            el.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0.55, 1.0, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
+            tt.BeginAnimation(TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
         }
 
         private void ResetAccentColor_Click(object sender, RoutedEventArgs e)

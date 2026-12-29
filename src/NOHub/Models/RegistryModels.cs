@@ -297,6 +297,7 @@ namespace NOHub.Models
         public bool MinimizeToTrayOnClose { get; set; } = false;
         public bool InstallToActiveProfile { get; set; } = true;
         public string AccentColorHex { get; set; } = "#E8631A";
+        public string Theme { get; set; } = "Dark";
         public bool VerifySha256BeforeInstall { get; set; } = true;
 
         public void EnsureDefaultRepository()

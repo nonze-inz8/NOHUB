@@ -140,9 +140,14 @@ namespace NOHub
                 SmoothScrollHelper.Attach(PaneVersions);
                 if (Content is UIElement root)
                 {
+                    var st = new ScaleTransform(0.96, 0.96);
+                    root.RenderTransformOrigin = new Point(0.5, 0.5);
+                    root.RenderTransform = st;
                     root.Opacity = 0;
                     var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-                    root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)) { EasingFunction = ease });
+                    root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+                    st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.96, 1.0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+                    st.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.96, 1.0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
                 }
                 await Task.Delay(350);
                 if (!IsClosing) isWindowReady = true;
