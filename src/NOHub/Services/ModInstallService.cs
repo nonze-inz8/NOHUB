@@ -1008,6 +1008,12 @@ namespace NOHub.Services
                             deps.Add("bepinex@5.4.23.6");
                             if (needsBp) deps.Add("blueprinter@2.2.2");
 
+                            string artCat = art.TryGetProperty("category", out var cEl) ? cEl.GetString() ?? "" : "";
+                            string verLow = ver.ToLowerInvariant();
+                            string catLow = artCat.ToLowerInvariant();
+                            bool isPre = catLow.Contains("pre") || catLow.Contains("beta") || catLow.Contains("alpha") || catLow.Contains("rc") || catLow.Contains("dev")
+                                         || verLow.Contains("-pre") || verLow.Contains("-beta") || verLow.Contains("-alpha") || verLow.Contains("-rc");
+
                             mod.Versions[ver] = new RegistryVersion
                             {
                                 DownloadUrl = dlUrl,
@@ -1016,7 +1022,8 @@ namespace NOHub.Services
                                 GameVersion = gv,
                                 Dependencies = deps,
                                 Conflicts = new List<string>(),
-                                Changelog = ""
+                                Changelog = "",
+                                IsPrerelease = isPre
                             };
                         }
                     }
@@ -1035,6 +1042,16 @@ namespace NOHub.Services
             }
             catch { }
             return results;
+        }
+
+        public static string GetPreferredStableVersion(RegistryMod mod)
+        {
+            if (mod?.Versions == null || mod.Versions.Count == 0) return "";
+            var sorted = mod.Versions.Keys
+                .OrderByDescending(v => v, Comparer<string>.Create(CompareVersions))
+                .ToList();
+            var stable = sorted.FirstOrDefault(v => mod.Versions.TryGetValue(v, out var vo) && vo != null && !vo.IsPrerelease);
+            return !string.IsNullOrEmpty(stable) ? stable : sorted[0];
         }
 
         private static string ExtractGitHubRepoKey(RegistryMod mod)

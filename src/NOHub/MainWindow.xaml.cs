@@ -178,7 +178,7 @@ namespace NOHub
             }
         }
         public List<string> Versions { get; set; } = new();
-        public string LatestVersion => Versions.FirstOrDefault() ?? "";
+        public string LatestVersion => ModInstallService.GetPreferredStableVersion(Raw);
 
         private string selectedVersion;
         public string SelectedVersion
@@ -797,9 +797,10 @@ namespace NOHub
             foreach (var rec in mergedMods)
             {
                 if (rec?.Mod == null || rec.Mod.IsCore || rec.Mod.Versions == null || rec.Mod.Versions.Count == 0) continue;
-                var vers = rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).ToList();
-                var (isInst, _, instVer) = ModInstallService.GetInstallState(rec.ModId, rec.Mod, vers[0], installed, config.GameDir);
-                if (!isInst || string.IsNullOrEmpty(instVer) || ModInstallService.CompareVersions(vers[0], instVer) <= 0) continue;
+                string preferred = ModInstallService.GetPreferredStableVersion(rec.Mod);
+                if (string.IsNullOrEmpty(preferred)) continue;
+                var (isInst, _, instVer) = ModInstallService.GetInstallState(rec.ModId, rec.Mod, preferred, installed, config.GameDir);
+                if (!isInst || string.IsNullOrEmpty(instVer) || ModInstallService.CompareVersions(preferred, instVer) <= 0) continue;
 
                 var existingVm = catalogItems.FirstOrDefault(c => string.Equals(c.ModId, rec.ModId, StringComparison.OrdinalIgnoreCase));
                 if (existingVm != null)
@@ -808,6 +809,7 @@ namespace NOHub
                 }
                 else
                 {
+                    var vers = rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).ToList();
                     list.Add(BuildCatalogCardVm(rec, vers, installed));
                 }
             }

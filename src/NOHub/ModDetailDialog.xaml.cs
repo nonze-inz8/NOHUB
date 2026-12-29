@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
@@ -33,7 +34,18 @@ namespace NOHub
         private bool is3dFullscreen;
         private double savedLeft, savedTop, savedWidth, savedHeight;
         private readonly List<string> sortedVersions = new();
-        private readonly string latestVersion = "";
+        private string latestVersion = "";
+        private static readonly Dictionary<string, Dictionary<string, (string Body, long SizeBytes, string PublishedAt, bool Prerelease)>> ReleaseMetaCache = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly HttpClient GhMetaHttp = CreateGhMetaHttp();
+        private bool isLoadingChangelogs;
+
+        private static HttpClient CreateGhMetaHttp()
+        {
+            var c = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "NOHub/2.1.6");
+            c.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/vnd.github+json");
+            return c;
+        }
         private BitmapImage[] shotCache = Array.Empty<BitmapImage>();
         private int currentShotIdx;
         private string currentFullHash = "";
@@ -127,11 +139,14 @@ namespace NOHub
             }
 
             sortedVersions.AddRange(mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)));
-            latestVersion = sortedVersions.FirstOrDefault() ?? "";
+            latestVersion = ModInstallService.GetPreferredStableVersion(mod);
             TabBtnVersions.Content = $"Versions ({sortedVersions.Count})";
 
             RefreshState();
             SyncExternalBusyState();
+
+            if (mod.Versions.Values.Any(v => string.IsNullOrWhiteSpace(v.Changelog) || v.SizeBytes <= 0))
+                _ = EnrichVersionsFromGitHubAsync();
 
             Loaded += async (_, _) =>
             {
@@ -712,6 +727,137 @@ namespace NOHub
             return tb;
         }
 
+        private async Task EnrichVersionsFromGitHubAsync()
+        {
+            if (record?.Mod?.Versions == null || record.Mod.Versions.Count == 0) return;
+
+            string owner = "", repo = "";
+            foreach (var v in record.Mod.Versions.Values)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(
+                    v?.DownloadUrl ?? "",
+                    @"^https://github\.com/([^/]+)/([^/]+)/releases/download/",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (m.Success)
+                {
+                    owner = m.Groups[1].Value;
+                    repo = m.Groups[2].Value;
+                    break;
+                }
+            }
+            if (string.IsNullOrEmpty(owner) || string.IsNullOrEmpty(repo)) return;
+
+            string repoKey = $"{owner}/{repo}".ToLowerInvariant();
+            isLoadingChangelogs = true;
+
+            try
+            {
+                if (!ReleaseMetaCache.TryGetValue(repoKey, out var metaByTag))
+                {
+                    metaByTag = new Dictionary<string, (string Body, long SizeBytes, string PublishedAt, bool Prerelease)>(StringComparer.OrdinalIgnoreCase);
+                    string json = await GhMetaHttp.GetStringAsync($"https://api.github.com/repos/{owner}/{repo}/releases?per_page=30");
+                    using var doc = System.Text.Json.JsonDocument.Parse(json);
+                    if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    {
+                        foreach (var rel in doc.RootElement.EnumerateArray())
+                        {
+                            string tag = rel.TryGetProperty("tag_name", out var tEl) ? tEl.GetString() ?? "" : "";
+                            if (string.IsNullOrWhiteSpace(tag)) continue;
+                            string body = rel.TryGetProperty("body", out var bEl) ? bEl.GetString() ?? "" : "";
+                            string pub = rel.TryGetProperty("published_at", out var pEl) ? pEl.GetString() ?? "" : "";
+                            bool pre = rel.TryGetProperty("prerelease", out var prEl) && prEl.ValueKind == System.Text.Json.JsonValueKind.True;
+                            long size = 0;
+                            if (rel.TryGetProperty("assets", out var aEl) && aEl.ValueKind == System.Text.Json.JsonValueKind.Array)
+                            {
+                                foreach (var asset in aEl.EnumerateArray())
+                                {
+                                    string an = asset.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? "" : "";
+                                    long sz = asset.TryGetProperty("size", out var sEl) ? sEl.GetInt64() : 0;
+                                    if (an.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+                                        an.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+                                        an.EndsWith(".nobp", StringComparison.OrdinalIgnoreCase) ||
+                                        an.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) ||
+                                        an.EndsWith(".rar", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        metaByTag[$"{tag}|{an}"] = (body, sz, pub, pre);
+                                        if (size == 0) size = sz;
+                                    }
+                                }
+                            }
+                            metaByTag[tag] = (body, size, pub, pre);
+                            string trimmed = tag.TrimStart('v', 'V');
+                            if (!metaByTag.ContainsKey(trimmed))
+                                metaByTag[trimmed] = (body, size, pub, pre);
+                        }
+                    }
+                    ReleaseMetaCache[repoKey] = metaByTag;
+                }
+
+                bool updated = false;
+                foreach (var (verKey, vo) in record.Mod.Versions)
+                {
+                    if (vo == null) continue;
+                    string tag = "", assetName = "";
+                    var m = System.Text.RegularExpressions.Regex.Match(
+                        vo.DownloadUrl ?? "",
+                        @"/releases/download/([^/]+)/([^/?#]+)",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    if (m.Success)
+                    {
+                        tag = Uri.UnescapeDataString(m.Groups[1].Value);
+                        assetName = Uri.UnescapeDataString(m.Groups[2].Value);
+                    }
+
+                    (string Body, long SizeBytes, string PublishedAt, bool Prerelease) info = default;
+                    bool matched = (!string.IsNullOrEmpty(tag) && !string.IsNullOrEmpty(assetName) && metaByTag.TryGetValue($"{tag}|{assetName}", out info))
+                                   || (!string.IsNullOrEmpty(tag) && metaByTag.TryGetValue(tag, out info))
+                                   || metaByTag.TryGetValue(verKey, out info)
+                                   || metaByTag.TryGetValue($"v{verKey}", out info);
+                    if (!matched) continue;
+
+                    if (string.IsNullOrWhiteSpace(vo.Changelog) && !string.IsNullOrWhiteSpace(info.Body))
+                    {
+                        vo.Changelog = info.Body.Trim();
+                        updated = true;
+                    }
+                    if (vo.SizeBytes <= 0 && info.SizeBytes > 0)
+                    {
+                        vo.SizeBytes = info.SizeBytes;
+                        updated = true;
+                    }
+                    if (string.IsNullOrWhiteSpace(vo.PublishedAt) && !string.IsNullOrWhiteSpace(info.PublishedAt))
+                    {
+                        vo.PublishedAt = info.PublishedAt;
+                        updated = true;
+                    }
+                    if (info.Prerelease && !vo.IsPrerelease)
+                    {
+                        vo.IsPrerelease = true;
+                        updated = true;
+                    }
+                }
+
+                isLoadingChangelogs = false;
+                if (IsClosing) return;
+
+                string newPreferred = ModInstallService.GetPreferredStableVersion(record.Mod);
+                if (!string.IsNullOrEmpty(newPreferred))
+                    latestVersion = newPreferred;
+
+                if (updated || metaByTag.Count > 0)
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (!IsClosing) RefreshState();
+                    });
+                }
+            }
+            catch
+            {
+                isLoadingChangelogs = false;
+            }
+        }
+
         private void RefreshState()
         {
             if (isBusy) return;
@@ -847,7 +993,8 @@ namespace NOHub
             {
                 string verKey = sortedVersions[i];
                 if (!record.Mod.Versions.TryGetValue(verKey, out var vo)) continue;
-                bool isLatest = i == 0;
+                bool isLatest = string.Equals(verKey, latestVersion, StringComparison.OrdinalIgnoreCase);
+                bool isPre = vo.IsPrerelease;
                 var (isInst, hasUpd, instVer) = ModInstallService.GetInstallState(record.ModId, record.Mod, verKey, manifest, gameDir);
                 bool isExactInst = isInst && !hasUpd && (record.Mod.IsCore || string.Equals(instVer, verKey, StringComparison.OrdinalIgnoreCase));
 
@@ -921,7 +1068,21 @@ namespace NOHub
                         Padding = new Thickness(6, 1, 6, 1),
                         Margin = new Thickness(0, 0, 6, 0),
                         VerticalAlignment = VerticalAlignment.Center,
-                        Child = new TextBlock { Text = "Latest", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("InstalledBadgeFg") }
+                        Child = new TextBlock { Text = isPre ? "Latest (Pre-release)" : "Latest", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("InstalledBadgeFg") }
+                    });
+                }
+                else if (isPre)
+                {
+                    left.Children.Add(new Border
+                    {
+                        Background = (Brush)FindResource("AmberBadgeBg"),
+                        BorderBrush = (Brush)FindResource("AmberBadgeBorder"),
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(4),
+                        Padding = new Thickness(6, 1, 6, 1),
+                        Margin = new Thickness(0, 0, 6, 0),
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Child = new TextBlock { Text = "Pre-release", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("AmberBadgeFg") }
                     });
                 }
                 left.Children.Add(new Border
@@ -952,7 +1113,9 @@ namespace NOHub
                 head.Children.Add(left);
                 stack.Children.Add(head);
 
-                string changelog = string.IsNullOrWhiteSpace(vo.Changelog) ? "No changelog provided." : vo.Changelog.Trim();
+                string changelog = string.IsNullOrWhiteSpace(vo.Changelog)
+                    ? (isLoadingChangelogs ? "Loading changelog from GitHub…" : "No changelog provided.")
+                    : vo.Changelog.Trim();
                 stack.Children.Add(new Border
                 {
                     BorderBrush = (Brush)FindResource("BorderHairline"),

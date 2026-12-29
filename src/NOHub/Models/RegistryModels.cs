@@ -54,6 +54,9 @@ namespace NOHub.Models
         [JsonPropertyName("published_at")]
         public string PublishedAt { get; set; } = "";
 
+        [JsonPropertyName("is_prerelease")]
+        public bool IsPrerelease { get; set; }
+
         [JsonPropertyName("signature")]
         public string Signature { get; set; } = "";
 
@@ -149,6 +152,9 @@ namespace NOHub.Models
 
         [JsonPropertyName("published_at")]
         public string PublishedAt { get; set; } = "";
+
+        [JsonPropertyName("is_prerelease")]
+        public bool IsPrerelease { get; set; }
 
         [JsonPropertyName("signature")]
         public string Signature { get; set; } = "";

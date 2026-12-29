@@ -2090,7 +2090,75 @@
     function latestVersionKey(mod) {
       const vers = Object.keys(mod.versions || {});
       vers.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-      return vers[0] || "";
+      const stable = vers.find(v => !(mod.versions[v] && mod.versions[v].is_prerelease));
+      return stable || vers[0] || "";
+    }
+
+    const ghReleaseMetaCache = {};
+    async function enrichModVersionsFromGitHub(m) {
+      if (!m || !m.versions) return;
+      const entries = Object.entries(m.versions);
+      if (!entries.some(([, v]) => !v.changelog || !v.size_bytes)) return;
+      let owner = "", repo = "";
+      for (const [, v] of entries) {
+        const match = String(v.download_url || "").match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/download\//i);
+        if (match) { owner = match[1]; repo = match[2]; break; }
+      }
+      if (!owner || !repo) return;
+      const repoKey = `${owner}/${repo}`.toLowerCase();
+      m._loadingChangelogs = true;
+      try {
+        let meta = ghReleaseMetaCache[repoKey];
+        if (!meta) {
+          meta = {};
+          const resp = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases?per_page=30`, {
+            headers: { "Accept": "application/vnd.github+json" }
+          });
+          if (resp.ok) {
+            const arr = await resp.json();
+            if (Array.isArray(arr)) {
+              for (const rel of arr) {
+                const tag = String(rel.tag_name || "");
+                if (!tag) continue;
+                const body = String(rel.body || "").trim();
+                const pub = String(rel.published_at || "");
+                const pre = Boolean(rel.prerelease);
+                let size = 0;
+                for (const a of (rel.assets || [])) {
+                  const an = String(a.name || "");
+                  const sz = Number(a.size || 0);
+                  if (/\.(zip|dll|nobp|7z|rar)$/i.test(an)) {
+                    meta[`${tag}|${an}`] = { body, size: sz, pub, pre };
+                    if (!size) size = sz;
+                  }
+                }
+                meta[tag] = { body, size, pub, pre };
+                const trimmed = tag.replace(/^v/i, "");
+                if (!meta[trimmed]) meta[trimmed] = { body, size, pub, pre };
+              }
+            }
+          }
+          ghReleaseMetaCache[repoKey] = meta;
+        }
+        for (const [vk, vo] of entries) {
+          const dm = String(vo.download_url || "").match(/\/releases\/download\/([^/]+)\/([^/?#]+)/i);
+          const tag = dm ? decodeURIComponent(dm[1]) : "";
+          const assetName = dm ? decodeURIComponent(dm[2]) : "";
+          const info = (tag && assetName && meta[`${tag}|${assetName}`]) || (tag && meta[tag]) || meta[vk] || meta[`v${vk}`];
+          if (!info) continue;
+          if (!vo.changelog && info.body) vo.changelog = info.body;
+          if (!vo.size_bytes && info.size) vo.size_bytes = info.size;
+          if (!vo.published_at && info.pub) vo.published_at = info.pub;
+          if (info.pre) vo.is_prerelease = true;
+        }
+      } catch (_) {}
+      m._loadingChangelogs = false;
+      if (activeMod && activeMod.id === m.id) {
+        const vers = Object.keys(m.versions || {}).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+        selectedModalVer = latestVersionKey(m);
+        renderVersionsTab(m, vers);
+        updateModalLatest();
+      }
     }
 
     function createDropdown(id, options, currentVal, onSelect) {
@@ -2446,11 +2514,12 @@
       switchModalTab("desc");
 
       const vers = Object.keys(m.versions || {}).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-      selectedModalVer = vers[0] || "";
+      selectedModalVer = latestVersionKey(m);
       document.getElementById("tabBtnVersions").textContent = `Versions (${vers.length})`;
       renderVersionsTab(m, vers);
       updateModalLatest();
       document.getElementById("modalBackdrop").classList.add("open");
+      enrichModVersionsFromGitHub(m);
     }
 
     function renderVersionsTab(m, vers) {
@@ -2459,20 +2528,22 @@
         el.innerHTML = `<span style="font-size:13px;color:var(--muted);">No releases published yet.</span>`;
         return;
       }
-      el.innerHTML = vers.map((v, idx) => {
+      const preferredVer = latestVersionKey(m);
+      el.innerHTML = vers.map(v => {
         const vo = (m.versions || {})[v] || {};
         const gh = ghReleaseUrl(vo.download_url);
         const dateStr = (vo.published_at || "").slice(0, 10) || "—";
         const sha = vo.sha256 || "";
         const shaShort = sha.length >= 16 ? `${sha.slice(0, 8)}…${sha.slice(-5)}` : (sha || "—");
-        const isLatest = idx === 0;
-        const changelog = (vo.changelog || "").trim() || "No changelog provided.";
+        const isLatest = v === preferredVer;
+        const isPre = Boolean(vo.is_prerelease);
+        const changelog = (vo.changelog || "").trim() || (m._loadingChangelogs ? "Loading changelog from GitHub…" : "No changelog provided.");
         return `
           <div class="ver-card ${isLatest ? "latest" : ""}">
             <div class="ver-head">
               <div class="ver-left">
                 <span class="ver-num">v${esc(v)}</span>
-                ${isLatest ? `<span class="tag green">Latest</span>` : ""}
+                ${isLatest ? `<span class="tag green">${isPre ? "Latest (Pre-release)" : "Latest"}</span>` : (isPre ? `<span class="tag amber">Pre-release</span>` : "")}
                 <span class="tag gray">NO ${esc(vo.game_version || latestGameVersion)}</span>
                 <span class="ver-meta">${fmtBytes(vo.size_bytes)} · ${esc(dateStr)}</span>
               </div>

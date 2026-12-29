@@ -219,6 +219,9 @@ jobs:
                       ext_obj = art.get("extends") if isinstance(art.get("extends"), dict) else {}
                       needs_bp = ("blueprinter" in tag_set) or dl_url.lower().endswith(".nobp") or (str(ext_obj.get("id") or "").lower() == "com.nikkorap.blueprinter")
                       deps = ["bepinex@5.4.23.6"] + (["blueprinter@2.2.2"] if needs_bp else [])
+                      art_cat = str(art.get("category") or "").lower()
+                      ver_low = ver.lower()
+                      is_pre = any(k in art_cat for k in ("pre", "beta", "alpha", "rc", "dev")) or any(k in ver_low for k in ("-pre", "-beta", "-alpha", "-rc"))
                       versions[ver] = {
                           "download_url": dl_url,
                           "sha256": h,
@@ -226,7 +229,8 @@ jobs:
                           "game_version": gv,
                           "dependencies": deps,
                           "conflicts": [],
-                          "changelog": ""
+                          "changelog": "",
+                          "is_prerelease": is_pre
                       }
                   if not versions:
                       continue
@@ -501,6 +505,31 @@ jobs:
           if new_external_events:
               news_items = new_external_events + news_items
               news_changed = True
+
+          # Backfill recent external news entries that still hold a copy of the mod description
+          news_items.sort(key=lambda x: str(x.get("timestamp") or ""), reverse=True)
+          backfilled = 0
+          for it in news_items[:35]:
+              if it.get("source") == "NOHub Official":
+                  continue
+              mid = it.get("mod_id")
+              mobj = combined_mods.get(mid)
+              if not mobj:
+                  continue
+              cur_cl = str(it.get("changelog") or "").strip()
+              desc_trunc = truncate_words(mobj.get("description") or "", 240).strip()
+              if (not cur_cl) or (desc_trunc and cur_cl[:80] == desc_trunc[:80]):
+                  ver = str(it.get("version") or "").strip()
+                  vo = (mobj.get("versions") or {}).get(ver) or {}
+                  dl = vo.get("download_url") or ""
+                  if dl:
+                      new_cl = fetch_gh_release_changelog(dl, fallback=f"Released v{ver}." if ver else "")
+                      if new_cl and new_cl != cur_cl:
+                          it["changelog"] = new_cl
+                          news_changed = True
+                          backfilled += 1
+                          if backfilled >= 30:
+                              break
 
           if news_changed or news_items:
               news_items.sort(key=lambda x: str(x.get("timestamp") or ""), reverse=True)
