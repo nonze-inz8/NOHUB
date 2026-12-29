@@ -605,6 +605,51 @@ jobs:
               except Exception:
                   pass
 
+          # Duplicate repository & fork-of-listed-mod protection (new submissions only)
+          if not is_update_mode and repo_owner and repo_name:
+              issue_labels_list = [l.strip().lower() for l in (os.environ.get("ISSUE_LABELS", "") or "").split(",") if l.strip()]
+              fork_approved = "fork-approved" in issue_labels_list
+              listed_by_slug = {}
+              for mid, mobj in mods.items():
+                  if mobj.get("is_core"):
+                      continue
+                  for vobj in (mobj.get("versions") or {}).values():
+                      sl = extract_repo_slug(vobj.get("download_url", ""))
+                      if sl:
+                          listed_by_slug.setdefault(sl, (mid, mobj.get("name", mid), mobj.get("author", "?")))
+              sub_slug = f"{repo_owner.lower()}/{repo_name.lower()}"
+              if sub_slug in listed_by_slug:
+                  ex_mid, ex_name, ex_author = listed_by_slug[sub_slug]
+                  write_result(False, [
+                      f"Blocked: Repository `{repo_owner}/{repo_name}` is already listed in NOHub as `#{ex_mid}` ({ex_name} by @{ex_author}). "
+                      f"Use the **Update Mod** form instead."
+                  ])
+              if not fork_approved:
+                  try:
+                      repo_hdrs = {"Accept": "application/vnd.github+json", "User-Agent": "NOHub-Verify-Bot"}
+                      if gh_token:
+                          repo_hdrs["Authorization"] = f"Bearer {gh_token}"
+                      with urllib.request.urlopen(urllib.request.Request(f"https://api.github.com/repos/{repo_owner}/{repo_name}", headers=repo_hdrs), timeout=15) as r_info:
+                          repo_meta = json.loads(r_info.read().decode("utf-8"))
+                      if isinstance(repo_meta, dict) and repo_meta.get("fork"):
+                          check_slugs = []
+                          parent_full = ((repo_meta.get("parent") or {}).get("full_name") or "").strip().lower()
+                          source_full = ((repo_meta.get("source") or {}).get("full_name") or "").strip().lower()
+                          if parent_full:
+                              check_slugs.append(parent_full)
+                          if source_full and source_full not in check_slugs:
+                              check_slugs.append(source_full)
+                          for cslug in check_slugs:
+                              if cslug in listed_by_slug:
+                                  ex_mid, ex_name, ex_author = listed_by_slug[cslug]
+                                  write_result(False, [
+                                      f"Blocked: This repository is a fork of `{cslug}`, which is already listed in NOHub "
+                                      f"(`#{ex_mid}` {ex_name} by @{ex_author}). Fork listings require the original author's permission "
+                                      f"or an upstream PR (a maintainer can add the `fork-approved` label and comment `/recheck` once permission is granted)."
+                                  ])
+                  except Exception:
+                      pass
+
           # Safely shallow-clone author's release tag for Stage 5 Roslyn Source <-> Binary audit (never executes hooks or LFS)
           src_args = []
           try:
