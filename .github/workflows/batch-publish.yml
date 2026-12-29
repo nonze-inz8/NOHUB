@@ -13,22 +13,55 @@ concurrency:
 permissions:
   contents: write
   issues: write
+  actions: write
 
 jobs:
   batch_publish:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Fast check for pending queue (approved-queued / DELETE)
+        id: check_queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_FULL: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          token = os.environ["GH_TOKEN"]
+          repo_full = os.environ["REPO_FULL"]
+          ev_name = os.environ["EVENT_NAME"]
+          if ev_name == "workflow_dispatch":
+              with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+                  fh.write("has_work=true\n")
+              print("Manual workflow_dispatch -> running batch.")
+              raise SystemExit(0)
+          hdrs = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "NOHub-Queue-Check"}
+          total = 0
+          for lbl in ("approved-queued", "queued-publish", "DELETE"):
+              url = f"https://api.github.com/repos/{repo_full}/issues?labels={lbl}&state=open&per_page=10"
+              with urllib.request.urlopen(urllib.request.Request(url, headers=hdrs), timeout=15) as r:
+                  items = [i for i in json.loads(r.read().decode("utf-8")) if isinstance(i, dict) and "pull_request" not in i]
+                  total += len(items)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"has_work={'true' if total > 0 else 'false'}\n")
+          print(f"Pending queue items: {total} -> has_work={total > 0}")
+          PY
+
       - name: Checkout repository
+        if: steps.check_queue.outputs.has_work == 'true'
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
 
       - name: Install Ed25519 signing library
+        if: steps.check_queue.outputs.has_work == 'true'
         run: python3 -m pip install pynacl -q
 
       - name: Process all queued-publish issues into registry, news.json, and security-audit-log.txt
+        if: steps.check_queue.outputs.has_work == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO_FULL: ${{ github.repository }}
@@ -503,9 +536,23 @@ jobs:
               subprocess.run(["gh", "issue", "comment", inum, "--body", f"❌ **DELETE rejected:** {reason}"], check=False)
               swap_issue_labels(inum, ["DELETE"], "rejected")
               subprocess.run(["gh", "issue", "close", inum], check=False)
+
+          if published_results or del_changed_mods or del_changed_rev:
+              try:
+                  disp_req = urllib.request.Request(
+                      f"https://api.github.com/repos/{repo_full}/actions/workflows/update-stats.yml/dispatches",
+                      data=json.dumps({"ref": "main"}).encode("utf-8"),
+                      headers={**hdrs, "Content-Type": "application/json"},
+                      method="POST",
+                  )
+                  urllib.request.urlopen(disp_req, timeout=15)
+                  print("Dispatched update-stats.yml after registry change.")
+              except Exception as e:
+                  print(f"Could not dispatch update-stats.yml: {e}")
           PY
 
       - name: Checkout private scanner repo for 30-min health check & daily audit
+        if: steps.check_queue.outputs.has_work == 'true'
         continue-on-error: true
         uses: actions/checkout@v4
         with:
@@ -514,6 +561,7 @@ jobs:
           path: private-scanner
 
       - name: Run 30-min registry health check & bait-and-switch detector
+        if: steps.check_queue.outputs.has_work == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

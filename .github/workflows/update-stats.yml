@@ -2,8 +2,8 @@ name: Sync Website Snapshot & Stats (Hourly)
 
 on:
   schedule:
-    # Staggered at :07 and :37 UTC to avoid GitHub global :00/:30 queue congestion
-    - cron: "7,37 * * * *"
+    # Once per hour to refresh download counts & NOMNOM catalog (commits only if changed)
+    - cron: "7 * * * *"
   push:
     branches:
       - main
@@ -11,9 +11,6 @@ on:
       - "registry/mods.json"
       - "registry/repositories.json"
       - "registry/news.json"
-  workflow_run:
-    workflows: ["Batch Publish Queued Mods (Every 30 Minutes)"]
-    types: [completed]
   workflow_dispatch:
 
 concurrency:
@@ -22,10 +19,10 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   stats:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -449,6 +446,37 @@ jobs:
               import shutil
               shutil.copyfile(news_src, news_dst)
 
+          # Track NOHub desktop app (.exe / .zip) download totals & 30-day history
+          try:
+              stats_obj = {}
+              if os.path.exists(stats_path):
+                  with open(stats_path, "r", encoding="utf-8") as sf:
+                      stats_obj = json.load(sf)
+              app_hdrs = {"Accept": "application/vnd.github+json", "User-Agent": "NOHub-Stats"}
+              if token:
+                  app_hdrs["Authorization"] = f"Bearer {token}"
+              app_repo = os.environ.get("GITHUB_REPOSITORY", "nonze-inz8/NOHUB")
+              with urllib.request.urlopen(urllib.request.Request(f"https://api.github.com/repos/{app_repo}/releases?per_page=30", headers=app_hdrs), timeout=20) as rr:
+                  rels = json.loads(rr.read().decode("utf-8"))
+              app_total = 0
+              for rel in rels:
+                  for asset in (rel.get("assets") or []):
+                      nm = (asset.get("name") or "").lower()
+                      if nm.startswith("nohub") and (nm.endswith(".zip") or nm.endswith(".exe")):
+                          app_total += int(asset.get("download_count") or 0)
+              today_ymd = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+              hist = stats_obj.get("app_downloads_history") or {}
+              hist[today_ymd] = app_total
+              for old_k in sorted(hist.keys())[:-30]:
+                  hist.pop(old_k, None)
+              stats_obj["app_downloads_total"] = app_total
+              stats_obj["app_downloads_history"] = hist
+              with open(stats_path, "w", encoding="utf-8") as sf:
+                  json.dump(stats_obj, sf, indent=2, ensure_ascii=False)
+                  sf.write("\n")
+          except Exception as e:
+              print(f"App download tracking skipped: {e}")
+
           to_check = [stats_path, catalog_path, config_path]
           if os.path.exists(news_src): to_check.append(news_src)
           if os.path.exists(news_dst): to_check.append(news_dst)
@@ -468,4 +496,20 @@ jobs:
                   subprocess.run(["git", "pull", "--rebase", "origin", "main"], check=False)
               else:
                   raise RuntimeError("git push failed after 3 attempts")
+              # Trigger GitHub Pages deploy only when docs actually changed
+              try:
+                  dp_hdrs = {"Accept": "application/vnd.github+json", "User-Agent": "NOHub-Stats", "Content-Type": "application/json"}
+                  if token:
+                      dp_hdrs["Authorization"] = f"Bearer {token}"
+                  dp_repo = os.environ.get("GITHUB_REPOSITORY", "nonze-inz8/NOHUB")
+                  dp_req = urllib.request.Request(
+                      f"https://api.github.com/repos/{dp_repo}/actions/workflows/deploy-pages.yml/dispatches",
+                      data=json.dumps({"ref": "main"}).encode("utf-8"),
+                      headers=dp_hdrs,
+                      method="POST",
+                  )
+                  urllib.request.urlopen(dp_req, timeout=15)
+                  print("Dispatched deploy-pages.yml after docs change.")
+              except Exception as e:
+                  print(f"Could not dispatch deploy-pages.yml: {e}")
           PY
