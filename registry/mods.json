@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "next_id": 20,
-  "updated_at": "2026-12-29T14:54:31Z",
+  "next_id": 26,
+  "updated_at": "2026-12-29T17:30:22Z",
   "mods": {
     "bepinex": {
       "name": "BepInEx",
@@ -821,6 +821,261 @@
           "is_prerelease": false,
           "verified": true,
           "signature": "yjMGKUvOmPQQmvaKDRLARljSVrZIBv8CGVBj3JzXY5KnRTW57h0lnRVtUk2DMd2OJN+Z8JD+xb8I5kEqe2FrBg=="
+        }
+      }
+    },
+    "20": {
+      "name": "Any Faction Liveries",
+      "author": "thexboxpc1",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "anyfactionliveries",
+      "category": "Scripts",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Allows aircraft to use liveries belonging to other factions, such as using PALA liveries on BDF aircraft and BDF liveries on PALA aircraft.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T15:31:24Z",
+      "updated_at": "2026-12-20T17:22:29Z",
+      "versions": {
+        "1.1.0": {
+          "download_url": "https://github.com/thexboxpc1/NO-any-faction-liverys/releases/download/1.1.0/AnyFactionLiveries.dll",
+          "sha256": "d8c00455d4348f12c7fcf44c0e5c9a4a5b4c046bc8e12d23e597ee7ef35b6417",
+          "size_bytes": 9216,
+          "game_version": "0.35.3",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "fixed a bug that meant workshop liveries from the other faction would not show due to the game changing how that works due to this workshop liveries from the other faction may not show for users without the mod in multiplayer base game ones should work and it should still show for you",
+          "published_at": "2026-12-20T17:22:29Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "/yc96xHNQ0iPJ2SlLtBNmuGN2tDhQe+cqrQEvdeOBMO2KNhET3s5Mw/UgkY1auN4evtDhcBLgfi9FXRQ1H3tCg=="
+        },
+        "1.0.0": {
+          "download_url": "https://github.com/thexboxpc1/NO-any-faction-liverys/releases/download/1.0.0/AnyFactionLiveries.dll",
+          "sha256": "3d5f31c35999f79f86d1a4fb232ac0a347b2413a9fbaea8c3503256c1bc204fe",
+          "size_bytes": 7680,
+          "game_version": "0.35",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "public release",
+          "published_at": "2026-11-08T20:13:54Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "liIoPuK1ChtHf8v9RRX3xwbSJGky73WbDfp2yTf2QF7XSrVZ04+z1Cij2FAGeEZ0wOIKvKkjp4SRt6tU7xUgAw=="
+        }
+      }
+    },
+    "21": {
+      "name": "Apex-6 / Apex-8",
+      "author": "XBarni999",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "apex-6",
+      "category": "Vehicles",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Adds optically guided jet-powered attack drones, aircraft launch rails, a six-drone Apex-6 ground launcher, a four-drone Apex-8 ground launcher, and parachute-deployed cargo swarms. Cargo pallets carry eight Apex-6 or four Apex-8 drones and are available on VL-49 Tarantula and the optional MC-260 Chimera mod. Includes upward drone ejection, sequential launches, and ammunition visuals. Requires Blueprinter 2.0.1 or newer.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T15:31:24Z",
+      "updated_at": "2026-10-03T11:27:37Z",
+      "versions": {
+        "1.2.1": {
+          "download_url": "https://github.com/XBarni999/Apex-6/releases/download/v1.2.1/Apex-6.dll",
+          "sha256": "8501e36d6f8a13d5f40d12e0b1a22febf6384fb0406f5a994611a19c99beeb22",
+          "size_bytes": 4467712,
+          "game_version": "0.34.2",
+          "dependencies": [
+            "com.nikkorap.blueprinter"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Removed both drone cargo pallets from UH-90 Ibis.\n- Added both pallet variants to the MC-260 Chimera's rear and front cargo bays (hardpoint groups 1 and 2). Requires the MC-260 Chimera mod.\n- Preserved cargo pallet support on VL-49 Tarantula and the existing shared cargo release behavior.\nValidation: checked the installed MC-260 Chimera 1.2.0 definition, both cargo groups, and its native cargo ramp in Unity. Rebuilt the Blueprinter bundle and Release DLL and verified the embedded bundle hash. Chimera pallet placement and release still require an in-game test.\nInstallation: replace Apex-6.dll in BepInEx/plugins and restart the game. Requires BepInEx 5 and Blueprinter 2.0.1+. Remove old standalone Apex-6 .nobp files and duplicate Apex DLLs to prevent duplicate loading.",
+          "published_at": "2026-10-03T11:27:37Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "sZjTGhyLBPOnJVe9syQyJOFCrUE115f1rOdIuoIViOjtIAv508qD6yotHCmLrtLS7g5ompfGthZLRulBKnn9CQ=="
+        }
+      }
+    },
+    "22": {
+      "name": "Airborne Resupply",
+      "author": "Appulcake",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "apul.no_airborneresupply",
+      "category": "Other",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "A mod to add simplistic airborne resupply (rearm and refuel).",
+      "icon": "https://github.com/user-attachments/assets/10162380-c014-4509-9179-6aee1cb5a91d",
+      "screenshots": [
+        "https://github.com/user-attachments/assets/10162380-c014-4509-9179-6aee1cb5a91d",
+        "https://github.com/user-attachments/assets/9c31ac21-3126-4619-8e14-f30883276e77",
+        "https://github.com/user-attachments/assets/c88eae2b-2949-4cb0-818b-8429b7ae7f03",
+        "https://github.com/user-attachments/assets/d2cb4900-883c-4fdd-9af1-12af0fe0aa60",
+        "https://github.com/user-attachments/assets/0c2378cf-5eb2-44f7-b635-d6c1525099a3",
+        "https://github.com/user-attachments/assets/4a912031-11cb-4f5c-a3ca-3f3a20dd570d"
+      ],
+      "published_at": "2026-12-29T15:31:24Z",
+      "updated_at": "2026-10-28T06:13:53Z",
+      "versions": {
+        "0.34.3.1": {
+          "download_url": "https://github.com/Appulcake/NO_AirborneResupply/releases/download/v0.34.3.1/Apul.NO_AirborneResupply.zip",
+          "sha256": "ce84a8e891f872962a34c356f77426e331cfd3143cc05e856ebeae2e9dccaa88",
+          "size_bytes": 48611,
+          "game_version": "0.34.2",
+          "dependencies": [
+            "BepInEx.ConfigurationManager"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "No functionality change or anything that breaks compatibility with v2 protocol server/clients\n- Attempted (visual) sync correction for gun ammo rearm (correcting a vanilla bug that doesn't properly keep track of ammo count on server vs client on rearms)\n- Inert diagnostics to look into why rearming sometimes is a bit desynced in general (turns out a lot of it is vanilla spaghetti held together by thoughts and prayers)",
+          "published_at": "2026-10-28T06:13:53Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "x1bPlce10huHc8wHiH8lNaQwFnm1hAJvNr7P4/xNCdP5J3GuxlrWYGoXpwBIkV3CJr3/JP8wwsVBvMqr+zljCw=="
+        },
+        "0.34.2.5": {
+          "download_url": "https://github.com/Appulcake/NO_AirborneResupply/releases/download/v0.34.2.5/Apul.NO_AirborneResupply.zip",
+          "sha256": "ba4017f51a77268a61ee8a838d51e497279576eb3a442a5fd643c8836cb34c78",
+          "size_bytes": 46250,
+          "game_version": "0.34.2",
+          "dependencies": [
+            "BepInEx.ConfigurationManager"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "This version is still on v2 protocol and only adds a tiny server only functionality over 0.34.2.3:\n- Also send available supplier map icon statuses to players who haven't spawned in yet, so you can see on the map who's all a supplier already before spawning in",
+          "published_at": "2026-10-09T19:39:15Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "T2nenZ8ssI1vNU4TbuYVdcy0z7Z397pXswx4StBBnHlUkknpYwH7iunIWpVvRl/GQUMahy+SbdWBqmdY8N7wBw=="
+        }
+      }
+    },
+    "23": {
+      "name": "Hardpoint Info",
+      "author": "Appulcake",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "apul.no_hardpointinfo",
+      "category": "Scripts",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "A mod to add more (configurable) hardpoint info in loadout menu.",
+      "icon": "https://github.com/user-attachments/assets/844b7073-9a6f-4035-864f-de6fc9a926cd",
+      "screenshots": [
+        "https://github.com/user-attachments/assets/844b7073-9a6f-4035-864f-de6fc9a926cd",
+        "https://github.com/user-attachments/assets/d5d8719e-c170-4ee6-a18d-7622ca617c34",
+        "https://github.com/user-attachments/assets/8bd8a3ba-0566-4bc7-98f0-a315eac1d9d2",
+        "https://github.com/user-attachments/assets/39ca10e0-e85d-4234-97c3-9ff4f5bc0317",
+        "https://github.com/user-attachments/assets/3979d574-9607-4c9e-abc0-c14c0450cb8a"
+      ],
+      "published_at": "2026-12-29T15:31:24Z",
+      "updated_at": "2026-10-25T09:58:59Z",
+      "versions": {
+        "0.34.2.3": {
+          "download_url": "https://github.com/Appulcake/NO_HardpointInfo/releases/download/v0.34.2.3/Apul.NO_HardpointInfo.zip",
+          "sha256": "0f2d890957084ac5363f12117e59d9b4203b8c779cb64c7c547c6aaf2da316e8",
+          "size_bytes": 12643,
+          "game_version": "0.34.2",
+          "dependencies": [
+            "BepInEx.ConfigurationManager"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "Added two new stats (both on by default):\n- Lase Targets (shows total plane laser designator count on laser guided weapons, and above Aryx Weaponry Pack targeting pods shows how many extra targets that pod hardpoint adds)\n- Lase Ranges (shows the ranges of all the plane's laser designators on laser guided weapons, and above Aryx Weaponry Pack targeting pods shows that pod hardpoint's lase range)\nAlso small cleanup on font autoscaling (both left and right columns scale to match font size so one side can't be taller than the other, thus the rows should stay in same height)",
+          "published_at": "2026-10-25T09:58:59Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "MUE9x8gSer9iWpnKahyBcz4P1GS/qwUhmeJTDMrF3ftnT7HZTG/EQN5qRzD/SH7EWSZcfqdnc48UZYurtPymDA=="
+        },
+        "0.34.2.2": {
+          "download_url": "https://github.com/Appulcake/NO_HardpointInfo/releases/download/v0.34.2.2/Apul.NO_HardpointInfo.zip",
+          "sha256": "a7b7ac3a0ee02b524f755401a985f5b8f349c44e2d9c28d176a6b645f9bea85c",
+          "size_bytes": 9786,
+          "game_version": "0.34.2",
+          "dependencies": [
+            "BepInEx.ConfigurationManager"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Guard against some NREs (harmless, but was trying to access aircraft selection menu too early sometimes, causing some errors in logs)",
+          "published_at": "2026-10-15T02:41:20Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "vuffRYO9UvJmjG6PJ+m4L348/xdp8iXdoIDFWKFOiN78XR6IPw5kHFoHtkKb9NL9fUIPpm5Fy6OSOqG06mqHDw=="
+        }
+      }
+    },
+    "24": {
+      "name": "NO Optimisation",
+      "author": "Appulcake",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "apul.no_optimisation",
+      "category": "Other",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Optimisation mod (client and server).",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T15:31:24Z",
+      "updated_at": "2026-09-20T02:48:25Z",
+      "versions": {
+        "0.34.2.3": {
+          "download_url": "https://github.com/Appulcake/NO_Optimisation/releases/download/v0.34.2.3/Apul.NO_Optimisation.zip",
+          "sha256": "84abc2b1662e3672a9926b551e72309908cc071989f42f3348a9067606360759",
+          "size_bytes": 38200,
+          "game_version": "0.34.2",
+          "dependencies": [
+            "BepInEx.ConfigurationManager"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "Refactored all of the mod for easier work on it with a modular design.\nAdded detector optimisations that can substantially help with client FPS and server UPS by removing scenery objects from being checked for detection (optical LOS + radar checks) which were entirely redundant (those objects don't show as icons on HUD/map, don't show on datalink, can't be targeted) and were particularly noticeable on prop-heavy maps.\nReorganised configs, and now headless server-only configs don't show on clients and vice versa.\nSome day I'll have the energy to add bit more descriptions and some readme to things",
+          "published_at": "2026-09-20T02:48:25Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "HLo8sUU5D62+yK6C8k92SKKXQeEhDYC7fP2iSBE84JqTjTa0F5mft6aBs1ATXTUaqOFz8q4DIFJMGLDPuaXpAQ=="
+        }
+      }
+    },
+    "25": {
+      "name": "ArcadeCam",
+      "author": "AstroKylo1, CarloApri (ChaseCamPlus)",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "arcadecam",
+      "category": "UI/HUD",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Controller-focused camera and HUD for Nuclear Option, with cinematic and Orbit styles, free look, target tracking, weapon camera/audio and optional WT Mouse Aim integration. Fork of ChaseCamPlus by CarloApri.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T15:31:24Z",
+      "updated_at": "2026-12-18T08:35:23Z",
+      "versions": {
+        "1.13.0": {
+          "download_url": "https://github.com/deworadityapanji-ai/ArcadeCam/releases/download/1.13/ArcadeCam.dll",
+          "sha256": "73f5eccae36dd0da7f84a02424700ae53b9b4f012123706d0345473633ba27cb",
+          "size_bytes": 144896,
+          "game_version": "0.34.1",
+          "dependencies": [
+            "BepInEx.ConfigurationManager"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "# ArcadeCam v1.13\n## Added\n- **Orbit camera option:** a steady, level-horizon view with ArcadeCam's HUD, controller free look, recentering, target tracking and weapon camera. Select the Orbit preset or the Orbit level-horizon style.\n- **WT Mouse Aim compatibility:** optional integration with WT Mouse Aim 0.68.0. WT handles mouse aiming and its flight instructor; ArcadeCam handles the camera, HUD and weapon view. Enable Compatibility > WTMouseAimSupport and keep WT's Enabled, WriteControl and CameraFollow settings on.\n- **Weapon-camera audio:** optional audio following during weapon tracking, impact/wreckage viewing and return, including native explosion distance/propagation and supersonic sound checks. WeaponCameraFollowAudio defaults on and restores aircraft audio afterward.\n## Fixed / improved\n- **Gradual G-LOC warning in chase:** restored the game's darkening, loss of colour, tightening vignette and muffled audio before full blackout. Native G tolerance, control cutoff, blackout duration and recovery are preserved.\n- **Stable WT aiming during rolls:** the aiming view keeps a level horizon and holds its world heading as the aircraft banks, including with the AceCombat preset. Free look and target look use a stable reference too; vertical transitions are smoothed.\n- **Multiplayer chat overlay:** added protection against chat/feed canvas movement during world-origin shifts, including weapon view, while keeping chat visible and functional.\n- WT's flight overlay respects weapon",
+          "published_at": "2026-11-05T15:13:20Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "ix3yWrvnmbuYkzdB/FDHd906BEqczkAvcyGyrA+UvHqgC/eVpP3/4gZC8hEv37TBLTMkMnxCRYZ272VQhPA+BQ=="
         }
       }
     }
