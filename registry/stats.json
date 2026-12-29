@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-29T05:24:16Z",
+  "updated_at": "2026-12-29T05:35:42Z",
   "snapshots": [
     {
       "ts": "2026-12-27T06:27:18Z",
@@ -476,22 +476,39 @@
         "9": 5610,
         "10": 18
       }
+    },
+    {
+      "ts": "2026-12-29T05:35:42Z",
+      "totals": {
+        "bepinex": 532467,
+        "blueprinter": 11685,
+        "1": 38,
+        "2": 199,
+        "3": 114,
+        "4": 53,
+        "5": 106,
+        "6": 143,
+        "7": 123,
+        "8": 2017,
+        "9": 5610,
+        "10": 18
+      }
     }
   ],
   "mods": {
     "bepinex": {
-      "downloads_total": 532407,
-      "downloads_day": 11212,
-      "downloads_week": 22755,
-      "downloads_month": 22755,
-      "downloads_year": 22755
+      "downloads_total": 532467,
+      "downloads_day": 11272,
+      "downloads_week": 22815,
+      "downloads_month": 22815,
+      "downloads_year": 22815
     },
     "blueprinter": {
-      "downloads_total": 11680,
-      "downloads_day": 1254,
-      "downloads_week": 2571,
-      "downloads_month": 2571,
-      "downloads_year": 2571
+      "downloads_total": 11685,
+      "downloads_day": 1259,
+      "downloads_week": 2576,
+      "downloads_month": 2576,
+      "downloads_year": 2576
     },
     "1": {
       "downloads_total": 38,
@@ -529,18 +546,18 @@
       "downloads_year": 44
     },
     "6": {
-      "downloads_total": 142,
-      "downloads_day": 35,
-      "downloads_week": 67,
-      "downloads_month": 67,
-      "downloads_year": 67
+      "downloads_total": 143,
+      "downloads_day": 36,
+      "downloads_week": 68,
+      "downloads_month": 68,
+      "downloads_year": 68
     },
     "7": {
-      "downloads_total": 122,
-      "downloads_day": 23,
-      "downloads_week": 31,
-      "downloads_month": 31,
-      "downloads_year": 31
+      "downloads_total": 123,
+      "downloads_day": 24,
+      "downloads_week": 32,
+      "downloads_month": 32,
+      "downloads_year": 32
     },
     "8": {
       "downloads_total": 2017,
@@ -564,8 +581,8 @@
       "downloads_year": 18
     }
   },
-  "app_downloads_total": 38,
+  "app_downloads_total": 41,
   "app_downloads_history": {
-    "2026-12-29": 38
+    "2026-12-29": 41
   }
 }
