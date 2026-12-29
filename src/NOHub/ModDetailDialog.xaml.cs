@@ -1231,6 +1231,8 @@ namespace NOHub
 
             try
             {
+                var progress = new Progress<(int Percent, string Label)>(p => SetAllProgress(p.Label));
+                bool skipGuard = !ModInstallService.LoadConfig().EnableClientSecurityScan;
                 if (!record.Mod.IsCore)
                 {
                     var missingDeps = ModInstallService.GetMissingCoreDependencies(ver, gameDir);
@@ -1241,12 +1243,10 @@ namespace NOHub
                         string depVerKey = depRec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).FirstOrDefault();
                         if (depVerKey == null) continue;
                         var depProg = new Progress<(int Percent, string Label)>(p => SetAllProgress($"{depRec.Mod.Name} {p.Label}"));
-                        await ModInstallService.InstallFromRegistryAsync(depRec.ModId, depRec.Mod, depVerKey, depRec.Mod.Versions[depVerKey], gameDir, depProg, isOfficialSource: depRec.IsOfficial);
+                        await ModInstallService.InstallFromRegistryAsync(depRec.ModId, depRec.Mod, depVerKey, depRec.Mod.Versions[depVerKey], gameDir, depProg, isOfficialSource: depRec.IsOfficial, skipSecurityScan: skipGuard);
                     }
                 }
 
-                var progress = new Progress<(int Percent, string Label)>(p => SetAllProgress(p.Label));
-                bool skipGuard = !ModInstallService.LoadConfig().EnableClientSecurityScan;
                 var res = await ModInstallService.InstallFromRegistryAsync(record.ModId, record.Mod, verKey, ver, gameDir, progress, isOfficialSource: record.IsOfficial, skipSecurityScan: skipGuard);
                 if (!res.Success && res.Report != null && res.Report.Violations.Count > 0)
                 {

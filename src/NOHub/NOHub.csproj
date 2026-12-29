@@ -12,10 +12,10 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>2.1.10</Version>
-    <AssemblyVersion>2.1.10.0</AssemblyVersion>
-    <FileVersion>2.1.10.0</FileVersion>
-    <InformationalVersion>2.1.10</InformationalVersion>
+    <Version>2.1.11</Version>
+    <AssemblyVersion>2.1.11.0</AssemblyVersion>
+    <FileVersion>2.1.11.0</FileVersion>
+    <InformationalVersion>2.1.11</InformationalVersion>
     <Product>NOHub</Product>
     <Company>NONZE</Company>
     <Authors>NONZE</Authors>

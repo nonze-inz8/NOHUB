@@ -228,10 +228,13 @@ namespace NOHub.ClientGuard
                         }
                     }
 
-                    if (full.StartsWith("System.Reflection.Emit.DynamicMethod", StringComparison.Ordinal) ||
-                        full.StartsWith("System.Reflection.Emit.AssemblyBuilder", StringComparison.Ordinal) ||
-                        full.StartsWith("System.Reflection.Emit.ModuleBuilder", StringComparison.Ordinal) ||
-                        full.StartsWith("System.Reflection.Emit.TypeBuilder", StringComparison.Ordinal))
+                    if (full.StartsWith("System.Reflection.Emit.DynamicMethod", StringComparison.Ordinal))
+                    {
+                        report.AddWarn("DynamicMethod", fileLabel, $"Dynamic method emission type: {full}");
+                    }
+                    else if (full.StartsWith("System.Reflection.Emit.AssemblyBuilder", StringComparison.Ordinal) ||
+                             full.StartsWith("System.Reflection.Emit.ModuleBuilder", StringComparison.Ordinal) ||
+                             full.StartsWith("System.Reflection.Emit.TypeBuilder", StringComparison.Ordinal))
                     {
                         report.AddBlock("DynamicCodeGen", fileLabel, $"Dynamic IL emission type: {full}");
                     }

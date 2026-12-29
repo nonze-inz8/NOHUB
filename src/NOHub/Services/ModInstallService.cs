@@ -798,31 +798,71 @@ namespace NOHub.Services
 
             try
             {
-                // Toggle Doorstop directly in doorstop_config.ini so Steam never shows a custom-parameters popup
                 string doorstopIni = Path.Combine(gameDir, "doorstop_config.ini");
+                if (modded)
+                {
+                    string winhttp = Path.Combine(gameDir, "winhttp.dll");
+                    string preloader = Path.Combine(gameDir, "BepInEx", "core", "BepInEx.Preloader.dll");
+                    if (!File.Exists(winhttp) || !File.Exists(doorstopIni) || !File.Exists(preloader))
+                        return (false, "BepInEx is not installed in the game folder. Install BepInEx from Catalog first.");
+                }
+
+                // Toggle Doorstop directly in doorstop_config.ini (supports both v4 [General] and v3 [UnityDoorstop])
                 if (File.Exists(doorstopIni))
                 {
                     try
                     {
-                        var lines = File.ReadAllLines(doorstopIni);
-                        bool inGeneral = false;
-                        bool updated = false;
-                        for (int i = 0; i < lines.Length; i++)
+                        var lines = File.ReadAllLines(doorstopIni).ToList();
+                        int targetSectionIdx = -1;
+                        bool inTargetSection = false;
+                        bool updatedEnabled = false;
+                        bool updatedFile = false;
+                        const string defaultTarget = @"BepInEx\core\BepInEx.Preloader.dll";
+
+                        for (int i = 0; i < lines.Count; i++)
                         {
-                            string t = lines[i].Trim();
+                            string t = lines[i].TrimStart('\uFEFF').Trim();
                             if (t.StartsWith('[') && t.EndsWith(']'))
                             {
-                                inGeneral = string.Equals(t, "[General]", StringComparison.OrdinalIgnoreCase);
+                                inTargetSection =
+                                    string.Equals(t, "[General]", StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(t, "[UnityDoorstop]", StringComparison.OrdinalIgnoreCase);
+                                if (inTargetSection && targetSectionIdx < 0)
+                                    targetSectionIdx = i;
                                 continue;
                             }
-                            if (inGeneral && System.Text.RegularExpressions.Regex.IsMatch(t, @"^enabled\s*=", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                            if (!inTargetSection) continue;
+
+                            if (!updatedEnabled && System.Text.RegularExpressions.Regex.IsMatch(t, @"^enabled\s*=", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
                             {
-                                lines[i] = modded ? "enabled = true" : "enabled = false";
-                                updated = true;
-                                break;
+                                string desired = modded ? "enabled = true" : "enabled = false";
+                                if (!string.Equals(lines[i], desired, StringComparison.Ordinal))
+                                {
+                                    lines[i] = desired;
+                                    updatedFile = true;
+                                }
+                                updatedEnabled = true;
+                            }
+                            else if (modded && t.StartsWith("target_assembly", StringComparison.OrdinalIgnoreCase) && t.Contains('='))
+                            {
+                                int eq = t.IndexOf('=');
+                                string val = t[(eq + 1)..].Trim().Trim('"');
+                                string resolved = Path.IsPathRooted(val) ? val : Path.Combine(gameDir, val);
+                                if (string.IsNullOrWhiteSpace(val) || !File.Exists(resolved))
+                                {
+                                    lines[i] = $"target_assembly = {defaultTarget}";
+                                    updatedFile = true;
+                                }
                             }
                         }
-                        if (updated)
+
+                        if (!updatedEnabled && targetSectionIdx >= 0)
+                        {
+                            lines.Insert(targetSectionIdx + 1, modded ? "enabled = true" : "enabled = false");
+                            updatedFile = true;
+                        }
+
+                        if (updatedFile)
                             File.WriteAllLines(doorstopIni, lines);
                     }
                     catch { }

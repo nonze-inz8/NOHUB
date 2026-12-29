@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using NOHub.Scanner;
@@ -13,7 +14,16 @@ namespace NOHub
             InitializeComponent();
             SubtitleText.Text = message;
             if (report != null)
-                ViolationsList.ItemsSource = report.Violations;
+            {
+                ViolationsList.ItemsSource = report.Violations
+                    .Select(v => new
+                    {
+                        v.Rule,
+                        Target = !string.IsNullOrWhiteSpace(v.File) ? v.File : v.Target,
+                        v.Detail
+                    })
+                    .ToList();
+            }
             if (allowSkip)
                 SkipBtn.Visibility = Visibility.Visible;
         }

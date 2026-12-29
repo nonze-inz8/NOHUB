@@ -1241,7 +1241,8 @@ namespace NOHub
                     installToActiveProfile: config.InstallToActiveProfile,
                     verifySha256: true,
                     isOfficialSource: rec.IsOfficial,
-                    confirmWarn: ConfirmGuardWarn);
+                    confirmWarn: ConfirmGuardWarn,
+                    skipSecurityScan: !config.EnableClientSecurityScan);
                 vm.IsInstalled = res.Success;
                 SetStatus(res.Message, warn: !res.Success);
                 UpdateEnvironmentBadges();
@@ -1999,7 +2000,7 @@ namespace NOHub
                                 string vKey = !string.IsNullOrEmpty(mver) && rec.Mod.Versions.ContainsKey(mver)
                                     ? mver
                                     : rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).First();
-                                var res = await ModInstallService.InstallFromRegistryAsync(rec.ModId, rec.Mod, vKey, rec.Mod.Versions[vKey], config.GameDir, installToActiveProfile: false, verifySha256: true, isOfficialSource: rec.IsOfficial, confirmWarn: ConfirmGuardWarn);
+                                var res = await ModInstallService.InstallFromRegistryAsync(rec.ModId, rec.Mod, vKey, rec.Mod.Versions[vKey], config.GameDir, installToActiveProfile: false, verifySha256: true, isOfficialSource: rec.IsOfficial, confirmWarn: ConfirmGuardWarn, skipSecurityScan: !config.EnableClientSecurityScan);
                                 if (res.Success) installedNew++;
                             }
                         }
@@ -2199,7 +2200,7 @@ namespace NOHub
                             vm.ProgressText = p.Label;
                             SetStatus($"Installing {depRec.Mod.Name}: {p.Label}");
                         });
-                        var depRes = await ModInstallService.InstallFromRegistryAsync(depRec.ModId, depRec.Mod, depVerKey, depRec.Mod.Versions[depVerKey], config.GameDir, depProg, isOfficialSource: depRec.IsOfficial, confirmWarn: ConfirmGuardWarn);
+                        var depRes = await ModInstallService.InstallFromRegistryAsync(depRec.ModId, depRec.Mod, depVerKey, depRec.Mod.Versions[depVerKey], config.GameDir, depProg, isOfficialSource: depRec.IsOfficial, confirmWarn: ConfirmGuardWarn, skipSecurityScan: !config.EnableClientSecurityScan);
                         if (!depRes.Success)
                         {
                             vm.IsBusy = false;
@@ -2537,7 +2538,8 @@ namespace NOHub
                 installToActiveProfile: config.InstallToActiveProfile,
                 verifySha256: config.VerifySha256BeforeInstall,
                 isOfficialSource: rec.IsOfficial,
-                confirmWarn: ConfirmGuardWarn);
+                confirmWarn: ConfirmGuardWarn,
+                skipSecurityScan: !config.EnableClientSecurityScan);
 
             vm.IsUpdating = false;
             if (catalogVm != null) catalogVm.IsBusy = false;
