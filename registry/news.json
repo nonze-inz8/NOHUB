@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-29T14:03:34Z",
+  "updated_at": "2026-12-29T14:10:12Z",
   "items": [
     {
       "type": "update",
@@ -53,7 +53,7 @@
       "author": "EmptiedBankz",
       "version": "1.1.0",
       "category": "UI/HUD",
-      "changelog": "Record single player or any server you can join, and watch it again from any angle: free camera, cockpit with head tracking, slow motion, and a Director that films your fight for you.",
+      "changelog": "**R3PLAY by EmptiedBankz, version 1.1.0: the editor update.** Made for Nuclear Option 0.35. **New** - **Built-in editor** in the new **EDIT** tab. Pause, pick a camera and press **V** to add a scene, then press **P** to play your edit. Each scene can have its own speed, look and words on screen, start with a cut, glide or fade, or be left out. - **Save your edit as a video:** open **VIDEO** in the EDIT tab and press **SAVE VIDEO**. You get a smooth MP4 with sound, 720p…",
       "timestamp": "2026-12-29T12:21:09Z"
     },
     {
@@ -64,7 +64,7 @@
       "author": "TomosBombos",
       "version": "2.5.1",
       "category": "Sound",
-      "changelog": "Performance mod for Nuclear Option 0.35 with SoundLimit built in: presets, an FPS test, Auto FPS, lighter distant units, effects and target camera, and an F1 settings menu. Client and server.",
+      "changelog": "A performance mod for Nuclear Option 0.35, with SoundLimit built in. * **Chat voice:** chat text to speech now says only the player's name before the message, not their rank or player number. On by default. To change it, press F1 and look under 7. Sound for \"Chat voice: skip rank and player number\". **Install** 1. Install BepInEx 5 (x64, tested with 5.4.23.5) in your Nuclear Option folder and start the game once. 2. Unzip `PTA_Optimisation.zip` into `BepInEx/plugins/`, over…",
       "timestamp": "2026-12-29T12:21:09Z"
     },
     {
@@ -75,7 +75,7 @@
       "author": "baanish",
       "version": "0.1.4",
       "category": "Vehicles",
-      "changelog": "A six-engine strategic bomber with four bays, a telescoping truss-braced wing and two laser defence pods. Spawns from large hangars for both factions. Needs the MRB-100 Centurion and Blueprinter.",
+      "changelog": "**Fixes the MAE mod's aircraft not spawning when the Praetor is installed.** 0.1.3 didn't fix it: the Praetor's laser code was still replacing a second part of the game's laser that MAE looks for. This version leaves both parts in place, and the ADF-01 Falken now spawns with both mods installed. If another MAE aircraft still doesn't spawn, please send us your `BepInEx/LogOutput.log`. The in-game mod list still shows praetor-v0.1.2 for this version, so it should still be able…",
       "timestamp": "2026-12-29T03:33:11Z"
     },
     {
@@ -86,7 +86,7 @@
       "author": "baanish",
       "version": "0.1.1",
       "category": "Vehicles",
-      "changelog": "A light twin-engine naval strike fighter for PALA. Flies from the Hyperion and land bases. Trade the twin 20 mm gun for a second targeting pod to lase two targets at once. Armory 0.8.0 or later is optional.",
+      "changelog": "**HF-30 Varun v0.1.1** - **Hyperion Strike:** a new mission, built into the mod. Shows up in the mission list as HF-30 Varun - Hyperion Strike. - **Engines:** more thrust, so it now does just over Mach 1 on the deck with a full load. They're louder too. - **Looks:** new skin detail on all six liveries, a reshaped canopy, smoother nozzles with a wider afterburner flame, new targeting pod heads and wheels, and a tail hook that tucks into its fairing. - **Price:** $45M, up from…",
       "timestamp": "2026-12-29T03:33:11Z"
     },
     {
@@ -97,7 +97,7 @@
       "author": "RAGessler",
       "version": "1.2.1",
       "category": "UI/HUD",
-      "changelog": "Replaces the cargo menu with a panel you can search, filter and sort. Remove single units without clearing the hold, see the hold layout to scale, hover a unit for its stats, and look into the hold while loading. Client-side.",
+      "changelog": "**Fixed: typing in the search box no longer opens the chat.** Pressing T in the search box used to open the chat. While you type there, the keyboard now does nothing else, so no letter can trigger a game key. The keys come back as soon as you leave the box or close the menu. Client side only: it works in multiplayer whether or not the host has it. Needs BepInEx 5. **Install:** put `CargoManagerPlus.dll` in `BepInEx/plugins/CargoManagerPlus/`.",
       "timestamp": "2026-12-29T03:33:11Z"
     },
     {
@@ -108,7 +108,7 @@
       "author": "MangoHabanero99",
       "version": "1.0.7",
       "category": "Vehicles",
-      "changelog": "A BDF rank 4 large variable-sweep, twin-engine supersonic attacker specializing in high-speed, low-altitude attacks. Supports various play styles with its versatile payload options. Comes with ten 4K liveries.",
+      "changelog": "**New flight model** - Flying fast with the wings spread is now risky: hard turns and rolls can tear off the wing tips, then the outer wings. Sweep them before you speed up. - The HUD shows the wing's travel as an arc, with the sweep your speed doesn't allow in red. - Swept wings make less lift and less drag, the nose pulls a little harder in turns, and flight assist slows the roll at very high speed. **Fixes** - Cockpit view: distant terrain keeps its detail, far water no…",
       "timestamp": "2026-12-29T03:33:11Z"
     },
     {
@@ -119,7 +119,7 @@
       "author": "RAGessler",
       "version": "0.11.0",
       "category": "UI/HUD",
-      "changelog": "Makes Nuclear Option playable on a gamepad without reaching for the mouse: a crosshair on the big map, a wheel for target filters, picking targets by looking at them, orders to units, choosing and arming an aircraft, and every menu, with…",
+      "changelog": "The filter wheel is yours to set up, and the mod has its own settings page in the game. **Filter wheel** (Settings, Gamepad) - **Filter Wheel Presets:** change every slice but All, and add up to two more. All the filters of the game's target selection are there, including Lased Only and Follow HUD. - **Change Icon:** pick one of 30 icons from the game for a slice, or show its name instead. - **Filter Wheel Position:** move the wheel over your own HUD, with the stick, the…",
       "timestamp": "2026-12-29T03:33:11Z"
     },
     {
@@ -130,7 +130,7 @@
       "author": "Jpgamer4045d",
       "version": "0.1.5.5",
       "category": "Vehicles",
-      "changelog": "Four single-player variants in the C-75 selector. Land vertically with the C-75V, fly support missions with the AC-75, haul cargo with the thrust-vectoring C-75S or refuel allied FS-20s with the KC-75. Includes Mission Editor support…",
+      "changelog": "**Jp.T** · Nuclear Option 0.35.4 ## Fly the last few metres Open **REFUEL** on the receiver’s radial menu. Choose **Semi-Auto Contact** to let the assist line you up while you control the final approach. Wait for **THR + / -**, then increase throttle to close in or reduce it to back away. Release the key or return your lever to its starting position to hold the new spacing. **Auto Contact** still handles the entire approach. **Request Refueling** leaves you in manual…",
       "timestamp": "2026-12-29T03:33:11Z"
     },
     {
@@ -141,7 +141,7 @@
       "author": "HoneySelect",
       "version": "0.4.3",
       "category": "Weapons",
-      "changelog": "Weapon pack with eighteen stores for the game's own aircraft and the SAH-24 Wild Vepr: guided rockets, missiles, glide bomb, gun pods, decoy, take-off boosters and more. Requires Blueprinter. Pre-release, multiplayer not tested.",
+      "changelog": "## Kuznia Arsenal 0.4.3 - The SM-6 Pavuk drops six walking mines in one parachute package. The sides fold down on landing. Each spider carries its mine underneath and can leap onto a vehicle roof. - The CAH-621 Behemoth gets heavy racks, belt-fed GP-30 pods, the KM-240 Kazan and the three-ton FB-3000 Dzvin. Low, slow drops can put the helicopter inside the Dzvin blast. - KuzniaRules 1.5.0 includes assembly metadata and the new deployment and jumping behaviour…",
       "timestamp": "2026-12-29T03:33:11Z"
     },
     {
@@ -152,7 +152,7 @@
       "author": "cosistra",
       "version": "1.4.7",
       "category": "Scripts",
-      "changelog": "War Thunder-style point-and-chase mouse aim for Nuclear Option. The mouse moves a world-locked aim marker; a thin instructor rolls the aircraft's lift vector onto it then pulls up into it, and levels out as the nose arrives. The game's own…",
+      "changelog": "**Helicopters aim true in fast flight** - Above about 145 km/h the game itself pushes the nose of a helicopter sideways, so it came to rest a little beside your target. The mod now holds against that push. You notice it most in the SAH-46 Chicane and the VL-49 Tarantula. - The UH-90 Ibis flies as before. Hard turns are as before, too. This was tested with drones, not yet by hand, so tell us how it feels. Prefer the old steering? Press F1 and turn off Helicopters aim true in…",
       "timestamp": "2026-12-29T03:33:11Z"
     },
     {
@@ -163,7 +163,7 @@
       "author": "MangoHabanero99",
       "version": "1.4.3",
       "category": "Vehicles",
-      "changelog": "A PALA transonic low-level strike jet with an internal bomb bay, six wing pylons, a Pave Spike laser pod, AGR-50 Heart Piercer rockets, a bay-mounted 57mm cannon, and twelve 4K liveries. Designed to spawn at airfields on the frontline as a…",
+      "changelog": "## Factories and stock - The SB-3 no longer shares its stock with the A-19. Each time a factory finishes an A-19, its side also gets one SB-3, in a stock of its own. A mission's starting A-19s count the same way - Cold Front: PALA now gets the SB-3 instead of BDF. It starts with one, and two of its factories (at Pathara and Kramenka) build two more every 7 minutes - New settings, the host's count, from the next mission: turn SB-3s in missions on or off, choose which side…",
       "timestamp": "2026-12-29T03:33:11Z"
     },
     {
@@ -174,7 +174,7 @@
       "author": "Overlord9S",
       "version": "1.0.22",
       "category": "Vehicles",
-      "changelog": "Adds the VG-31 Manticore, a one-seat attack aircraft carried by two tilting ducted fans. Twin turning 30 mm rotary cannons, its own Super Hellfire missile and unguided rockets, a rocket sight with lead mark, flight help for the hover and…",
+      "changelog": "- New weapon, the IRM-V Viper: a short-range heat-seeking missile (500 m to 16 km) that is very hard to fool with flares, turns hard and reaches about Mach 4.5. One on each outer pylon, one or two on each middle pylon. - The AAM-29 Scythe can be carried on the middle and outer pylons. - A nose radar (20 km) and an ejection seat. - New firm control mode: turns stop sooner, small mouse movements are finer, the turrets are faster, and the weapons need no gear key. F8 changes…",
       "timestamp": "2026-12-29T03:33:11Z"
     },
     {
@@ -185,7 +185,7 @@
       "author": "Ascendant",
       "version": "2.7.0",
       "category": "Weapons",
-      "changelog": "The shared weapons library for all of Ascendant's aircraft: missiles, bombs, rockets, gun pods, cargo pallets and vehicles, with their mounts. Every one of Ascendant's aircraft needs it. Tested in single player only.",
+      "changelog": "The shared weapons library for all of Ascendant's aircraft: missiles, bombs, rockets, gun pods, cargo pallets and vehicles, with their mounts. Every one of Ascendant's aircraft needs it. For Nuclear Option 0.35.4. Install with the Nuclear Option Mod Manager, or see README.txt in the archive.",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -196,7 +196,7 @@
       "author": "HoneySelect",
       "version": "0.1.8",
       "category": "Vehicles",
-      "changelog": "Armoured cargo attack helicopter of more than 60 tons: rank 5, 220M, crossing rotors, 85 mm and 30 mm nose guns, eight pylons, cargo bay with ramp, floats on water, nine skins. Requires Blueprinter. Pre-release, multiplayer not tested.",
+      "changelog": "Update of the CAH-621 Behemoth. **Pre-release.** If you have an older version, please update: she now survives hard landings and rough ground much better. - **Fixed: she broke too easily on landing.** All legs are much stronger and have more travel, wide tyres sink less into soft ground, and the nose leg no longer snaps - Fixed: the tail, the cabin, the nose and the engines are now held on much more firmly. In a hard landing the tail broke off first - Changed: touching the…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -207,7 +207,7 @@
       "author": "Baeloha",
       "version": "0.4.2",
       "category": "Vehicles",
-      "changelog": "Submarine warfare: two submarines run by the computer that dive, launch cruise missiles from the water and hide again, and the gear to hunt them. Adds sonar buoys, the RQ-4N naval patrol drone (C-75), an anti-submarine rocket, a guided…",
+      "changelog": "First public version, for Nuclear Option 0.35 and BepInEx 5. DeepStrike-0.4.2.zip has the mod, the two missions (Deep Strike - Practice and Deep Strike - Hunt) and install steps. DeepStrike.dll is the mod alone, for mod managers. In multiplayer the host and every player need the same version. This is an early version: it ran in the real game without a screen, multiplayer has not been tested. Please report problems under Issues.",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -218,7 +218,7 @@
       "author": "EmptiedBankz",
       "version": "1.0.0",
       "category": "UI/HUD",
-      "changelog": "Record single player or any server you can join, and watch it again from any angle: free camera, cockpit with head tracking, slow motion, and a Director that films your fight for you.",
+      "changelog": "**R3PLAY by EmptiedBankz, version 1.0.0**, the first public release. Made for Nuclear Option 0.35. **Install:** you need [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (win x64). Download `R3PLAY-1.0.0.zip` below, open it, and drag its `BepInEx` folder into your Nuclear Option folder. **Use:** press **I** in a mission, in single player or on any server you can join, to record. Only you need the mod. Then go to the main menu, press **F8**, open **Library** and click…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -240,7 +240,7 @@
       "author": "bobcards",
       "version": "0.8.5",
       "category": "Vehicles",
-      "changelog": "A heavy tandem-rotor transport helicopter with two turbofans, a wide ramp, heavy sling hook and custom flight computer. This is a test variant.",
+      "changelog": "A heavy tandem-rotor transport helicopter with two turbofans, a wide ramp, heavy sling hook and custom flight computer. This is a test variant. **New since 0.8.3** - Redone cockpit: matte gray metal, slimmer dashboard, lit dials - Switches on the center console, armrests and overhead (for looks, not clickable) - The backup horizon, speed and rotor dials and the ramp lever show what the helicopter is really doing - It flies the same as before **Multiplayer:** everyone in the…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -251,7 +251,7 @@
       "author": "infpdev",
       "version": "1.1.0",
       "category": "Vehicles",
-      "changelog": "An Ace Combat style flight assist that automatically levels your plane or helicopter. Hold 2 to use it briefly, or press Alt+2 to toggle it on or off. Keys can be changed in the game's keybind settings.",
+      "changelog": "## AutoLevel 1.1.0 ### Landing assist, reworked (fixed-wing) The fixed 1 m/s descent is replaced by a glide to the runway or deck. - **Runways:** glides to the threshold, eases off from 10 m and aims to touch down at about 1 m/s. Works from either end. - **Carriers:** glides straight onto the deck with no flare, allowing for the ship's movement. - **Engaging:** gear down, lined up, on a 2–6° slope, within 5 km and no more than 200 m above the touchdown point. - **Staying…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -262,7 +262,7 @@
       "author": "Jpgamer4045d",
       "version": "0.1.5.4",
       "category": "Vehicles",
-      "changelog": "Four single-player variants in the C-75 selector. Land vertically with the C-75V, fly support missions with the AC-75, haul cargo with the thrust-vectoring C-75S or refuel allied FS-20s with the KC-75. Includes Mission Editor support…",
+      "changelog": "**By Jp.T** · Nuclear Option 0.35.4 ## Sky Sentry for the Mercator The **AC-75, B-75, KC-75 and KC-75T** can now carry six defensive guns. Open **C-75** in the hangar and choose a variant. Use **CIWS Dorsal**, **CIWS Side** and **CIWS Ventral** to equip the top, side and belly pairs separately. - **20 mm rotary** carries 1,500 rounds per gun. New presets and dispatched tankers use six of these by default. - **35 mm autocannon** carries 480 rounds per gun. You can mix…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -273,7 +273,7 @@
       "author": "Jp.T",
       "version": "0.7.2",
       "category": "Scripts",
-      "changelog": "Build offline aircraft test scenes in Nuclear Option. Draw routes, inspect native damage and debris in 3D, compare runs and record multiple camera angles. MP4 recording requires a local FFmpeg installation.",
+      "changelog": "**CRASH LAB** now sits directly below **WORKSHOP**, centered like the other buttons on the Nuclear Option main menu. Open the lab to see the new white and amber Jp.T logo. The editor and test panel use a smaller mark so the title fits next to the version badge. **Update** Use `JpT-Crash-Lab-NOMM.zip` for the plugin. If you already have `jpt.crashlab` installed, update that package. For a manual install, close the game and extract it into `BepInEx/plugins/jpt.crashlab/`…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -284,7 +284,7 @@
       "author": "jptecr2314",
       "version": "0.1.8.3",
       "category": "Other",
-      "changelog": "Adds 16 ground vehicles and two strategic structures for mission building in Nuclear Option, including AFV8 and LCV variants, air defense, artillery, radar and rocket platforms. Validated in single-player on Nuclear Option 0.34.6.",
+      "changelog": "# Jp.T Ground Units Pack 0.1.8.3 ## VXT-42 Warlord Phalanx Mk.III The VXT-42 joins the pack as its 21st vehicle. The 130 mm cannon carries 42 rounds in three-round magazines. Its coaxial 12.7 mm gun follows the main sight. The 20 mm rotary cannon and 12.7 mm roof gun can each engage a separate target. Phalanx carries two defensive charges per side. Find the Warlord under **Vehicles** in the Mission Editor. For air delivery, select **Unit Cargo** on the C-75 Mercator and open…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -295,7 +295,7 @@
       "author": "Echocean20",
       "version": "1.6.0",
       "category": "Weapons",
-      "changelog": "Lets every pylon and weapon bay carry more of the weapons that really fit it. Each combination is checked automatically for size, weight, mounting and clipping, also with flaps, landing gear and doors moving, and new aircraft and weapon…",
+      "changelog": "- Rails and small bays with only one or two weapons get additions too: more missiles for the same job, or a single one that is no heavier. The VT-7 Vagrant's wingtips now take the IRM-S2, IRM-S1 and AGM-48 as well, and IR missiles from other mods if they fit. - Much shorter lists for weapon bays: small loads are gone where a fuller one of the same weapon fits just as well. They only stay where the full load would get in the way of the bay next to it. Nuclear weapons keep all…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -306,7 +306,7 @@
       "author": "roke77",
       "version": "0.94.0",
       "category": "Scripts",
-      "changelog": "Reads live flight telemetry and serves a browser-based multi-function display (MFD) over the local network.",
+      "changelog": "- Added master modes: one key or HOTAS button sets the layout on every screen, the HUD filters, the target filters and the combat mode. There are five. Hold a card on the LYT page to set one up, tap it to use it. - Added screen names, so a master mode knows which layout goes on which screen. New screens are named MFD-1, MFD-2 and so on, and you can rename them on the LYT page. - Added a MASTER MODES widget for the F-35 top strip, with a button for each master mode. - SAVE…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -317,7 +317,7 @@
       "author": "Talamander",
       "version": "0.7.3",
       "category": "UI/HUD",
-      "changelog": "Records the matches you host and replays them inside the game: free camera, 7 camera styles, speed 0.25x to 4x, and Clip this to save any moment as a video. Replays are watched offline from the main menu.",
+      "changelog": "For Nuclear Option 0.35 (Cold Front), checked on 0.35.4. Earlier versions do not work with it. - Fix \"replay start failed\". Game 0.35 changed its camera system, which stopped every replay from starting. - Recording works with 0.35 again: part damage, kills, target lists and the recording player's own launches in multiplayer. Multiplayer recordings made on 0.35 with 0.7.2 or older are missing some of that for good. - Jump points understand the 0.35 cargo system, airdrops…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -328,7 +328,7 @@
       "author": "tommad, lnenad (original RadioChatter)",
       "version": "1.12.0",
       "category": "Sound",
-      "changelog": "Recorded radio, Overwatch support tasks, tower and approach, and player voice. The entire radio bank and CPU recognition are included. NVIDIA recognition is optional.",
+      "changelog": "**OVERWATCH 1.12 adds Nuclear Option 0.35 compatibility.** This is a full Windows x64 installation with the recording bank and offline CPU speech recognition. You can start here even if you've never installed OVERWATCH. ## Install 1. Download **OVERWATCH-1.12-NO-0.35-Full.zip** from Assets. You only need that one OVERWATCH file. 2. Close the game. Install [BepInEx 5 x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.4) if needed. If upgrading, move the old…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -339,7 +339,7 @@
       "author": "HoneySelect",
       "version": "0.0.22",
       "category": "Vehicles",
-      "changelog": "Light two-seat attack helicopter: rank 1, 32M, own flight model, two chin turrets, six weapon stations, radar pod, own air-to-air missile and eight skins. Requires Blueprinter. Pre-release, multiplayer not tested.",
+      "changelog": "Update of the SAH-10A Adder. **Pre-release.** - **Fixed: the nose kept climbing after a hard pull** at speed (about 240 km/h and up) with high throttle. The flight computer ran out of forward stick; the rotor can now tilt further, so it stops the nose in time - `AdderRules.dll` now carries its name, author, version and a link to its source code. Windows Defender warned some players about the mod; files without these details look more suspicious to it. This may help, but is…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
@@ -350,7 +350,7 @@
       "author": "Overlord9S",
       "version": "1.0.21",
       "category": "Vehicles",
-      "changelog": "Adds the VG-31 Manticore, a one-seat attack aircraft carried by two tilting ducted fans. Twin turning 30 mm rotary cannons, its own Super Hellfire missile and unguided rockets, a rocket sight with lead mark, flight help for the hover and…",
+      "changelog": "First public release, for Nuclear Option 0.35.4. - The VG-31 Manticore: a one-seat attack aircraft carried by two tilting ducted fans. - Two turning three-barrel 30 mm rotary cannons and six pylons for the game's own weapons. - Its own weapons: the Super Hellfire missile (1 to 25 km) and the unguided UR-70 and HR-160 rockets. - A rocket sight that shows where the next rocket lands, with a lead mark for driving targets. - Flight help: it levels itself in the hover, turns with…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
