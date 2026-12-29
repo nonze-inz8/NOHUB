@@ -609,7 +609,11 @@
             </Setter>
         </Style>
 
-        <!-- Full Charcoal ComboBox -->
+        <Style x:Key="ComboItemCheck" TargetType="ComboBoxItem">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+        </Style>
+
+        <!-- Unified Charcoal ComboBox (matches Refresh button surface #1C1F24) -->
         <Style TargetType="ComboBoxItem">
             <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="OverridesDefaultStyle" Value="True"/>
@@ -621,16 +625,22 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBoxItem">
                         <Border x:Name="Bd" Background="Transparent" CornerRadius="5" Margin="2,1" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter VerticalAlignment="Center"/>
+                            <DockPanel>
+                                <TextBlock x:Name="Chk" DockPanel.Dock="Right" Text="✓" FontSize="11"
+                                           Foreground="{DynamicResource AccentOrangeHover}" Visibility="Collapsed"
+                                           Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </DockPanel>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#24282F"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#2A2F37"/>
                                 <Setter Property="Foreground" Value="#FFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#29F97316"/>
-                                <Setter Property="Foreground" Value="#FDBA74"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#242930"/>
+                                <Setter TargetName="Chk" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.4"/>
@@ -645,8 +655,8 @@
             <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="OverridesDefaultStyle" Value="True"/>
             <Setter Property="Foreground" Value="#F3F4F6"/>
-            <Setter Property="Background" Value="#121518"/>
-            <Setter Property="BorderBrush" Value="#262A30"/>
+            <Setter Property="Background" Value="#1C1F24"/>
+            <Setter Property="BorderBrush" Value="#383E47"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -661,23 +671,23 @@
                                           ClickMode="Press">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="Bd" Background="#121518" BorderBrush="#262A30" BorderThickness="1" CornerRadius="6">
+                                        <Border x:Name="Bd" Background="#1C1F24" BorderBrush="#383E47" BorderThickness="1" CornerRadius="6">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="26"/>
                                                 </Grid.ColumnDefinitions>
                                                 <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                      Data="M 0 0 L 4 4 L 8 0" Stroke="#767F8C" StrokeThickness="1.5"/>
+                                                      Data="M 0 0 L 4 4 L 8 0" Stroke="#9EA6B2" StrokeThickness="1.5"/>
                                             </Grid>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#383E47"/>
-                                                <Setter TargetName="Bd" Property="Background" Value="#1D2126"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#4A515E"/>
+                                                <Setter TargetName="Bd" Property="Background" Value="#24282F"/>
                                             </Trigger>
                                             <Trigger Property="IsChecked" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#F97316"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentOrange}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -693,10 +703,10 @@
                             <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
                                    AllowsTransparency="True" Focusable="False" PopupAnimation="Fade" VerticalOffset="4">
                                 <Border x:Name="DropDownBorder" MinWidth="{TemplateBinding ActualWidth}"
-                                        MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="#171A1E"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="#1C1F24"
                                         BorderBrush="#383E47" BorderThickness="1" CornerRadius="7" Padding="4">
                                     <Border.Effect>
-                                        <DropShadowEffect Color="Black" Opacity="0.6" BlurRadius="18" ShadowDepth="6"/>
+                                        <DropShadowEffect Color="Black" Opacity="0.55" BlurRadius="16" ShadowDepth="5"/>
                                     </Border.Effect>
                                     <ScrollViewer Margin="0" SnapsToDevicePixels="True">
                                         <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>

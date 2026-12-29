@@ -249,11 +249,14 @@ namespace NOHub
                 return string.IsNullOrEmpty(v) ? "—" : $"v{v}";
             }
         }
+        public string SourceName { get; set; } = "";
         public string ShortHash => Entry.IsCore
             ? "Core (Protected)"
-            : Entry.Sha256.Length >= 10
-                ? $"sha256:{Entry.Sha256[..10]}"
-                : Entry.IsDetectedExternal ? "Game Folder" : "verified";
+            : !string.IsNullOrWhiteSpace(SourceName)
+                ? SourceName
+                : Entry.IsDetectedExternal
+                    ? "Game Folder"
+                    : Entry.IsLocal ? "Local" : "Registry";
 
         private static Brush Frozen(byte a, byte r, byte g, byte b)
         {
@@ -286,7 +289,7 @@ namespace NOHub
         public Visibility CoreLockVisibility => Entry.IsCore ? Visibility.Visible : Visibility.Collapsed;
         public bool IsOfficial { get; set; }
         public Visibility OfficialBadgeVisibility => IsOfficial ? Visibility.Visible : Visibility.Collapsed;
-        public Visibility RemoveVisibility => Visibility.Visible;
+        public Visibility RemoveVisibility => Entry.IsCore ? Visibility.Collapsed : Visibility.Visible;
 
         public Geometry FallbackIconGeo => CatalogCardVm.GetCategoryGeometry(Entry.Category, Entry.IsCore);
         public Brush FallbackIconBg => Entry.IsCore ? CoreBgBrush : CatalogCardVm.GetCategoryBrush(Entry.Category, 0xCC, 0x10, 0x20, 0x30, isBg: true);
@@ -1176,21 +1179,32 @@ namespace NOHub
                 dp.Children.Add(countTxt);
 
                 var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                var iconPath = new System.Windows.Shapes.Path
+                var iconGlyph = new TextBlock
                 {
-                    Data = (Geometry)FindResource(geoKey),
-                    Width = 16,
-                    Height = 16,
-                    Stretch = Stretch.None,
-                    Margin = new Thickness(0, 0, 9, 0),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    UseLayoutRounding = true,
-                    SnapsToDevicePixels = true
+                    Text = cat switch
+                    {
+                        "All" => "\uE80A",
+                        "Vehicles" => "\uE709",
+                        "Weapons" => "\uF272",
+                        "UI/HUD" => "\uE7F4",
+                        "Sound" => "\uE767",
+                        "Maps" => "\uE707",
+                        "Scripts" => "\uE756",
+                        "Server" => "\uE968",
+                        _ => "\uE7B8"
+                    },
+                    FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+                    FontSize = 15,
+                    Width = 18,
+                    TextAlignment = TextAlignment.Center,
+                    Margin = new Thickness(0, 0, 8, 0),
+                    VerticalAlignment = VerticalAlignment.Center
                 };
-                iconPath.SetBinding(System.Windows.Shapes.Shape.FillProperty,
+                TextOptions.SetTextFormattingMode(iconGlyph, TextFormattingMode.Display);
+                TextOptions.SetTextRenderingMode(iconGlyph, TextRenderingMode.ClearType);
+                iconGlyph.SetBinding(TextBlock.ForegroundProperty,
                     new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(RadioButton), 1) });
-                sp.Children.Add(iconPath);
+                sp.Children.Add(iconGlyph);
                 sp.Children.Add(new TextBlock { Text = cat, VerticalAlignment = VerticalAlignment.Center });
                 dp.Children.Add(sp);
 
@@ -1482,7 +1496,8 @@ namespace NOHub
                     foreach (var entry in filtered)
                     {
                         var (lv, upd) = ComputeUpdate(entry);
-                        installedItems.Add(new InstalledRowVm { Entry = entry, LatestVersion = lv, HasUpdate = upd, IsOfficial = IsEntryOfficial(entry) });
+                        string srcName = mergedMods.FirstOrDefault(r => string.Equals(r.ModId, entry.ModId, StringComparison.OrdinalIgnoreCase))?.SourceName ?? "";
+                        installedItems.Add(new InstalledRowVm { Entry = entry, LatestVersion = lv, HasUpdate = upd, IsOfficial = IsEntryOfficial(entry), SourceName = srcName });
                     }
                 }
                 InstalledEmpty.Visibility = installedItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -1717,12 +1732,11 @@ namespace NOHub
             bool aiOn = ai != "AI: All";
             bool sortOn = sort != "Newest";
 
-            if (SourceFilterWrap != null) { SourceFilterWrap.BorderBrush = srcOn ? activeBd : normalBd; SourceFilterWrap.Background = srcOn ? activeBg : normalBg; }
-            if (GameVerFilterWrap != null) { GameVerFilterWrap.BorderBrush = gvOn ? activeBd : normalBd; GameVerFilterWrap.Background = gvOn ? activeBg : normalBg; }
-            if (AiFilterWrap != null) { AiFilterWrap.BorderBrush = aiOn ? activeBd : normalBd; AiFilterWrap.Background = aiOn ? activeBg : normalBg; }
-            if (SortFilterWrap != null) { SortFilterWrap.BorderBrush = sortOn ? activeBd : normalBd; SortFilterWrap.Background = sortOn ? activeBg : normalBg; }
+            if (SourceFilterBox != null) SourceFilterBox.BorderBrush = srcOn ? activeBd : normalBd;
+            if (GameVerFilterBox != null) GameVerFilterBox.BorderBrush = gvOn ? activeBd : normalBd;
+            if (AiFilterBox != null) AiFilterBox.BorderBrush = aiOn ? activeBd : normalBd;
             if (ResetFiltersBtn != null)
-                ResetFiltersBtn.Visibility = (srcOn || gvOn || aiOn || sortOn || !string.IsNullOrEmpty(q) || selectedCategory != "All") ? Visibility.Visible : Visibility.Collapsed;
+                ResetFiltersBtn.Visibility = (srcOn || gvOn || aiOn || !string.IsNullOrEmpty(q) || selectedCategory != "All") ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void ResetFilters_Click(object sender, RoutedEventArgs e)
@@ -2748,10 +2762,11 @@ namespace NOHub
             if (ok)
             {
                 progWin.UpdateProgress(100, "Restarting NOHub…");
-                await Task.Delay(260);
+                await Task.Delay(120);
                 isRealExit = true;
-                progWin.Close();
-                Application.Current.Shutdown();
+                try { trayIcon?.Dispose(); } catch { }
+                try { progWin.Close(); } catch { }
+                Environment.Exit(0);
             }
             else
             {
@@ -2767,8 +2782,6 @@ namespace NOHub
         }
 
         // -------- Settings Customization: Interactive HSV Color Wheel --------
-        private bool isDraggingWheel;
-        private bool isUpdatingColorUi;
         private double currentHue = 21.0;
         private double currentSat = 0.90;
         private double currentVal = 0.91;
@@ -2810,39 +2823,31 @@ namespace NOHub
 
         private void ApplyAccentColor(Color baseCol, bool saveConfig, bool syncWheel)
         {
-            isUpdatingColorUi = true;
-            try
+            ColorToHsv(baseCol, out double h, out double s, out double v);
+            currentHue = h;
+            currentSat = s;
+            currentVal = Math.Clamp(v, 0.35, 1.0);
+
+            Color hoverCol = HsvToColor(h, Math.Max(0, s * 0.88), Math.Min(1.0, v + 0.12));
+            double lum = (0.299 * baseCol.R + 0.587 * baseCol.G + 0.114 * baseCol.B) / 255.0;
+            Color fgCol = lum > 0.62 ? Color.FromRgb(0x14, 0x10, 0x0D) : Colors.White;
+
+            var res = Application.Current.Resources;
+            res["AccentOrange"] = new SolidColorBrush(baseCol);
+            res["AccentOrangeHover"] = new SolidColorBrush(hoverCol);
+            res["AccentBlue"] = new SolidColorBrush(baseCol);
+            res["AccentBlueHover"] = new SolidColorBrush(hoverCol);
+            res["AccentForeground"] = new SolidColorBrush(fgCol);
+            res["AccentSoftBg"] = new SolidColorBrush(Color.FromArgb(0x20, baseCol.R, baseCol.G, baseCol.B));
+            res["AccentSoftBorder"] = new SolidColorBrush(Color.FromArgb(0x48, baseCol.R, baseCol.G, baseCol.B));
+
+            string hex = $"#{baseCol.R:X2}{baseCol.G:X2}{baseCol.B:X2}";
+            if (AccentHexBox != null) AccentHexBox.Text = hex;
+
+            if (saveConfig)
             {
-                ColorToHsv(baseCol, out double h, out double s, out double v);
-                currentHue = h;
-                currentSat = s;
-                currentVal = Math.Clamp(v, 0.35, 1.0);
-
-                Color hoverCol = HsvToColor(h, Math.Max(0, s * 0.88), Math.Min(1.0, v + 0.12));
-                double lum = (0.299 * baseCol.R + 0.587 * baseCol.G + 0.114 * baseCol.B) / 255.0;
-                Color fgCol = lum > 0.62 ? Color.FromRgb(0x14, 0x10, 0x0D) : Colors.White;
-
-                var res = Application.Current.Resources;
-                res["AccentOrange"] = new SolidColorBrush(baseCol);
-                res["AccentOrangeHover"] = new SolidColorBrush(hoverCol);
-                res["AccentBlue"] = new SolidColorBrush(baseCol);
-                res["AccentBlueHover"] = new SolidColorBrush(hoverCol);
-                res["AccentForeground"] = new SolidColorBrush(fgCol);
-                res["AccentSoftBg"] = new SolidColorBrush(Color.FromArgb(0x20, baseCol.R, baseCol.G, baseCol.B));
-                res["AccentSoftBorder"] = new SolidColorBrush(Color.FromArgb(0x48, baseCol.R, baseCol.G, baseCol.B));
-
-                string hex = $"#{baseCol.R:X2}{baseCol.G:X2}{baseCol.B:X2}";
-                if (AccentHexBox != null) AccentHexBox.Text = hex;
-
-                if (saveConfig)
-                {
-                    config.AccentColorHex = hex;
-                    ModInstallService.SaveConfig(config);
-                }
-            }
-            finally
-            {
-                isUpdatingColorUi = false;
+                config.AccentColorHex = hex;
+                ModInstallService.SaveConfig(config);
             }
         }
 

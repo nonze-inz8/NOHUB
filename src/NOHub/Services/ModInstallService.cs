@@ -1362,36 +1362,41 @@ namespace NOHub.Services
                 }
 
                 progress?.Report((98, "Applying update…"));
-                string scriptPath = Path.Combine(tempRoot, "apply_update.cmd");
+                string scriptPath = Path.Combine(tempRoot, "apply_update.ps1");
                 int pid = Environment.ProcessId;
-                string cmd = string.Join("\r\n",
-                    "@echo off",
-                    "setlocal",
-                    $"set \"PID={pid}\"",
-                    $"set \"STAGE={stageDir}\"",
-                    $"set \"TARGET={exeDir}\"",
-                    $"set \"UPDROOT={updateRoot}\"",
-                    "set /a tries=0",
-                    ":waitloop",
-                    "tasklist /FI \"PID eq %PID%\" 2>NUL | find \"%PID%\" >NUL",
-                    "if errorlevel 1 goto copyfiles",
-                    "set /a tries+=1",
-                    "if %tries% geq 20 goto copyfiles",
-                    "timeout /t 1 /nobreak >NUL",
-                    "goto waitloop",
-                    ":copyfiles",
-                    "robocopy \"%STAGE%\" \"%TARGET%\" /E /XD data /R:3 /W:1 /NFL /NDL /NJH /NJS /NC /NS >NUL",
-                    "if exist \"%UPDROOT%\" rmdir /S /Q \"%UPDROOT%\" >NUL 2>&1",
-                    "start \"\" \"%TARGET%\\NOHub.exe\"",
-                    "del \"%~f0\" >NUL 2>&1",
+                string ps = string.Join("\r\n",
+                    $"$oldPid = {pid}",
+                    $"$stage = '{stageDir.Replace("'", "''")}'",
+                    $"$target = '{exeDir.Replace("'", "''")}'",
+                    $"$updRoot = '{updateRoot.Replace("'", "''")}'",
+                    "for ($i = 0; $i -lt 40; $i++) {",
+                    "  if (-not (Get-Process -Id $oldPid -ErrorAction SilentlyContinue)) { break }",
+                    "  Start-Sleep -Milliseconds 150",
+                    "}",
+                    "$ok = $false",
+                    "for ($r = 0; $r -lt 20; $r++) {",
+                    "  try {",
+                    "    Get-ChildItem -Path $stage -Force | Where-Object { $_.Name -ne 'data' } | ForEach-Object {",
+                    "      Copy-Item -Path $_.FullName -Destination (Join-Path $target $_.Name) -Recurse -Force",
+                    "    }",
+                    "    $ok = $true",
+                    "    break",
+                    "  } catch {",
+                    "    Start-Sleep -Milliseconds 200",
+                    "  }",
+                    "}",
+                    "$exe = Join-Path $target 'NOHub.exe'",
+                    "if (Test-Path $exe) { Start-Process -FilePath $exe -WorkingDirectory $target }",
+                    "if (Test-Path $updRoot) { Remove-Item -Path $updRoot -Recurse -Force -ErrorAction SilentlyContinue }",
+                    "Remove-Item -Path $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue",
                     ""
                 );
-                await File.WriteAllTextAsync(scriptPath, cmd, System.Text.Encoding.ASCII);
+                await File.WriteAllTextAsync(scriptPath, ps, new System.Text.UTF8Encoding(false));
 
                 Process.Start(new ProcessStartInfo
                 {
-                    FileName = "cmd.exe",
-                    Arguments = $"/C \"\"{scriptPath}\"\"",
+                    FileName = "powershell.exe",
+                    Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     WorkingDirectory = exeDir
