@@ -2154,8 +2154,13 @@ namespace NOHub
             }
             UpdateEnvironmentBadges();
             RefreshInstalled();
-            ApplyCatalogFilter();
+            SyncCatalogInstallStates();
             SetStatus($"Removed {vm.Name}");
+        }
+
+        private void CatalogList_RequestBringIntoView(object sender, RequestBringIntoViewEventArgs e)
+        {
+            e.Handled = true;
         }
 
         private async void CatalogInstall_Click(object sender, RoutedEventArgs e)

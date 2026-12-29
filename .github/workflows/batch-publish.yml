@@ -45,10 +45,10 @@ jobs:
               with urllib.request.urlopen(urllib.request.Request(url, headers=hdrs), timeout=15) as r:
                   items = [i for i in json.loads(r.read().decode("utf-8")) if isinstance(i, dict) and "pull_request" not in i]
                   total += len(items)
-          # Run hourly Health Check at :07 UTC even when queue is idle
+          # Always run health check on schedule and workflow_dispatch; deduplicated per 30-min bucket file below
           import datetime
           now_min = datetime.datetime.now(datetime.timezone.utc).minute
-          run_health = (total > 0) or (ev_name == "workflow_dispatch") or (now_min < 15)
+          run_health = True
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
               fh.write(f"has_work={'true' if total > 0 else 'false'}\n")
               fh.write(f"run_health={'true' if run_health else 'false'}\n")
@@ -787,10 +787,14 @@ jobs:
             echo "Private scanner not checked out; skipping health check."
             exit 0
           fi
-          MIN=$(date -u +%M)
           if [ "$EVENT_NAME" = "schedule" ] && [ ! -f /tmp/admin_delete_events.json ]; then
-            if [ "$MIN" -ge 15 ] && [ "$MIN" -le 29 ] || [ "$MIN" -ge 45 ]; then
-              echo "Catch-up retry tick (:${MIN} UTC) — skipping duplicate health check."
+            BUCKET_DATE=$(date -u +%Y-%m-%d)
+            BUCKET_HH=$(date -u +%H)
+            BUCKET_MIN=$(date -u +%M)
+            if [ "$BUCKET_MIN" -lt 30 ]; then BUCKET_SLOT="${BUCKET_HH}-00"; else BUCKET_SLOT="${BUCKET_HH}-30"; fi
+            BUCKET_FILE="private-scanner/audits/${BUCKET_DATE}/${BUCKET_SLOT}.md"
+            if [ -f "$BUCKET_FILE" ] && grep -qE "HEARTBEAT|Health Check" "$BUCKET_FILE"; then
+              echo "30-min audit bucket ${BUCKET_DATE}/${BUCKET_SLOT}.md already completed — skipping duplicate."
               exit 0
             fi
           fi

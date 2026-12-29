@@ -213,7 +213,7 @@
                         <Grid Grid.Row="2">
                             <ScrollViewer x:Name="CatalogScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0" ScrollChanged="CatalogScroll_ScrollChanged">
                                 <StackPanel>
-                                <ItemsControl x:Name="CatalogList" Margin="0,0,0,56">
+                                <ItemsControl x:Name="CatalogList" Margin="0,0,0,56" RequestBringIntoView="CatalogList_RequestBringIntoView">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <UniformGrid Columns="{Binding CatalogColumns, RelativeSource={RelativeSource AncestorType=Window}}" VerticalAlignment="Top"/>
@@ -300,7 +300,7 @@
 
                                                                 <!-- Installed: [Lock for Core | Toggle for normal] [Delete] -->
                                                                 <StackPanel Orientation="Horizontal" Visibility="{Binding InstalledControlsVisibility}">
-                                                                    <CheckBox Style="{StaticResource ModToggleSwitch}" Margin="0,0,7,0"
+                                                                    <CheckBox Style="{StaticResource ModToggleSwitch}" Margin="0,0,7,0" Focusable="False"
                                                                               IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                                                                               Visibility="{Binding CardToggleVisibility}"
                                                                               ToolTip="Enable / Disable" Tag="{Binding}" Click="CardToggle_Click"/>
@@ -309,7 +309,7 @@
                                                                             Visibility="{Binding CardCoreLockVisibility}">
                                                                         <TextBlock Text="Installed" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource InstalledBadgeFg}"/>
                                                                     </Border>
-                                                                    <Button Style="{StaticResource CardDangerIconBtn}" ToolTip="Delete mod"
+                                                                    <Button Style="{StaticResource CardDangerIconBtn}" ToolTip="Delete mod" Focusable="False"
                                                                             Visibility="{Binding CardDeleteVisibility}"
                                                                             Tag="{Binding}" Click="CardDelete_Click">
                                                                         <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoTrash}" Fill="#FCA5A5"/>
@@ -317,9 +317,9 @@
                                                                 </StackPanel>
 
                                                                 <!-- Outlined Install / Update button -->
-                                                                <Button Style="{StaticResource CatalogOutlineInstallBtn}" Content="Install" Padding="12,4" FontSize="11"
+                                                                <Button Style="{StaticResource CatalogOutlineInstallBtn}" Content="Install" Padding="12,4" FontSize="11" Focusable="False"
                                                                         Visibility="{Binding DownloadBtnVisibility}" Tag="{Binding}" Click="CatalogInstall_Click"/>
-                                                                <Button Style="{StaticResource UpdateBtn}" Content="↑ Update" Padding="11,4" FontSize="11"
+                                                                <Button Style="{StaticResource UpdateBtn}" Content="↑ Update" Padding="11,4" FontSize="11" Focusable="False"
                                                                         Visibility="{Binding UpdateBtnVisibility}" Tag="{Binding}" Click="CatalogInstall_Click"/>
                                                             </StackPanel>
 

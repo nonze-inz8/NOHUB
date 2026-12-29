@@ -856,6 +856,29 @@ jobs:
                       fp.write(f"| `{r['mod_id']}` | `{r['version']}` | **{r['status']}** | {r['risk_score']} | {r['dlls_scanned']} | {det or 'OK'} |\n")
                   fp.write("\n")
 
+              # Also append source-scan summary into the current 30-minute audit bucket
+              append_script = "_private_scanner/scripts/append_daily_audit.py"
+              if os.path.exists(append_script):
+                  pass_cnt = sum(1 for r in audit_rows if r.get("status") == "PASS")
+                  fail_cnt = len(audit_rows) - pass_cnt
+                  summary_ev = {
+                      "action": "SOURCE_SCAN",
+                      "mod_id": f"{len(processed_mods)} mods",
+                      "version": f"{pass_cnt} PASS / {fail_cnt} FAIL",
+                      "reason": f"Source scan batch ({mode}): checked {len(audit_rows)} stable versions, remaining {batch.get('remaining_count', 0)}."
+                  }
+                  subprocess.run(["python3", append_script, "--repo-root", "_private_scanner", "--kind", "health", "--event-json", json.dumps(summary_ev)], check=False)
+                  for r in audit_rows:
+                      if r.get("status") != "PASS":
+                          det = "; ".join(r.get("violations_summary") or [])[:220]
+                          bad_ev = {
+                              "action": f"SOURCE_{r.get('status', 'FAIL')}",
+                              "mod_id": r.get("mod_id", "?"),
+                              "version": f"v{r.get('version', '?')}",
+                              "reason": det or "Did not pass automated checks."
+                          }
+                          subprocess.run(["python3", append_script, "--repo-root", "_private_scanner", "--kind", "health", "--event-json", json.dumps(bad_ev)], check=False)
+
           # Create visible GitHub Issues for every processed mod (oracle-safe public text)
           hdrs = {
               "Authorization": f"Bearer {gh_token}",
@@ -1036,7 +1059,7 @@ jobs:
           cd _private_scanner
           git config user.name "nohub-bot"
           git config user.email "bot@nohub.local"
-          git add state/nomnom_scan_cache.json audits/nomnom-audit-summary.md 2>/dev/null || true
+          git add state/nomnom_scan_cache.json audits 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "Update source scan cache & audit summary"
             git pull --rebase origin main || true
