@@ -1,11 +1,19 @@
-name: Sync NOMNOM Verified Mirror
+name: Source Scanner (Queue to Issues)
 
 on:
   schedule:
-    # Staggered from batch-publish (:07/:37) and update-stats (:07)
+    # Staggered from batch-publish (:07/:37)
     - cron: "17,47 * * * *"
   workflow_dispatch:
     inputs:
+      mode:
+        description: "auto (from source-watch.json), full_source, or watch_updates"
+        required: false
+        default: "auto"
+      source_url:
+        description: "Target manifest URL (optional; defaults to source-watch.json)"
+        required: false
+        default: ""
       batch_size:
         description: "Number of mods to scan in this batch (1-30)"
         required: false
@@ -38,7 +46,63 @@ jobs:
         with:
           ref: main
 
+      - name: Determine mode and check if any scan work is configured
+        id: check_mode
+        env:
+          INPUT_MODE: ${{ inputs.mode || 'auto' }}
+          INPUT_SOURCE_URL: ${{ inputs.source_url || '' }}
+          INPUT_BATCH_SIZE: ${{ inputs.batch_size || '' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          cfg_path = "registry/source-watch.json"
+          cfg = {"auto_watch_enabled": False, "full_scan_sources": [], "watched_sources": [], "batch_size": 12}
+          if os.path.exists(cfg_path):
+              try:
+                  with open(cfg_path, "r", encoding="utf-8") as fp:
+                      cfg = json.load(fp)
+              except Exception:
+                  pass
+
+          mode = (os.environ.get("INPUT_MODE") or "auto").strip().lower()
+          src_override = (os.environ.get("INPUT_SOURCE_URL") or "").strip()
+          bs_in = (os.environ.get("INPUT_BATCH_SIZE") or "").strip()
+          try:
+              batch_size = max(1, min(30, int(bs_in))) if bs_in else max(1, min(30, int(cfg.get("batch_size") or 12)))
+          except Exception:
+              batch_size = 12
+
+          full_list = [str(u).strip() for u in (cfg.get("full_scan_sources") or []) if str(u).strip().startswith("https://")]
+          watch_list = [str(u).strip() for u in (cfg.get("watched_sources") or []) if str(u).strip().startswith("https://")]
+          auto_watch = bool(cfg.get("auto_watch_enabled"))
+
+          eff_mode = "idle"
+          target_urls = []
+          if mode == "full_source":
+              u = src_override if src_override.startswith("https://") else (full_list[0] if full_list else (watch_list[0] if watch_list else "https://kopterbuzz.github.io/NOMNOM/manifest/manifest.json"))
+              eff_mode = "full_source"
+              target_urls = [u]
+          elif mode == "watch_updates":
+              eff_mode = "watch_updates"
+              target_urls = [src_override] if src_override.startswith("https://") else (watch_list or ["https://kopterbuzz.github.io/NOMNOM/manifest/manifest.json"])
+          else:
+              if full_list:
+                  eff_mode = "full_source"
+                  target_urls = [full_list[0]]
+              elif auto_watch and watch_list:
+                  eff_mode = "watch_updates"
+                  target_urls = watch_list
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"eff_mode={eff_mode}\n")
+              fh.write(f"batch_size={batch_size}\n")
+              fh.write(f"target_urls={json.dumps(target_urls)}\n")
+          print(f"Effective mode: {eff_mode} | batch_size={batch_size} | targets={target_urls}")
+          PY
+
       - name: Checkout private scanner (no persisted credentials)
+        if: steps.check_mode.outputs.eff_mode != 'idle'
         uses: actions/checkout@v4
         with:
           repository: nonze-inz8/NOHUB-Scanner
@@ -47,31 +111,42 @@ jobs:
           persist-credentials: false
 
       - name: Setup .NET 8
+        if: steps.check_mode.outputs.eff_mode != 'idle'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
 
       - name: Build ModScanner.Cli (locked restore)
+        if: steps.check_mode.outputs.eff_mode != 'idle'
         run: |
           dotnet restore _private_scanner/src/ModScanner.Cli/ModScanner.Cli.csproj --locked-mode
           dotnet build _private_scanner/src/ModScanner.Cli/ModScanner.Cli.csproj -c Release --no-restore -o out/scanner
 
-      - name: Fetch NOMNOM delta and scan latest 2 stable versions per mod
+      - name: Scan external source and prepare Issue payloads
+        if: steps.check_mode.outputs.eff_mode != 'idle'
         env:
           GH_TOKEN: ${{ github.token }}
-          BATCH_SIZE: ${{ inputs.batch_size || '12' }}
+          REPO_FULL: ${{ github.repository }}
+          EFF_MODE: ${{ steps.check_mode.outputs.eff_mode }}
+          BATCH_SIZE: ${{ steps.check_mode.outputs.batch_size }}
+          TARGET_URLS: ${{ steps.check_mode.outputs.target_urls }}
           FORCE_RESCAN: ${{ inputs.force_rescan_policy || 'false' }}
         run: |
           python3 - <<'PY'
-          import json, os, re, shutil, subprocess, sys, urllib.parse, urllib.request
+          import json, os, re, subprocess, sys, urllib.parse, urllib.request
           from datetime import datetime, timezone, timedelta
 
-          NOMNOM_URL = "https://kopterbuzz.github.io/NOMNOM/manifest/manifest.json"
           GH_TOKEN = os.environ.get("GH_TOKEN", "").strip()
+          REPO_FULL = os.environ.get("REPO_FULL", "nonze-inz8/NOHUB").strip()
+          EFF_MODE = (os.environ.get("EFF_MODE") or "full_source").strip()
           try:
               BATCH_SIZE = max(1, min(30, int(os.environ.get("BATCH_SIZE", "12"))))
           except Exception:
               BATCH_SIZE = 12
+          try:
+              TARGET_URLS = json.loads(os.environ.get("TARGET_URLS") or "[]")
+          except Exception:
+              TARGET_URLS = []
           FORCE_RESCAN = str(os.environ.get("FORCE_RESCAN", "false")).lower() == "true"
 
           now = datetime.now(timezone.utc)
@@ -83,7 +158,7 @@ jobs:
                   fp.write("\n")
 
           def http_get_json(url, timeout=25, gh_auth=False):
-              hdrs = {"User-Agent": "NOHub-NOMNOM-Mirror/1.0"}
+              hdrs = {"User-Agent": "NOHub-Source-Scanner/2.0"}
               if gh_auth and GH_TOKEN:
                   hdrs["Authorization"] = f"Bearer {GH_TOKEN}"
                   hdrs["Accept"] = "application/vnd.github+json"
@@ -92,7 +167,7 @@ jobs:
                   return json.loads(r.read().decode("utf-8"))
 
           def http_get_text(url, timeout=20, accept="application/vnd.github.raw+json"):
-              hdrs = {"User-Agent": "NOHub-NOMNOM-Mirror/1.0", "Accept": accept}
+              hdrs = {"User-Agent": "NOHub-Source-Scanner/2.0", "Accept": accept}
               if GH_TOKEN:
                   hdrs["Authorization"] = f"Bearer {GH_TOKEN}"
               req = urllib.request.Request(url, headers=hdrs)
@@ -173,9 +248,7 @@ jobs:
 
           def normalize_img_url(raw_u, owner, repo, default_branch):
               u = str(raw_u or "").strip().strip("<>\"'").split(" ")[0].rstrip(".,;:")
-              if not u or u.startswith("data:") or u.startswith("#"):
-                  return ""
-              if u.startswith("http://"):
+              if not u or u.startswith("data:") or u.startswith("#") or u.startswith("http://"):
                   return ""
               if u.startswith("https://"):
                   m_blob = re.match(r"^https://github\.com/([^/]+)/([^/]+)/blob/([^/]+)/(.+)$", u)
@@ -187,7 +260,6 @@ jobs:
                       bo, br, bb, bp = m_raw_gh.groups()
                       u = f"https://raw.githubusercontent.com/{bo}/{br}/{bb}/{bp}"
                   return u if is_clean_image_url(u) else ""
-              # Relative path inside the repo
               rel = u.lstrip("./").lstrip("/")
               if not rel or ".." in rel.split("/"):
                   return ""
@@ -205,8 +277,7 @@ jobs:
                   pass
               if release_body:
                   texts.append(release_body)
-              found = []
-              seen = set()
+              found, seen = [], set()
               for text in texts:
                   for m in re.finditer(r"!\[[^\]]*\]\(([^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\)", text):
                       cand = normalize_img_url(m.group(1), owner, repo, default_branch)
@@ -224,22 +295,22 @@ jobs:
               if not body:
                   return ""
               lines = [ln.strip() for ln in str(body).splitlines() if ln.strip() and not ln.strip().startswith("![")]
-              return "\n".join(lines)[:4000]
+              return "\n".join(lines)[:1500]
 
-          # 1. Fetch NOMNOM manifest with fail-safe threshold
+          # Load already-open community-queued Issues so we never create duplicates
+          queued_ids = set()
           try:
-              nomnom_raw = http_get_json(NOMNOM_URL, timeout=30)
+              open_q = http_get_json(f"https://api.github.com/repos/{REPO_FULL}/issues?labels=community-queued&state=open&per_page=100", timeout=20, gh_auth=True)
+              if isinstance(open_q, list):
+                  for iss in open_q:
+                      body_txt = str(iss.get("body") or "")
+                      m_id = re.search(r"\*\*Mod ID:\*\*\s*`([^`]+)`", body_txt)
+                      if m_id:
+                          queued_ids.add(m_id.group(1).strip().lower())
           except Exception as e:
-              print(f"NOMNOM fetch failed: {e}")
-              write_result({"fetch_ok": False, "error": str(e)})
-              sys.exit(0)
+              print(f"Warn: could not read open community-queued issues: {e}")
 
-          if not isinstance(nomnom_raw, list) or len(nomnom_raw) < 50:
-              print(f"NOMNOM payload too small or invalid: {type(nomnom_raw)}")
-              write_result({"fetch_ok": False, "error": "Invalid or truncated NOMNOM manifest"})
-              sys.exit(0)
-
-          # 2. Load Official mods to skip duplicates
+          # Load Official mods to skip duplicates
           official_repos = set()
           try:
               with open("registry/mods.json", "r", encoding="utf-8") as fp:
@@ -252,7 +323,7 @@ jobs:
           except Exception:
               pass
 
-          # 3. Load existing community mirror & private cache
+          # Load existing mirror & private scan cache
           mirror_mods = {}
           try:
               with open("registry/community-mirror.json", "r", encoding="utf-8") as fp:
@@ -281,131 +352,190 @@ jobs:
               except Exception:
                   return False
 
-          # 4. Parse NOMNOM entries
+          def parse_source_payload(raw_data, src_url):
+              parsed = []
+              if isinstance(raw_data, list):
+                  for el in raw_data:
+                      if not isinstance(el, dict):
+                          continue
+                      raw_id = str(el.get("id") or "").strip()
+                      if not raw_id or raw_id.lower() in SKIP_IDS:
+                          continue
+                      safe_id = "".join(c if (c.isalnum() or c in "._-") else "-" for c in raw_id.lower()).strip("-")[:64]
+                      if not safe_id or safe_id in SKIP_IDS:
+                          continue
+                      display_name = str(el.get("displayName") or raw_id).strip()
+                      raw_authors = el.get("authors")
+                      if isinstance(raw_authors, list) and raw_authors:
+                          author = ", ".join(str(a).strip() for a in raw_authors if str(a).strip())
+                      elif isinstance(raw_authors, str) and raw_authors.strip():
+                          author = raw_authors.strip()
+                      else:
+                          author = "Community"
+                      desc = str(el.get("description") or "").strip()
+                      tags = {str(t).strip().lower() for t in (el.get("tags") or []) if str(t).strip()}
+                      category = map_nomnom_category(tags)
+                      is_ai = any("ai" == t or t.startswith("ai-") or t.endswith("-ai") for t in tags)
+                      image_url = str(el.get("image") or el.get("icon") or "").strip()
+                      if not image_url.startswith("https://"):
+                          image_url = ""
+                      versions = {}
+                      repo_slug, repo_owner, repo_name, pub_ts = "", "", "", ""
+                      artifacts = el.get("artifacts") or []
+                      if isinstance(artifacts, dict):
+                          artifacts = list(artifacts.values())
+                      for art in artifacts:
+                          if not isinstance(art, dict):
+                              continue
+                          ver_str = str(art.get("version") or "").strip().lstrip("vV")
+                          if not ver_str:
+                              continue
+                          dl_url = str(art.get("downloadUrl") or art.get("download_url") or art.get("url") or "").strip()
+                          if not dl_url.startswith("https://"):
+                              continue
+                          rk, ro, rn = gh_repo_key(dl_url)
+                          if rk and not repo_slug:
+                              repo_slug, repo_owner, repo_name = rk, ro, rn
+                          gv = str(art.get("gameVersion") or art.get("game_version") or "0.35").strip().lstrip("vV")
+                          sha = str(art.get("sha256") or art.get("hash") or "").strip().lower()
+                          size_b = int(art.get("sizeBytes") or art.get("size_bytes") or art.get("size") or 0)
+                          art_pub = str(art.get("publishedAt") or art.get("published_at") or art.get("date") or "").strip()
+                          if art_pub and art_pub > pub_ts:
+                              pub_ts = art_pub
+                          deps = []
+                          for d in (art.get("dependencies") or []):
+                              if isinstance(d, str) and d.strip():
+                                  deps.append(d.strip())
+                              elif isinstance(d, dict) and d.get("id"):
+                                  deps.append(str(d["id"]).strip())
+                          versions[ver_str] = {
+                              "download_url": dl_url,
+                              "sha256": sha,
+                              "size_bytes": size_b,
+                              "game_version": gv or "0.35",
+                              "dependencies": deps,
+                              "conflicts": [],
+                              "changelog": "",
+                              "published_at": art_pub or now_iso,
+                              "is_prerelease": is_prerelease_version(ver_str, art.get("category", "")),
+                          }
+                      if versions and repo_slug:
+                          parsed.append({
+                              "safe_id": safe_id, "name": display_name, "author": author,
+                              "category": category, "description": desc, "is_ai_assisted": is_ai,
+                              "icon": image_url, "repo_slug": repo_slug, "repo_owner": repo_owner,
+                              "repo_name": repo_name, "published_at": pub_ts or now_iso,
+                              "versions": versions, "source_url": src_url,
+                          })
+              elif isinstance(raw_data, dict) and isinstance(raw_data.get("mods"), dict):
+                  for raw_id, el in raw_data["mods"].items():
+                      if not isinstance(el, dict) or el.get("is_core"):
+                          continue
+                      safe_id = "".join(c if (c.isalnum() or c in "._-") else "-" for c in str(raw_id).lower()).strip("-")[:64]
+                      if not safe_id or safe_id in SKIP_IDS:
+                          continue
+                      versions = {}
+                      repo_slug, repo_owner, repo_name = "", "", ""
+                      for vk, vo in (el.get("versions") or {}).items():
+                          if not isinstance(vo, dict):
+                              continue
+                          dl_url = str(vo.get("download_url") or "").strip()
+                          if not dl_url.startswith("https://"):
+                              continue
+                          rk, ro, rn = gh_repo_key(dl_url)
+                          if rk and not repo_slug:
+                              repo_slug, repo_owner, repo_name = rk, ro, rn
+                          versions[str(vk).strip().lstrip("vV")] = {
+                              "download_url": dl_url,
+                              "sha256": str(vo.get("sha256") or "").strip().lower(),
+                              "size_bytes": int(vo.get("size_bytes") or 0),
+                              "game_version": str(vo.get("game_version") or "0.35").strip(),
+                              "dependencies": list(vo.get("dependencies") or []),
+                              "conflicts": list(vo.get("conflicts") or []),
+                              "changelog": str(vo.get("changelog") or ""),
+                              "published_at": str(vo.get("published_at") or now_iso),
+                              "is_prerelease": bool(vo.get("is_prerelease")) or is_prerelease_version(vk, ""),
+                          }
+                      if versions and repo_slug:
+                          parsed.append({
+                              "safe_id": safe_id,
+                              "name": str(el.get("name") or safe_id).strip(),
+                              "author": str(el.get("author") or "Community").strip(),
+                              "category": str(el.get("category") or "Other").strip(),
+                              "description": str(el.get("description") or "").strip(),
+                              "is_ai_assisted": bool(el.get("is_ai_assisted")),
+                              "icon": str(el.get("icon") or "").strip(),
+                              "repo_slug": repo_slug, "repo_owner": repo_owner, "repo_name": repo_name,
+                              "published_at": str(el.get("published_at") or now_iso),
+                              "versions": versions, "source_url": src_url,
+                          })
+              return parsed
+
           candidates = []
-          for el in nomnom_raw:
-              if not isinstance(el, dict):
-                  continue
-              raw_id = str(el.get("id") or "").strip()
-              if not raw_id or raw_id.lower() in SKIP_IDS:
-                  continue
-              safe_id = "".join(c if (c.isalnum() or c in "._-") else "-" for c in raw_id.lower()).strip("-")[:64]
-              if not safe_id or safe_id in SKIP_IDS:
-                  continue
+          fetch_ok = False
+          primary_src = TARGET_URLS[0] if TARGET_URLS else ""
 
-              display_name = str(el.get("displayName") or raw_id).strip()
-              raw_authors = el.get("authors")
-              if isinstance(raw_authors, list) and raw_authors:
-                  author = ", ".join(str(a).strip() for a in raw_authors if str(a).strip())
-              elif isinstance(raw_authors, str) and raw_authors.strip():
-                  author = raw_authors.strip()
-              else:
-                  author = "Community"
-
-              desc = str(el.get("description") or "").strip()
-              tags = {str(t).strip().lower() for t in (el.get("tags") or []) if str(t).strip()}
-              category = map_nomnom_category(tags)
-              is_ai = any("ai" == t or t.startswith("ai-") or t.endswith("-ai") for t in tags)
-              image_url = str(el.get("image") or el.get("icon") or "").strip()
-              if not image_url.startswith("https://"):
-                  image_url = ""
-
-              versions = {}
-              repo_slug = ""
-              repo_owner = ""
-              repo_name = ""
-              pub_ts = ""
-              artifacts = el.get("artifacts") or []
-              if isinstance(artifacts, dict):
-                  artifacts = list(artifacts.values())
-              for art in artifacts:
-                  if not isinstance(art, dict):
+          for src_url in TARGET_URLS:
+              try:
+                  raw_data = http_get_json(src_url, timeout=30)
+                  fetch_ok = True
+              except Exception as e:
+                  print(f"Fetch failed for {src_url}: {e}")
+                  continue
+              items = parse_source_payload(raw_data, src_url)
+              for item in items:
+                  sid = item["safe_id"]
+                  if item["repo_slug"] in official_repos:
                       continue
-                  ver_str = str(art.get("version") or "").strip().lstrip("vV")
-                  if not ver_str:
+                  if sid.lower() in queued_ids:
                       continue
-                  dl_url = str(art.get("downloadUrl") or art.get("download_url") or art.get("url") or "").strip()
-                  if not dl_url.startswith("https://"):
-                      continue
-                  rk, ro, rn = gh_repo_key(dl_url)
-                  if rk and not repo_slug:
-                      repo_slug, repo_owner, repo_name = rk, ro, rn
-                  gv = str(art.get("gameVersion") or art.get("game_version") or "0.35").strip().lstrip("vV")
-                  sha = str(art.get("sha256") or art.get("hash") or "").strip().lower()
-                  size_b = int(art.get("sizeBytes") or art.get("size_bytes") or art.get("size") or 0)
-                  art_pub = str(art.get("publishedAt") or art.get("published_at") or art.get("date") or "").strip()
-                  if art_pub and art_pub > pub_ts:
-                      pub_ts = art_pub
-                  deps = []
-                  raw_deps = art.get("dependencies") or []
-                  if isinstance(raw_deps, list):
-                      for d in raw_deps:
-                          if isinstance(d, str) and d.strip():
-                              deps.append(d.strip())
-                          elif isinstance(d, dict) and d.get("id"):
-                              deps.append(str(d["id"]).strip())
-                  is_pre = is_prerelease_version(ver_str, art.get("category", ""))
-                  versions[ver_str] = {
-                      "download_url": dl_url,
-                      "sha256": sha,
-                      "size_bytes": size_b,
-                      "game_version": gv or "0.35",
-                      "dependencies": deps,
-                      "conflicts": [],
-                      "changelog": "",
-                      "published_at": art_pub or now_iso,
-                      "is_prerelease": is_pre,
-                      "verified": False,
-                      "signature": ""
-                  }
+                  vers = item["versions"]
+                  sorted_vers = sorted(vers.keys(), key=semver_key, reverse=True)
+                  stable_vers = [v for v in sorted_vers if not vers[v]["is_prerelease"]]
+                  scan_targets = stable_vers[:2]
 
-              if not versions or not repo_slug:
-                  continue
-              if repo_slug in official_repos:
-                  continue
+                  in_mirror = sid in mirror_mods
+                  mirror_vers = (mirror_mods.get(sid) or {}).get("versions") or {}
+                  has_new_stable = any(tv not in mirror_vers for tv in stable_vers[:2])
 
-              sorted_vers = sorted(versions.keys(), key=semver_key, reverse=True)
-              stable_vers = [v for v in sorted_vers if not versions[v]["is_prerelease"]]
-              scan_targets = stable_vers[:2]
+                  needs_scan = False
+                  for tv in scan_targets:
+                      ck = f"{sid}|{tv}|{vers[tv]['download_url']}"
+                      cent = scan_cache.get(ck)
+                      if FORCE_RESCAN or not cent:
+                          needs_scan = True
+                          break
+                      if cent.get("status") == "DEAD" and not is_dead_cooldown_active(cent):
+                          needs_scan = True
+                          break
 
-              in_mirror = safe_id in mirror_mods
-              needs_scan = False
-              for tv in scan_targets:
-                  ck = f"{safe_id}|{tv}|{versions[tv]['download_url']}"
-                  cent = scan_cache.get(ck)
-                  if FORCE_RESCAN or not cent:
-                      needs_scan = True
-                      break
-                  if cent.get("status") == "DEAD" and not is_dead_cooldown_active(cent):
-                      needs_scan = True
-                      break
+                  if EFF_MODE == "full_source":
+                      if (not in_mirror) or needs_scan:
+                          item["is_watch_update"] = False
+                          item["priority"] = 0 if not in_mirror else 1
+                          candidates.append(item)
+                  else:
+                      # watch_updates: only brand-new mods or mods with new stable version
+                      if (not in_mirror) or has_new_stable:
+                          item["is_watch_update"] = True
+                          item["priority"] = 0 if has_new_stable and in_mirror else 1
+                          candidates.append(item)
 
-              if (not in_mirror) or needs_scan:
-                  # Prioritize mods not yet in mirror first, then updates to existing ones
-                  candidates.append({
-                      "priority": 0 if not in_mirror else 1,
-                      "safe_id": safe_id,
-                      "name": display_name,
-                      "author": author,
-                      "category": category,
-                      "description": desc,
-                      "is_ai_assisted": is_ai,
-                      "icon": image_url,
-                      "repo_slug": repo_slug,
-                      "repo_owner": repo_owner,
-                      "repo_name": repo_name,
-                      "published_at": pub_ts or now_iso,
-                      "versions": versions,
-                      "sorted_vers": sorted_vers,
-                  })
+          if not fetch_ok:
+              write_result({"fetch_ok": False, "mode": EFF_MODE, "source_url": primary_src})
+              sys.exit(0)
 
-          candidates.sort(key=lambda c: (c["priority"], c["published_at"]), reverse=False)
-          # Within same priority, newest mods first
-          new_cands = sorted([c for c in candidates if c["priority"] == 0], key=lambda c: c["published_at"], reverse=True)
-          upd_cands = sorted([c for c in candidates if c["priority"] == 1], key=lambda c: c["published_at"], reverse=True)
-          selected = (upd_cands + new_cands)[:BATCH_SIZE]
+          # Deduplicate candidates by safe_id
+          dedup = {}
+          for c in candidates:
+              if c["safe_id"] not in dedup:
+                  dedup[c["safe_id"]] = c
+          all_cands = list(dedup.values())
+          new_cands = sorted([c for c in all_cands if c["priority"] == 0], key=lambda c: c["published_at"], reverse=True)
+          upd_cands = sorted([c for c in all_cands if c["priority"] == 1], key=lambda c: c["published_at"], reverse=True)
+          selected = (new_cands + upd_cands)[:BATCH_SIZE]
 
-          print(f"Total needing mirror/scan: {len(candidates)} | Processing batch: {len(selected)} (upd={len([c for c in selected if c['priority']==1])}, new={len([c for c in selected if c['priority']==0])})")
+          print(f"Mode={EFF_MODE} | candidates={len(all_cands)} | already_queued={len(queued_ids)} | batch={len(selected)}")
 
           processed_mods = []
           cache_updates = {}
@@ -416,7 +546,6 @@ jobs:
               ro, rn = item["repo_owner"], item["repo_name"]
               vers = item["versions"]
 
-              # Fetch GitHub repo info (default_branch) and releases metadata
               default_branch = "main"
               try:
                   rinfo = http_get_json(f"https://api.github.com/repos/{ro}/{rn}", timeout=15, gh_auth=True)
@@ -462,7 +591,6 @@ jobs:
               except Exception:
                   pass
 
-              # Extract screenshots from README + latest release body
               shots = extract_repo_images(ro, rn, default_branch, latest_rel_body)
               icon = item["icon"]
               if not icon and shots:
@@ -470,7 +598,6 @@ jobs:
               if icon and icon not in shots:
                   shots = [icon] + shots[:9]
 
-              # Recompute latest 2 STABLE versions after GitHub prerelease check (NEVER scan prereleases)
               sorted_vers = sorted(vers.keys(), key=semver_key, reverse=True)
               stable_targets = [v for v in sorted_vers if not vers[v]["is_prerelease"]][:2]
 
@@ -481,7 +608,7 @@ jobs:
                   if cent and not FORCE_RESCAN and (cent.get("status") != "DEAD" or is_dead_cooldown_active(cent)):
                       continue
 
-                  print(f"  Scanning {sid} v{tv} -> {vo['download_url']}")
+                  print(f"  Scanning {sid} v{tv}...")
                   rep_path = "scan_report.json"
                   snip_path = "audit_snippets.json"
                   for p in (rep_path, snip_path):
@@ -491,12 +618,8 @@ jobs:
                   status = "FAIL"
                   sha = vo.get("sha256", "")
                   size_b = vo.get("size_bytes", 0)
-                  dlls = 0
-                  risk = 0
-                  scanner_ver = ""
-                  policy_ver = ""
+                  dlls, risk, scanner_ver, policy_ver = 0, 0, "", ""
                   viol_summary = []
-
                   try:
                       proc = subprocess.run(
                           ["dotnet", "out/scanner/nohub-scan.dll", "scan-url", vo["download_url"],
@@ -526,7 +649,7 @@ jobs:
                               status = "FAIL"
                       else:
                           status = "DEAD"
-                          viol_summary = [f"Scanner produced no report (exit={proc.returncode})"]
+                          viol_summary = [f"No report produced (exit={proc.returncode})"]
                   except subprocess.TimeoutExpired:
                       status = "HOLD"
                       viol_summary = ["Scan timed out (240s)"]
@@ -542,18 +665,11 @@ jobs:
                                   pass
 
                   entry = {
-                      "mod_id": sid,
-                      "version": tv,
-                      "download_url": vo["download_url"],
-                      "status": status,
-                      "sha256": sha,
-                      "size_bytes": size_b,
-                      "dlls_scanned": dlls,
-                      "risk_score": risk,
-                      "scanner_version": scanner_ver,
-                      "policy_version": policy_ver,
-                      "scanned_at": now_iso,
-                      "violations_summary": viol_summary
+                      "mod_id": sid, "version": tv, "download_url": vo["download_url"],
+                      "status": status, "sha256": sha, "size_bytes": size_b,
+                      "dlls_scanned": dlls, "risk_score": risk,
+                      "scanner_version": scanner_ver, "policy_version": policy_ver,
+                      "scanned_at": now_iso, "violations_summary": viol_summary
                   }
                   cache_updates[ck] = entry
                   audit_rows.append(entry)
@@ -563,20 +679,24 @@ jobs:
                   "name": item["name"],
                   "author": item["author"],
                   "category": item["category"],
-                  "description": item["description"],
+                  "description": item["description"][:1500],
                   "is_ai_assisted": item["is_ai_assisted"],
                   "icon": icon,
                   "screenshots": shots,
                   "published_at": item["published_at"],
                   "updated_at": max((v.get("published_at", "") for v in vers.values()), default=item["published_at"]) or now_iso,
                   "stable_targets": stable_targets,
+                  "source_url": item["source_url"],
+                  "is_watch_update": bool(item.get("is_watch_update")),
                   "versions": vers,
               })
 
           write_result({
               "fetch_ok": True,
+              "mode": EFF_MODE,
+              "source_url": primary_src,
               "scanned_at": now_iso,
-              "remaining_count": max(0, len(candidates) - len(selected)),
+              "remaining_count": max(0, len(all_cands) - len(selected)),
               "processed_mods": processed_mods,
               "cache_updates": cache_updates,
               "audit_rows": audit_rows,
@@ -584,6 +704,7 @@ jobs:
           PY
 
       - name: Upload scan batch artifact
+        if: steps.check_mode.outputs.eff_mode != 'idle'
         uses: actions/upload-artifact@v4
         with:
           name: nomnom-batch
@@ -591,17 +712,18 @@ jobs:
           retention-days: 1
 
   # ---------------------------------------------------------------------------
-  # JOB 2: SIGN & PUBLISH (isolated write job)
+  # JOB 2: CREATE VISIBLE QUEUE ISSUES & UPDATE PRIVATE CACHE/AUDIT
   # ---------------------------------------------------------------------------
-  publish_nomnom:
+  queue_issues:
     needs: scan_nomnom
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: write
-      actions: write
+      issues: write
     steps:
       - name: Download scan batch artifact
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: nomnom-batch
@@ -618,53 +740,59 @@ jobs:
           token: ${{ secrets.SCANNER_TOKEN }}
           path: _private_scanner
 
-      - name: Install Ed25519 signing library
-        run: python3 -m pip install pynacl -q
-
-      - name: Update community-mirror.json, sign PASS versions, save private cache & audit
+      - name: Create public community-queued Issues & update private cache
         env:
-          NOHUB_SIGNING_KEY: ${{ secrets.NOHUB_SIGNING_KEY }}
           GH_TOKEN: ${{ github.token }}
+          REPO_FULL: ${{ github.repository }}
         run: |
           python3 - <<'PY'
-          import base64, json, os, sys
+          import base64, gzip, json, os, subprocess, sys, time, urllib.request
           from datetime import datetime, timezone
 
           if not os.path.exists("nomnom_batch_result.json"):
-              print("No batch result artifact found.")
+              print("Idle run — no batch artifact produced.")
               sys.exit(0)
 
           with open("nomnom_batch_result.json", "r", encoding="utf-8") as fp:
               batch = json.load(fp)
 
           if not batch.get("fetch_ok"):
-              print("Upstream NOMNOM fetch failed; keeping existing community-mirror.json intact.")
+              print("Upstream fetch failed; nothing queued.")
               sys.exit(0)
 
           processed_mods = batch.get("processed_mods") or []
           if not processed_mods:
-              print("No mods to update in this cycle.")
+              print("No new/pending mods in this cycle.")
+              # If full_source finished all mods, clear it from source-watch.json
+              if batch.get("mode") == "full_source" and batch.get("remaining_count", 0) == 0 and batch.get("source_url"):
+                  sw_path = "registry/source-watch.json"
+                  if os.path.exists(sw_path):
+                      with open(sw_path, "r", encoding="utf-8") as fp:
+                          sw = json.load(fp)
+                      cur = sw.get("full_scan_sources") or []
+                      new_list = [u for u in cur if u.strip().lower() != batch["source_url"].strip().lower()]
+                      if len(new_list) != len(cur):
+                          sw["full_scan_sources"] = new_list
+                          sw["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                          with open(sw_path, "w", encoding="utf-8") as fp:
+                              json.dump(sw, fp, indent=2, ensure_ascii=False)
+                              fp.write("\n")
               sys.exit(0)
 
           now_iso = batch.get("scanned_at") or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          repo_full = os.environ["REPO_FULL"]
+          gh_token = os.environ["GH_TOKEN"]
+          mode = batch.get("mode") or "full_source"
 
-          # Load signing key
-          key_hex = os.environ.get("NOHUB_SIGNING_KEY", "").strip()
-          sk = None
-          if key_hex:
-              from nacl.signing import SigningKey
-              sk = SigningKey(bytes.fromhex(key_hex))
+          # Ensure labels exist
+          for lbl, color, desc in (
+              ("community-queued", "0ea5e9", "Community source mod queued for 30-min publish window"),
+              ("source-scan", "6366f1", "Initial source verification scan"),
+              ("source-update", "22c55e", "Auto-detected new mod or update from watched source"),
+          ):
+              subprocess.run(["gh", "label", "create", lbl, "--repo", repo_full, "--color", color, "--description", desc, "--force"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-          # Load mirror
-          mirror_path = "registry/community-mirror.json"
-          if os.path.exists(mirror_path):
-              with open(mirror_path, "r", encoding="utf-8") as fp:
-                  mirror = json.load(fp)
-          else:
-              mirror = {"schema_version": 2, "updated_at": "", "mods": {}}
-          mods = mirror.setdefault("mods", {})
-
-          # Load private cache & optional manual pins
+          # Update private cache
           cache_path = "_private_scanner/state/nomnom_scan_cache.json"
           pins_path = "_private_scanner/state/nomnom_manual_pins.json"
           os.makedirs(os.path.dirname(cache_path), exist_ok=True)
@@ -689,54 +817,11 @@ jobs:
               except Exception:
                   pass
 
-          for pm in processed_mods:
-              sid = pm["safe_id"]
-              stable_targets = set(pm.get("stable_targets") or [])
-              out_vers = {}
-              for vk, vo in (pm.get("versions") or {}).items():
-                  vcopy = dict(vo)
-                  vcopy["verified"] = False
-                  vcopy["signature"] = ""
-                  if vk in stable_targets:
-                      ck = f"{sid}|{vk}|{vcopy.get('download_url', '')}"
-                      cent = cache_entries.get(ck) or {}
-                      c_sha = str(cent.get("sha256") or "").strip().lower()
-                      if cent.get("status") == "PASS" or (c_sha and c_sha in manual_pins):
-                          vcopy["verified"] = True
-                          if c_sha:
-                              vcopy["sha256"] = c_sha
-                          if cent.get("size_bytes"):
-                              vcopy["size_bytes"] = int(cent["size_bytes"])
-                          vcopy["dlls_scanned"] = int(cent.get("dlls_scanned") or 0)
-                          if sk is not None and c_sha:
-                              sig_payload = f"{sid}|{vk}|{c_sha}|{vcopy['download_url']}".encode("utf-8")
-                              vcopy["signature"] = base64.b64encode(sk.sign(sig_payload).signature).decode("ascii")
-                  out_vers[vk] = vcopy
-
-              mods[sid] = {
-                  "name": pm["name"],
-                  "author": pm["author"],
-                  "category": pm["category"],
-                  "is_core": False,
-                  "is_ai_assisted": bool(pm.get("is_ai_assisted")),
-                  "description": pm.get("description", ""),
-                  "icon": pm.get("icon", ""),
-                  "screenshots": pm.get("screenshots") or [],
-                  "published_at": pm.get("published_at", now_iso),
-                  "updated_at": pm.get("updated_at", now_iso),
-                  "versions": out_vers,
-              }
-
-          mirror["updated_at"] = now_iso
-          with open(mirror_path, "w", encoding="utf-8") as fp:
-              json.dump(mirror, fp, indent=2, ensure_ascii=False)
-              fp.write("\n")
-
           with open(cache_path, "w", encoding="utf-8") as fp:
               json.dump(cache_doc, fp, indent=2, ensure_ascii=False)
               fp.write("\n")
 
-          # Append batch summary to private audit log
+          # Append private audit log
           audit_rows = batch.get("audit_rows") or []
           if audit_rows:
               audit_dir = "_private_scanner/audits"
@@ -745,8 +830,8 @@ jobs:
               new_file = not os.path.exists(audit_md)
               with open(audit_md, "a", encoding="utf-8") as fp:
                   if new_file:
-                      fp.write("# NOMNOM Verified Mirror — Audit Log\n\n")
-                  fp.write(f"## Batch {now_iso} (remaining: {batch.get('remaining_count', 0)})\n\n")
+                      fp.write("# External Source Verification — Audit Log\n\n")
+                  fp.write(f"## Batch {now_iso} ({mode}, remaining: {batch.get('remaining_count', 0)})\n\n")
                   fp.write("| Mod | Version | Status | Risk | DLLs | Details |\n")
                   fp.write("| --- | --- | --- | --- | --- | --- |\n")
                   for r in audit_rows:
@@ -754,7 +839,112 @@ jobs:
                       fp.write(f"| `{r['mod_id']}` | `{r['version']}` | **{r['status']}** | {r['risk_score']} | {r['dlls_scanned']} | {det or 'OK'} |\n")
                   fp.write("\n")
 
-          print(f"Updated community-mirror.json: total={len(mods)} mods | scanned={len(audit_rows)} versions | remaining={batch.get('remaining_count', 0)}")
+          # Create visible GitHub Issues for every processed mod (oracle-safe public text)
+          hdrs = {
+              "Authorization": f"Bearer {gh_token}",
+              "Accept": "application/vnd.github+json",
+              "Content-Type": "application/json",
+              "User-Agent": "NOHub-Queue-Bot",
+          }
+
+          created = 0
+          for pm in processed_mods:
+              sid = pm["safe_id"]
+              stable_targets = set(pm.get("stable_targets") or [])
+              out_vers = {}
+              status_lines = []
+              for vk, vo in (pm.get("versions") or {}).items():
+                  vcopy = dict(vo)
+                  vcopy["_verified_pass"] = False
+                  if vk in stable_targets:
+                      ck = f"{sid}|{vk}|{vcopy.get('download_url', '')}"
+                      cent = cache_entries.get(ck) or {}
+                      c_sha = str(cent.get("sha256") or "").strip().lower()
+                      passed = (cent.get("status") == "PASS") or (bool(c_sha) and c_sha in manual_pins)
+                      vcopy["_verified_pass"] = passed
+                      if c_sha:
+                          vcopy["sha256"] = c_sha
+                      if cent.get("size_bytes"):
+                          vcopy["size_bytes"] = int(cent["size_bytes"])
+                      vcopy["dlls_scanned"] = int(cent.get("dlls_scanned") or 0)
+                      badge = "✅ Verified" if passed else "⚠️ Unverified"
+                      status_lines.append(f"- `v{vk}` — {badge}")
+                  out_vers[vk] = vcopy
+
+              latest_lbl = pm["stable_targets"][0] if pm.get("stable_targets") else (sorted(out_vers.keys())[-1] if out_vers else "?")
+              is_upd = bool(pm.get("is_watch_update"))
+              prefix = "[Source Update]" if is_upd else "[Source Scan]"
+              labels = ["community-queued", "source-update" if is_upd else "source-scan"]
+
+              payload_obj = {
+                  "safe_id": sid,
+                  "name": pm["name"],
+                  "author": pm["author"],
+                  "category": pm["category"],
+                  "description": pm.get("description", ""),
+                  "is_ai_assisted": bool(pm.get("is_ai_assisted")),
+                  "icon": pm.get("icon", ""),
+                  "screenshots": pm.get("screenshots") or [],
+                  "published_at": pm.get("published_at", now_iso),
+                  "updated_at": pm.get("updated_at", now_iso),
+                  "source_url": pm.get("source_url", ""),
+                  "is_watch_update": is_upd,
+                  "versions": out_vers,
+              }
+              # Keep payload compact via gzip+base64 so Issue body stays well under GitHub 65536 char limit
+              raw_json = json.dumps(payload_obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+              encoded = base64.b64encode(gzip.compress(raw_json, compresslevel=9)).decode("ascii")
+              if len(encoded) > 58000:
+                  # Drop old changelogs if unusually huge mod with 30+ versions
+                  for vobj in payload_obj["versions"].values():
+                      vobj["changelog"] = (vobj.get("changelog") or "")[:200]
+                  raw_json = json.dumps(payload_obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                  encoded = base64.b64encode(gzip.compress(raw_json, compresslevel=9)).decode("ascii")
+
+              ver_block = "\n".join(status_lines) if status_lines else "- *(No stable releases found to check)*"
+              shots_cnt = len(pm.get("screenshots") or [])
+              body = (
+                  f"### {prefix} {pm['name']}\n\n"
+                  f"- **Mod ID:** `{sid}`\n"
+                  f"- **Author:** {pm['author']}\n"
+                  f"- **Category:** {pm['category']}\n"
+                  f"- **Source:** {pm.get('source_url', '')}\n"
+                  f"- **Images found:** {shots_cnt}\n\n"
+                  f"**Latest 2 stable versions checked:**\n{ver_block}\n\n"
+                  f"⏳ **Queued for next 30-minute publish window (`batch-publish.yml`).**\n\n"
+                  f"<!-- NOHUB_COMMUNITY_QUEUED:{encoded} -->"
+              )
+
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo_full}/issues",
+                  data=json.dumps({"title": f"{prefix} {pm['name']} (v{latest_lbl})", "body": body, "labels": labels}).encode("utf-8"),
+                  headers=hdrs,
+                  method="POST",
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=20):
+                      created += 1
+                      print(f"  Queued Issue for {sid} (v{latest_lbl})")
+              except Exception as e:
+                  print(f"  Failed to create Issue for {sid}: {e}")
+              time.sleep(1.2)
+
+          # Clear full_scan_sources when finished
+          if mode == "full_source" and batch.get("remaining_count", 0) == 0 and batch.get("source_url"):
+              sw_path = "registry/source-watch.json"
+              if os.path.exists(sw_path):
+                  with open(sw_path, "r", encoding="utf-8") as fp:
+                      sw = json.load(fp)
+                  cur = sw.get("full_scan_sources") or []
+                  new_list = [u for u in cur if u.strip().lower() != batch["source_url"].strip().lower()]
+                  if len(new_list) != len(cur):
+                      sw["full_scan_sources"] = new_list
+                      sw["updated_at"] = now_iso
+                      with open(sw_path, "w", encoding="utf-8") as fp:
+                          json.dump(sw, fp, indent=2, ensure_ascii=False)
+                          fp.write("\n")
+
+          print(f"Done: created {created} community-queued Issue(s).")
           PY
 
       - name: Commit private scanner cache & audit (best-effort)
@@ -765,29 +955,18 @@ jobs:
           git config user.email "bot@nohub.local"
           git add state/nomnom_scan_cache.json audits/nomnom-audit-summary.md 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -m "Update NOMNOM scan cache & audit summary"
+            git commit -m "Update source scan cache & audit summary"
             git pull --rebase origin main || true
             git push origin main || true
           fi
 
-      - name: Commit community-mirror.json to NOHUB
+      - name: Commit updated source-watch.json if full scan completed
         run: |
           git config user.name "nohub-bot"
           git config user.email "bot@nohub.local"
-          git add registry/community-mirror.json
+          git add registry/source-watch.json
           if ! git diff --cached --quiet; then
-            git commit -m "Sync NOMNOM verified mirror batch"
+            git commit -m "chore: mark full source scan complete"
             git pull --rebase origin main || true
             git push origin main
           fi
-
-      - name: Trigger update-stats.yml
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO_FULL: ${{ github.repository }}
-        run: |
-          curl -sS -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$REPO_FULL/actions/workflows/update-stats.yml/dispatches" \
-            -d '{"ref":"main"}' || true

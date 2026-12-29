@@ -40,7 +40,7 @@ jobs:
               raise SystemExit(0)
           hdrs = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "NOHub-Queue-Check"}
           total = 0
-          for lbl in ("approved-queued", "queued-publish", "DELETE"):
+          for lbl in ("approved-queued", "queued-publish", "community-queued", "DELETE"):
               url = f"https://api.github.com/repos/{repo_full}/issues?labels={lbl}&state=open&per_page=10"
               with urllib.request.urlopen(urllib.request.Request(url, headers=hdrs), timeout=15) as r:
                   items = [i for i in json.loads(r.read().decode("utf-8")) if isinstance(i, dict) and "pull_request" not in i]
@@ -121,8 +121,12 @@ jobs:
               i for i in api_get(f"https://api.github.com/repos/{repo_full}/issues?labels=DELETE&state=open&per_page=50")
               if isinstance(i, dict) and "pull_request" not in i
           ]
-          if not issues and not del_issues:
-              print("No approved-queued or DELETE issues waiting.")
+          comm_issues = [
+              i for i in api_get(f"https://api.github.com/repos/{repo_full}/issues?labels=community-queued&state=open&per_page=50")
+              if isinstance(i, dict) and "pull_request" not in i
+          ]
+          if not issues and not del_issues and not comm_issues:
+              print("No approved-queued, community-queued, or DELETE issues waiting.")
               sys.exit(0)
 
           reg_path = "registry/mods.json"
@@ -545,7 +549,137 @@ jobs:
               swap_issue_labels(inum, ["DELETE"], "rejected")
               subprocess.run(["gh", "issue", "close", inum], check=False)
 
-          if published_results or del_changed_mods or del_changed_rev:
+          # --- Process Community Mirror Queue (community-queued Issues from Source Scanner) ---
+          import gzip
+          comm_marker_re = re.compile(r"<!--\s*NOHUB_COMMUNITY_QUEUED:([A-Za-z0-9+/=]+)\s*-->")
+          mirror_path = "registry/community-mirror.json"
+          comm_done = []
+          comm_rejected = []
+          comm_news_changed = False
+          if comm_issues:
+              if os.path.exists(mirror_path):
+                  with open(mirror_path, "r", encoding="utf-8") as fp:
+                      mirror = json.load(fp)
+              else:
+                  mirror = {"schema_version": 2, "updated_at": "", "mods": {}}
+              mirror_mods = mirror.setdefault("mods", {})
+
+              for issue in sorted(comm_issues, key=lambda x: x["number"]):
+                  inum = str(issue["number"])
+                  creator = ((issue.get("user") or {}).get("login") or "").lower()
+                  if creator not in ("github-actions[bot]", repo_owner):
+                      comm_rejected.append((inum, f"Unauthorized community-queued Issue from @{creator}."))
+                      continue
+                  m = comm_marker_re.search(issue.get("body") or "")
+                  if not m:
+                      comm_rejected.append((inum, "Missing trusted community mirror payload."))
+                      continue
+                  try:
+                      raw_bytes = gzip.decompress(base64.b64decode(m.group(1)))
+                      cobj = json.loads(raw_bytes.decode("utf-8"))
+                  except Exception as e:
+                      comm_rejected.append((inum, f"Corrupted payload: {e}"))
+                      continue
+
+                  sid = str(cobj.get("safe_id") or "").strip()
+                  if not sid:
+                      comm_rejected.append((inum, "Missing safe_id in payload."))
+                      continue
+
+                  out_vers = {}
+                  verified_cnt = 0
+                  for vk, vo in (cobj.get("versions") or {}).items():
+                      if not isinstance(vo, dict):
+                          continue
+                      vcopy = dict(vo)
+                      vpass = bool(vcopy.pop("_verified_pass", False))
+                      sha = str(vcopy.get("sha256") or "").strip().lower()
+                      dl_url = str(vcopy.get("download_url") or "").strip()
+                      if vpass and sha and dl_url:
+                          vcopy["verified"] = True
+                          vcopy["sha256"] = sha
+                          if sk is not None:
+                              sig_payload = f"{sid}|{vk}|{sha}|{dl_url}".encode("utf-8")
+                              vcopy["signature"] = base64.b64encode(sk.sign(sig_payload).signature).decode("ascii")
+                          else:
+                              vcopy["signature"] = ""
+                          verified_cnt += 1
+                      else:
+                          vcopy["verified"] = False
+                          vcopy["signature"] = ""
+                      out_vers[vk] = vcopy
+
+                  is_new_mirror = sid not in mirror_mods
+                  mirror_mods[sid] = {
+                      "name": cobj.get("name", sid),
+                      "author": cobj.get("author", "Community"),
+                      "category": cobj.get("category", "Other"),
+                      "is_core": False,
+                      "is_ai_assisted": bool(cobj.get("is_ai_assisted")),
+                      "description": cobj.get("description", ""),
+                      "icon": cobj.get("icon", ""),
+                      "screenshots": cobj.get("screenshots") or [],
+                      "published_at": cobj.get("published_at", now_iso),
+                      "updated_at": cobj.get("updated_at", now_iso),
+                      "versions": out_vers,
+                  }
+
+                  if cobj.get("is_watch_update"):
+                      latest_vk = sorted(out_vers.keys())[-1] if out_vers else ""
+                      latest_cl = (out_vers.get(latest_vk) or {}).get("changelog") or ""
+                      news_items.insert(0, {
+                          "type": "new" if is_new_mirror else "update",
+                          "source": "NOMNOM Verified",
+                          "mod_id": sid,
+                          "name": cobj.get("name", sid),
+                          "author": cobj.get("author", "Community"),
+                          "version": latest_vk,
+                          "category": cobj.get("category", "Other"),
+                          "changelog": truncate_words(latest_cl, 260),
+                          "timestamp": now_iso,
+                      })
+                      comm_news_changed = True
+
+                  comm_done.append((
+                      inum,
+                      f"✅ **Published to NOHub Community Mirror!**\n\n"
+                      f"- **Mod ID:** `{sid}`\n"
+                      f"- **Mod:** {cobj.get('name', sid)}\n"
+                      f"- **Versions:** {len(out_vers)} (`{verified_cnt}` verified & signed)\n"
+                      f"- **Images:** {len(cobj.get('screenshots') or [])}"
+                  ))
+
+              if comm_done:
+                  mirror["updated_at"] = now_iso
+                  with open(mirror_path, "w", encoding="utf-8") as fp:
+                      json.dump(mirror, fp, indent=2, ensure_ascii=False)
+                      fp.write("\n")
+                  files_to_add = [mirror_path]
+                  if comm_news_changed:
+                      news["updated_at"] = now_iso
+                      news["items"] = news_items[:100]
+                      with open(news_path, "w", encoding="utf-8") as fp:
+                          json.dump(news, fp, indent=2, ensure_ascii=False)
+                          fp.write("\n")
+                      files_to_add.append(news_path)
+                  subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=False)
+                  subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
+                  subprocess.run(["git", "add", *files_to_add], check=False)
+                  if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0:
+                      subprocess.run(["git", "commit", "-m", f"chore(mirror): publish {len(comm_done)} community mod(s) in 30-min batch"], check=False)
+                      safe_git_push(3)
+
+              for inum, msg in comm_done:
+                  subprocess.run(["gh", "issue", "comment", inum, "--body", msg], check=False)
+                  swap_issue_labels(inum, ["community-queued", "source-scan", "source-update"], "published")
+                  subprocess.run(["gh", "issue", "close", inum], check=False)
+
+              for inum, reason in comm_rejected:
+                  subprocess.run(["gh", "issue", "comment", inum, "--body", f"❌ **Community mirror rejected:** {reason}"], check=False)
+                  swap_issue_labels(inum, ["community-queued", "source-scan", "source-update"], "rejected")
+                  subprocess.run(["gh", "issue", "close", inum], check=False)
+
+          if published_results or del_changed_mods or del_changed_rev or comm_done:
               try:
                   disp_req = urllib.request.Request(
                       f"https://api.github.com/repos/{repo_full}/actions/workflows/update-stats.yml/dispatches",
