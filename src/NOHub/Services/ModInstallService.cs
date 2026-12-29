@@ -1959,7 +1959,9 @@ namespace NOHub.Services
                 string actualHash = ModSecurityScanner.ComputeSha256(downloadPath);
 
                 // Official repository: strictly verify Ed25519 signature + exact SHA-256 (no local scanner needed!)
-                if (isOfficialSource)
+                // Older unverified NOMNOM versions merged onto a mirrored mod (OwnerGithubId == 0) fall through to local scan.
+                bool isUnverifiedMergedVersion = !mod.IsCore && mod.OwnerGithubId == 0 && !ver.Verified && string.IsNullOrWhiteSpace(ver.Signature);
+                if (isOfficialSource && !isUnverifiedMergedVersion)
                 {
                     if (!string.Equals(actualHash, ver.Sha256, StringComparison.OrdinalIgnoreCase))
                     {

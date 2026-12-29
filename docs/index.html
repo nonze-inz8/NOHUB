@@ -2286,9 +2286,9 @@
     }
 
     function isVersionVerified(m, verKey) {
-      if (isModOfficial(m)) return true;
       const vo = (m.versions || {})[verKey];
-      return Boolean(vo && vo.verified === true);
+      if (!vo) return false;
+      return Boolean(vo.verified === true || (vo.signature && String(vo.signature).trim().length > 0));
     }
 
     function isModCommunityVerified(m) {

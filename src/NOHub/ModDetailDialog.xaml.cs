@@ -42,7 +42,7 @@ namespace NOHub
         private static HttpClient CreateGhMetaHttp()
         {
             var c = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "NOHub/2.1.9");
+            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "NOHub/2.1.10");
             c.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/vnd.github+json");
             return c;
         }
@@ -1085,9 +1085,10 @@ namespace NOHub
                         Child = new TextBlock { Text = "Pre-release", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("AmberBadgeFg") }
                     });
                 }
-                if (record.IsOfficial || vo.Verified)
+                bool isVerVerified = vo.Verified || !string.IsNullOrWhiteSpace(vo.Signature);
+                if (isVerVerified)
                 {
-                    bool isOffVer = record.IsOfficial;
+                    bool isOffVer = record.IsOfficial && !string.IsNullOrWhiteSpace(vo.Signature);
                     left.Children.Add(new Border
                     {
                         Background = isOffVer
