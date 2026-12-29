@@ -1,6 +1,50 @@
 {
-  "updated_at": "2026-12-29T14:40:52Z",
+  "updated_at": "2026-12-29T14:50:23Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "br.japensou.nuclearoption.vortexctol",
+      "name": "FS 20 Vortex Family (legacy update bridge)",
+      "author": "Jpgamer4045d",
+      "version": "0.5.8",
+      "category": "Vehicles",
+      "changelog": "# FS-20 Vortex Family 0.5.8 Expanded internal weapon bays for FS-20A/C now carry an Auger in Inner while keeping every original Outer option available on the same side: - AAM-29 Scythe, MMR-S3, IRM-S2 and AAM-36 Scimitar. - PAB-125 x2 and PAB-80LR x2. Rack positions and connected supports adapt to the combined load. Existing presets keep their Outer selection; there are no extra Auger-only selectors. This update also includes the changes developed since 0.4.1: enlarged bays…",
+      "timestamp": "2026-12-29T14:50:23Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "com.scramd.nuclearchat",
+      "name": "NuclearChat",
+      "author": "dikkadev",
+      "version": "0.1.2",
+      "category": "UI/HUD",
+      "changelog": "First release for Nuclear Option 0.35. Open chat to scroll through 30 minutes of messages. Click a grouped line to expand it. Adjust text size, width and message times in F1. Disable Chat UI (`NO_ChatUI`) before using NuclearChat. Both replace the same panel. Source: https://github.com/scramd/nuclear-option-client-mods/tree/8f834600fa685a84b66b898ded688512c2a8ed7d SHA-256 (NuclearChat.zip): `f70c488712ab65d3753f4d880f8189a380ef9140f575226418f4d2df10d1e637`",
+      "timestamp": "2026-12-29T14:50:23Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "galaxy2_voice",
+      "name": "Galaxy 2",
+      "author": "Nikkorap",
+      "version": "1.0.0",
+      "category": "Scripts",
+      "changelog": "Updated from v2.1.1 to v1.0.0.",
+      "timestamp": "2026-12-29T14:50:23Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "nocustommaps.openskies.falklandislands",
+      "name": "Falkland Islands (Open Skies)",
+      "author": "Meta",
+      "version": "0.1.0",
+      "category": "Maps",
+      "changelog": "**Falkland Islands** for Nuclear Option, v0.1.0. Built with [Open Skies](https://github.com/metasprojects/open-skies). - Install with the Nuclear Option Mod Manager (tick NOCustomMaps and the map), or unzip `falklands.zip` and put its `.nomapz` in `BepInEx/plugins/NOCustomMaps/maps/` (NOCustomMaps 1.4.2 or newer). - Missions (four): subscribe on the Steam Workshop: [Falkland Islands Free Flight](https://steamcommunity.com/sharedfiles/filedetails/?id=3835760842), [South…",
+      "timestamp": "2026-12-29T14:50:23Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",
@@ -229,7 +273,7 @@
       "author": "Jpgamer4045d",
       "version": "0.8.2.7",
       "category": "Vehicles",
-      "changelog": "FS-20 A/B/C/T/NA family with integrated-delta VTOL T, Night Attack NA, variant-specific prices and ownership, revised A/C pitch assistance and a loadout-aware takeoff advisor. Experimental matching-install multiplayer requires host/client…",
+      "changelog": "# FS-20 Vortex Family 0.8.2.7 ## Hangar variant selector Select **FS-20** in the hangar to open the available Vortex variants. This update addresses a report of separate aircraft tiles when using multiple mods. The family now groups its tiles at Harmony Priority.Last when the inventory opens or refreshes, matching the Ifrit and Mercator selectors. The exact mod combination behind the report is unknown. If you still see separate entries, please share your NOMM modpack, the…",
       "timestamp": "2026-12-28T23:56:17Z"
     },
     {
