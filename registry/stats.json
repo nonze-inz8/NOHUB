@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-29T06:06:30Z",
+  "updated_at": "2026-12-29T06:14:31Z",
   "snapshots": [
     {
       "ts": "2026-12-27T06:27:18Z",
@@ -561,22 +561,39 @@
         "9": 5610,
         "10": 19
       }
+    },
+    {
+      "ts": "2026-12-29T06:14:31Z",
+      "totals": {
+        "bepinex": 532709,
+        "blueprinter": 11708,
+        "1": 38,
+        "2": 199,
+        "3": 115,
+        "4": 53,
+        "5": 106,
+        "6": 143,
+        "7": 124,
+        "8": 2017,
+        "9": 5610,
+        "10": 19
+      }
     }
   ],
   "mods": {
     "bepinex": {
-      "downloads_total": 532652,
-      "downloads_day": 11457,
-      "downloads_week": 23000,
-      "downloads_month": 23000,
-      "downloads_year": 23000
+      "downloads_total": 532709,
+      "downloads_day": 11514,
+      "downloads_week": 23057,
+      "downloads_month": 23057,
+      "downloads_year": 23057
     },
     "blueprinter": {
-      "downloads_total": 11703,
-      "downloads_day": 1277,
-      "downloads_week": 2594,
-      "downloads_month": 2594,
-      "downloads_year": 2594
+      "downloads_total": 11708,
+      "downloads_day": 1282,
+      "downloads_week": 2599,
+      "downloads_month": 2599,
+      "downloads_year": 2599
     },
     "1": {
       "downloads_total": 38,
@@ -649,8 +666,8 @@
       "downloads_year": 19
     }
   },
-  "app_downloads_total": 50,
+  "app_downloads_total": 52,
   "app_downloads_history": {
-    "2026-12-29": 50
+    "2026-12-29": 52
   }
 }
