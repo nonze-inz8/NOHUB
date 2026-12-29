@@ -722,12 +722,6 @@ jobs:
       contents: write
       issues: write
     steps:
-      - name: Download scan batch artifact
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          name: nomnom-batch
-
       - name: Checkout NOHUB
         uses: actions/checkout@v4
         with:
@@ -740,6 +734,13 @@ jobs:
           token: ${{ secrets.SCANNER_TOKEN }}
           path: _private_scanner
 
+      - name: Download scan batch artifact
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: nomnom-batch
+          path: /tmp/nomnom-batch
+
       - name: Create public community-queued Issues & update private cache
         env:
           GH_TOKEN: ${{ github.token }}
@@ -749,11 +750,12 @@ jobs:
           import base64, gzip, json, os, subprocess, sys, time, urllib.request
           from datetime import datetime, timezone
 
-          if not os.path.exists("nomnom_batch_result.json"):
+          batch_file = "/tmp/nomnom-batch/nomnom_batch_result.json"
+          if not os.path.exists(batch_file):
               print("Idle run — no batch artifact produced.")
               sys.exit(0)
 
-          with open("nomnom_batch_result.json", "r", encoding="utf-8") as fp:
+          with open(batch_file, "r", encoding="utf-8") as fp:
               batch = json.load(fp)
 
           if not batch.get("fetch_ok"):
@@ -853,6 +855,7 @@ jobs:
               stable_targets = set(pm.get("stable_targets") or [])
               out_vers = {}
               status_lines = []
+              verified_pass_count = 0
               for vk, vo in (pm.get("versions") or {}).items():
                   vcopy = dict(vo)
                   vcopy["_verified_pass"] = False
@@ -862,6 +865,8 @@ jobs:
                       c_sha = str(cent.get("sha256") or "").strip().lower()
                       passed = (cent.get("status") == "PASS") or (bool(c_sha) and c_sha in manual_pins)
                       vcopy["_verified_pass"] = passed
+                      if passed:
+                          verified_pass_count += 1
                       if c_sha:
                           vcopy["sha256"] = c_sha
                       if cent.get("size_bytes"):
@@ -870,6 +875,10 @@ jobs:
                       badge = "✅ Verified" if passed else "⚠️ Unverified"
                       status_lines.append(f"- `v{vk}` — {badge}")
                   out_vers[vk] = vcopy
+
+              if verified_pass_count == 0:
+                  print(f"  Skipping Issue for {sid}: 0 verified stable versions (logged to private audit).")
+                  continue
 
               latest_lbl = pm["stable_targets"][0] if pm.get("stable_targets") else (sorted(out_vers.keys())[-1] if out_vers else "?")
               is_upd = bool(pm.get("is_watch_update"))

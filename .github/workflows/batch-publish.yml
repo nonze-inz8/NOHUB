@@ -549,20 +549,27 @@ jobs:
               swap_issue_labels(inum, ["DELETE"], "rejected")
               subprocess.run(["gh", "issue", "close", inum], check=False)
 
-          # --- Process Community Mirror Queue (community-queued Issues from Source Scanner) ---
+          # --- Process Community Mirror Queue (community-queued Issues -> main registry/mods.json) ---
           import gzip
           comm_marker_re = re.compile(r"<!--\s*NOHUB_COMMUNITY_QUEUED:([A-Za-z0-9+/=]+)\s*-->")
-          mirror_path = "registry/community-mirror.json"
           comm_done = []
           comm_rejected = []
           comm_news_changed = False
           if comm_issues:
-              if os.path.exists(mirror_path):
-                  with open(mirror_path, "r", encoding="utf-8") as fp:
-                      mirror = json.load(fp)
-              else:
-                  mirror = {"schema_version": 2, "updated_at": "", "mods": {}}
-              mirror_mods = mirror.setdefault("mods", {})
+              def _gh_slug(u):
+                  m_s = re.match(r"^https://github\.com/([^/]+)/([^/]+)/", str(u or ""), re.I)
+                  if not m_s:
+                      return ""
+                  o, r = m_s.group(1).strip().lower(), m_s.group(2).strip().lower()
+                  return f"{o}/{r[:-4] if r.endswith('.git') else r}"
+
+              existing_by_slug = {}
+              for em_id, em_obj in mods.items():
+                  for ev_obj in (em_obj.get("versions") or {}).values():
+                      sl = _gh_slug(ev_obj.get("download_url", ""))
+                      if sl:
+                          existing_by_slug[sl] = em_id
+                          break
 
               for issue in sorted(comm_issues, key=lambda x: x["number"]):
                   inum = str(issue["number"])
@@ -586,8 +593,28 @@ jobs:
                       comm_rejected.append((inum, "Missing safe_id in payload."))
                       continue
 
-                  out_vers = {}
-                  verified_cnt = 0
+                  # Find repo slug from payload versions
+                  cand_slug = ""
+                  for vo in (cobj.get("versions") or {}).values():
+                      if isinstance(vo, dict):
+                          cand_slug = _gh_slug(vo.get("download_url", ""))
+                          if cand_slug:
+                              break
+
+                  target_id = existing_by_slug.get(cand_slug) if cand_slug else None
+                  if target_id and target_id in mods:
+                      existing_mod = mods[target_id]
+                      if existing_mod.get("is_core") or int(existing_mod.get("owner_github_id") or 0) > 0:
+                          comm_done.append((inum, f"ℹ️ **Skipped:** `{cand_slug}` is already managed directly in Official registry as `#{target_id}`."))
+                          continue
+                      is_new_mod = False
+                      mod_id = target_id
+                  else:
+                      is_new_mod = True
+                      mod_id = str(reg.get("next_id", 1))
+                      reg["next_id"] = int(mod_id) + 1
+
+                  verified_vers = {}
                   for vk, vo in (cobj.get("versions") or {}).items():
                       if not isinstance(vo, dict):
                           continue
@@ -596,41 +623,65 @@ jobs:
                       sha = str(vcopy.get("sha256") or "").strip().lower()
                       dl_url = str(vcopy.get("download_url") or "").strip()
                       if vpass and sha and dl_url:
-                          vcopy["verified"] = True
-                          vcopy["sha256"] = sha
+                          sig_b64 = ""
                           if sk is not None:
-                              sig_payload = f"{sid}|{vk}|{sha}|{dl_url}".encode("utf-8")
-                              vcopy["signature"] = base64.b64encode(sk.sign(sig_payload).signature).decode("ascii")
-                          else:
-                              vcopy["signature"] = ""
-                          verified_cnt += 1
-                      else:
-                          vcopy["verified"] = False
-                          vcopy["signature"] = ""
-                      out_vers[vk] = vcopy
+                              sig_payload = f"{mod_id}|{vk}|{sha}|{dl_url}".encode("utf-8")
+                              sig_b64 = base64.b64encode(sk.sign(sig_payload).signature).decode("ascii")
+                          verified_vers[vk] = {
+                              "download_url": dl_url,
+                              "sha256": sha,
+                              "size_bytes": int(vcopy.get("size_bytes") or 0),
+                              "game_version": str(vcopy.get("game_version") or "0.35"),
+                              "dependencies": list(vcopy.get("dependencies") or []),
+                              "conflicts": list(vcopy.get("conflicts") or []),
+                              "dlls_scanned": int(vcopy.get("dlls_scanned") or 0),
+                              "changelog": str(vcopy.get("changelog") or ""),
+                              "published_at": str(vcopy.get("published_at") or now_iso),
+                              "is_prerelease": bool(vcopy.get("is_prerelease")),
+                              "verified": True,
+                              "signature": sig_b64,
+                          }
 
-                  is_new_mirror = sid not in mirror_mods
-                  mirror_mods[sid] = {
-                      "name": cobj.get("name", sid),
-                      "author": cobj.get("author", "Community"),
-                      "category": cobj.get("category", "Other"),
-                      "is_core": False,
-                      "is_ai_assisted": bool(cobj.get("is_ai_assisted")),
-                      "description": cobj.get("description", ""),
-                      "icon": cobj.get("icon", ""),
-                      "screenshots": cobj.get("screenshots") or [],
-                      "published_at": cobj.get("published_at", now_iso),
-                      "updated_at": cobj.get("updated_at", now_iso),
-                      "versions": out_vers,
-                  }
+                  if not verified_vers:
+                      comm_rejected.append((inum, f"No verified stable versions found for `{sid}`."))
+                      continue
+
+                  if is_new_mod:
+                      mods[mod_id] = {
+                          "name": cobj.get("name", sid),
+                          "author": cobj.get("author", "Community"),
+                          "owner_github_id": 0,
+                          "origin_source": "NOMNOM",
+                          "category": cobj.get("category", "Other"),
+                          "is_core": False,
+                          "is_ai_assisted": bool(cobj.get("is_ai_assisted")),
+                          "description": cobj.get("description", ""),
+                          "icon": cobj.get("icon", ""),
+                          "screenshots": cobj.get("screenshots") or [],
+                          "published_at": cobj.get("published_at", now_iso),
+                          "updated_at": cobj.get("updated_at", now_iso),
+                          "versions": verified_vers,
+                      }
+                      if cand_slug:
+                          existing_by_slug[cand_slug] = mod_id
+                  else:
+                      cur_mod = mods[mod_id]
+                      if cobj.get("icon") and not cur_mod.get("icon"):
+                          cur_mod["icon"] = cobj["icon"]
+                      if cobj.get("screenshots") and not cur_mod.get("screenshots"):
+                          cur_mod["screenshots"] = cobj["screenshots"]
+                      cur_mod["updated_at"] = now_iso
+                      cur_vers = cur_mod.setdefault("versions", {})
+                      for vk, vv in verified_vers.items():
+                          cur_vers[vk] = vv
 
                   if cobj.get("is_watch_update"):
-                      latest_vk = sorted(out_vers.keys())[-1] if out_vers else ""
-                      latest_cl = (out_vers.get(latest_vk) or {}).get("changelog") or ""
+                      latest_vk = sorted(verified_vers.keys())[-1]
+                      latest_cl = (verified_vers.get(latest_vk) or {}).get("changelog") or ""
                       news_items.insert(0, {
-                          "type": "new" if is_new_mirror else "update",
-                          "source": "NOMNOM Verified",
-                          "mod_id": sid,
+                          "type": "new" if is_new_mod else "update",
+                          "source": "NOHub Official",
+                          "mod_id": mod_id,
                           "name": cobj.get("name", sid),
                           "author": cobj.get("author", "Community"),
                           "version": latest_vk,
@@ -642,19 +693,19 @@ jobs:
 
                   comm_done.append((
                       inum,
-                      f"✅ **Published to NOHub Community Mirror!**\n\n"
-                      f"- **Mod ID:** `{sid}`\n"
+                      f"✅ **Published to NOHub Main Registry!**\n\n"
+                      f"- **Mod ID:** `#{mod_id}` (`{sid}`)\n"
                       f"- **Mod:** {cobj.get('name', sid)}\n"
-                      f"- **Versions:** {len(out_vers)} (`{verified_cnt}` verified & signed)\n"
+                      f"- **Verified & Signed Versions:** `{', '.join(verified_vers.keys())}`\n"
                       f"- **Images:** {len(cobj.get('screenshots') or [])}"
                   ))
 
               if comm_done:
-                  mirror["updated_at"] = now_iso
-                  with open(mirror_path, "w", encoding="utf-8") as fp:
-                      json.dump(mirror, fp, indent=2, ensure_ascii=False)
+                  reg["updated_at"] = now_iso
+                  with open(reg_path, "w", encoding="utf-8") as fp:
+                      json.dump(reg, fp, indent=2, ensure_ascii=False)
                       fp.write("\n")
-                  files_to_add = [mirror_path]
+                  files_to_add = [reg_path]
                   if comm_news_changed:
                       news["updated_at"] = now_iso
                       news["items"] = news_items[:100]
@@ -666,7 +717,7 @@ jobs:
                   subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
                   subprocess.run(["git", "add", *files_to_add], check=False)
                   if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0:
-                      subprocess.run(["git", "commit", "-m", f"chore(mirror): publish {len(comm_done)} community mod(s) in 30-min batch"], check=False)
+                      subprocess.run(["git", "commit", "-m", f"chore(registry): publish {len(comm_done)} verified source mod(s)"], check=False)
                       safe_git_push(3)
 
               for inum, msg in comm_done:
