@@ -35,7 +35,8 @@ jobs:
           if ev_name == "workflow_dispatch":
               with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
                   fh.write("has_work=true\n")
-              print("Manual workflow_dispatch -> running batch.")
+                  fh.write("run_health=true\n")
+              print("Manual workflow_dispatch -> running batch & health check.")
               raise SystemExit(0)
           hdrs = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "NOHub-Queue-Check"}
           total = 0
@@ -62,7 +63,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install Ed25519 signing library
-        if: steps.check_queue.outputs.has_work == 'true'
+        if: steps.check_queue.outputs.has_work == 'true' || steps.check_queue.outputs.run_health == 'true'
         run: python3 -m pip install pynacl -q
 
       - name: Process all queued-publish issues into registry, news.json, and security-audit-log.txt
@@ -514,7 +515,7 @@ jobs:
                   rev["issued_at"] = now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
                   rev["expires_at"] = (now_dt + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
                   if sk is not None:
-                      canonical = json.dumps({"issued_at": rev["issued_at"], "expires_at": rev["expires_at"], "entries": rev.get("entries", [])}, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                      canonical = json.dumps({"issued_at": rev["issued_at"], "expires_at": rev["expires_at"], "entries": rev.get("entries", [])}, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
                       rev["signature"] = base64.b64encode(sk.sign(canonical).signature).decode("ascii")
                   with open(rev_path, "w", encoding="utf-8") as fp:
                       json.dump(rev, fp, indent=2, ensure_ascii=False, sort_keys=True)
@@ -616,11 +617,11 @@ jobs:
                   now_dt = datetime.now(timezone.utc)
                   rev["issued_at"] = now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
                   rev["expires_at"] = (now_dt + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
-                  canonical = json.dumps({"issued_at": rev["issued_at"], "expires_at": rev["expires_at"], "entries": rev.get("entries", [])}, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                  canonical = json.dumps({"issued_at": rev["issued_at"], "expires_at": rev["expires_at"], "entries": rev.get("entries", [])}, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
                   sk = SigningKey(bytes.fromhex(key_hex))
                   rev["signature"] = base64.b64encode(sk.sign(canonical).signature).decode("ascii")
                   with open(rev_path, "w", encoding="utf-8") as f:
-                      json.dump(rev, f, indent=2, ensure_ascii=False)
+                      json.dump(rev, f, indent=2, ensure_ascii=False, sort_keys=True)
                       f.write("\n")
               subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=False)
               subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)

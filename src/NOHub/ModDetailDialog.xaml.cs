@@ -78,9 +78,10 @@ namespace NOHub
                 CoreBadge.Visibility = Visibility.Visible;
                 CoreBadgeText.Text = string.IsNullOrWhiteSpace(mod.CoreBadge) ? "Core" : mod.CoreBadge;
             }
-            CategoryBadgeBorder.Background = CatalogCardVm.GetCategoryBrush(mod.Category, 0x26, 0xE8, 0x63, 0x1A, isBg: true);
-            CategoryBadgeBorder.BorderBrush = CatalogCardVm.GetCategoryBrush(mod.Category, 0x66, 0xE8, 0x63, 0x1A);
-            ModCategoryBadge.Foreground = CatalogCardVm.GetCategoryBrush(mod.Category, 0xFF, 0xFB, 0x92, 0x3C, isFg: true);
+            // Keep category badge neutral gray (matching website & catalog cards)
+            CategoryBadgeBorder.Background = new SolidColorBrush(Color.FromRgb(0x20, 0x24, 0x2A));
+            CategoryBadgeBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x34, 0x3D));
+            ModCategoryBadge.Foreground = new SolidColorBrush(Color.FromRgb(0xB8, 0xBF, 0xC9));
 
             ModAuthorLine.Text = mod.IsCore
                 ? $"by {mod.Author}  ·  Official Core  ·  {record.Stats.DownloadsTotal:N0} downloads"
@@ -92,12 +93,7 @@ namespace NOHub
             IconFallback.Text = initials.Length >= 2 ? initials[..2].ToUpperInvariant() : initials.ToUpperInvariant();
             if (IsSafeHttps(mod.Icon))
             {
-                var iconBmp = CreateCachedBitmap(mod.Icon, 180);
-                if (iconBmp != null)
-                {
-                    IconImgBrush.ImageSource = iconBmp;
-                    IconImgLayer.Visibility = Visibility.Visible;
-                }
+                _ = LoadIconAsync(mod.Icon);
             }
 
             screenshots.AddRange((mod.Screenshots ?? new()).Where(IsSafeHttps).Take(10));
@@ -438,13 +434,49 @@ namespace NOHub
             }
         }
 
-        private void ShowShot(int idx)
+        private static readonly System.Net.Http.HttpClient MediaHttp = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+        private async System.Threading.Tasks.Task<BitmapImage> LoadBitmapAsync(string url, int decodeWidth)
+        {
+            if (!IsSafeHttps(url)) return null;
+            try
+            {
+                byte[] bytes = await MediaHttp.GetByteArrayAsync(url);
+                if (bytes == null || bytes.Length < 16) return null;
+                var bmp = new BitmapImage();
+                using var ms = new System.IO.MemoryStream(bytes);
+                bmp.BeginInit();
+                bmp.StreamSource = ms;
+                bmp.DecodePixelWidth = decodeWidth;
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+                bmp.EndInit();
+                if (bmp.CanFreeze) bmp.Freeze();
+                return bmp;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private async System.Threading.Tasks.Task LoadIconAsync(string url)
+        {
+            var bmp = await LoadBitmapAsync(url, 180);
+            if (bmp == null || IsClosing) return;
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (IsClosing) return;
+                IconImgBrush.ImageSource = bmp;
+                IconImgLayer.Visibility = Visibility.Visible;
+            });
+        }
+
+        private async void ShowShot(int idx)
         {
             if (screenshots.Count == 0 || IsClosing) return;
             currentShotIdx = (idx + screenshots.Count) % screenshots.Count;
-            if (shotCache[currentShotIdx] == null)
-                shotCache[currentShotIdx] = CreateCachedBitmap(screenshots[currentShotIdx], 960);
-            MainScreenshotImg.Source = shotCache[currentShotIdx];
+            int targetIdx = currentShotIdx;
 
             for (int i = 0; i < ThumbStrip.Children.Count; i++)
             {
@@ -455,6 +487,22 @@ namespace NOHub
                         : (Brush)FindResource("BorderHairline");
                     tb.Opacity = i == currentShotIdx ? 1.0 : 0.65;
                 }
+            }
+
+            if (shotCache[targetIdx] != null)
+            {
+                MainScreenshotImg.Source = shotCache[targetIdx];
+                return;
+            }
+
+            MainScreenshotImg.Source = null;
+            var bmp = await LoadBitmapAsync(screenshots[targetIdx], 960);
+            if (IsClosing) return;
+            if (bmp != null)
+            {
+                shotCache[targetIdx] = bmp;
+                if (currentShotIdx == targetIdx)
+                    MainScreenshotImg.Source = bmp;
             }
         }
 
@@ -736,13 +784,20 @@ namespace NOHub
                     VerticalAlignment = VerticalAlignment.Center,
                     Child = new TextBlock { Text = $"NO {vo.GameVersion}", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("TextSecondary") }
                 });
-                left.Children.Add(new TextBlock
+                var metaParts = new List<string>();
+                if (vo.SizeBytes > 0) metaParts.Add(FormatBytes(vo.SizeBytes));
+                string dStr = FormatDate(vo.PublishedAt);
+                if (!string.IsNullOrEmpty(dStr) && dStr != "—") metaParts.Add(dStr);
+                if (metaParts.Count > 0)
                 {
-                    Text = $"{FormatBytes(vo.SizeBytes)} · {FormatDate(vo.PublishedAt)}",
-                    FontSize = 11,
-                    Foreground = (Brush)FindResource("TextMuted"),
-                    VerticalAlignment = VerticalAlignment.Center
-                });
+                    left.Children.Add(new TextBlock
+                    {
+                        Text = string.Join(" · ", metaParts),
+                        FontSize = 11,
+                        Foreground = (Brush)FindResource("TextMuted"),
+                        VerticalAlignment = VerticalAlignment.Center
+                    });
+                }
                 head.Children.Add(left);
                 stack.Children.Add(head);
 

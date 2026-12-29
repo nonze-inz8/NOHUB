@@ -412,7 +412,10 @@
           "sha256": "a7c43a6a04f5980a69cf63a036755f57627ea2e39b3d12fb9ce9ea53fec543d9",
           "size_bytes": 34051072,
           "game_version": "0.35",
-          "dependencies": [],
+          "dependencies": [
+            "bepinex@5.4.23.6",
+            "blueprinter@2.2.2"
+          ],
           "conflicts": [],
           "dlls_scanned": 1,
           "scanner_version": "3.2.0",

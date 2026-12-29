@@ -315,9 +315,11 @@
                                                                               IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                                                                               Visibility="{Binding CardToggleVisibility}"
                                                                               ToolTip="Enable / Disable" Tag="{Binding}" Click="CardToggle_Click"/>
-                                                                    <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoLock}" Fill="#FBBF24"
-                                                                          Margin="0,0,4,0" Visibility="{Binding CardCoreLockVisibility}"
-                                                                          ToolTip="Core runtime — protected"/>
+                                                                    <Border Background="#142620" BorderBrush="#285445" BorderThickness="1"
+                                                                            CornerRadius="5" Padding="8,2" VerticalAlignment="Center"
+                                                                            Visibility="{Binding CardCoreLockVisibility}">
+                                                                        <TextBlock Text="Installed" FontSize="10.5" FontWeight="SemiBold" Foreground="#34D399"/>
+                                                                    </Border>
                                                                     <Button Style="{StaticResource CardDangerIconBtn}" ToolTip="Delete mod"
                                                                             Visibility="{Binding CardDeleteVisibility}"
                                                                             Tag="{Binding}" Click="CardDelete_Click">
@@ -648,7 +650,7 @@
                     <StackPanel Margin="4,4,4,8" MaxWidth="980" HorizontalAlignment="Stretch">
                         <!-- GAME DIRECTORY -->
                         <StackPanel Orientation="Horizontal" Margin="2,2,0,8">
-                            <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoFolder}" Stroke="#767F8C" Width="13" Height="13" Margin="0,0,7,0"/>
+                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}" Fill="#767F8C" Margin="0,0,7,0"/>
                             <TextBlock Text="GAME DIRECTORY" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,0,0,18" Margin="0,0,0,18">
@@ -657,7 +659,7 @@
                                     <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryBtn}" Content="+ Browse" Padding="14,7" Margin="10,0,0,0" Click="BrowseGame_Click"/>
                                     <Border Background="{StaticResource SurfaceSubtle}" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1" CornerRadius="6" Padding="11,7">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoFolder}" Stroke="#767F8C" Width="13" Height="13" Margin="0,0,9,0"/>
+                                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFolder}" Fill="#767F8C" Margin="0,0,9,0"/>
                                             <TextBlock x:Name="SettingsGameDir" FontSize="12.5" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Border>
@@ -666,13 +668,13 @@
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                         <Button Style="{StaticResource SecondaryBtn}" Height="28" Padding="11,0" FontSize="11.5" Margin="0,0,7,0" Click="VerifyIntegrity_Click">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoCheckCircle}" Stroke="#34D399" Width="12" Height="12" Margin="0,0,6,0"/>
+                                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoCheckCircle}" Fill="#34D399" Margin="0,0,6,0"/>
                                                 <TextBlock Text="Verify Integrity" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
                                         <Button Style="{StaticResource SecondaryBtn}" Height="28" Padding="11,0" FontSize="11.5" Click="OpenGameLog_Click">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoFileText}" Stroke="#B8BFC9" Width="12" Height="12" Margin="0,0,6,0"/>
+                                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoFileText}" Fill="#B8BFC9" Margin="0,0,6,0"/>
                                                 <TextBlock Text="Open Game Log" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
@@ -694,7 +696,7 @@
 
                         <!-- REPOSITORIES -->
                         <StackPanel Orientation="Horizontal" Margin="2,0,0,8">
-                            <Path Style="{StaticResource VecIcon}" Data="{StaticResource GeoGlobe}" Stroke="#767F8C" Width="13" Height="13" Margin="0,0,7,0"/>
+                            <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoGlobe}" Fill="#767F8C" Margin="0,0,7,0"/>
                             <TextBlock Text="REPOSITORIES" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,0,0,18" Margin="0,0,0,18">
@@ -785,68 +787,52 @@
                             </WrapPanel>
                         </Border>
 
-                        <!-- CUSTOMIZATION (Interactive HSV Color Wheel) -->
+                        <!-- CUSTOMIZATION (Compact Presets + HEX) -->
                         <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
                             <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoPalette}" Fill="#767F8C" Margin="0,0,7,0"/>
                             <TextBlock Text="CUSTOMIZATION" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,0,1" Padding="0,0,0,18" Margin="0,0,0,18">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Canvas x:Name="ColorWheelCanvas" Width="136" Height="136" Margin="0,0,22,0" Cursor="Cross"
-                                        Background="Transparent"
-                                        MouseLeftButtonDown="ColorWheel_MouseDown"
-                                        MouseMove="ColorWheel_MouseMove"
-                                        MouseLeftButtonUp="ColorWheel_MouseUp">
-                                    <Image x:Name="ColorWheelImg" Width="136" Height="136" RenderOptions.BitmapScalingMode="HighQuality"/>
-                                    <Ellipse x:Name="ColorWheelThumb" Width="14" Height="14" Stroke="White" StrokeThickness="2"
-                                             Canvas.Left="61" Canvas.Top="61" IsHitTestVisible="False">
-                                        <Ellipse.Fill>
-                                            <SolidColorBrush x:Name="ColorWheelThumbFill" Color="#E8631A"/>
-                                        </Ellipse.Fill>
-                                    </Ellipse>
-                                </Canvas>
-                                <StackPanel VerticalAlignment="Center" Width="340">
-                                    <TextBlock Text="Accent color" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
-                                    <TextBlock Text="Pick any color from the wheel to customize buttons, active tabs, and toggles."
-                                               FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,10"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10" VerticalAlignment="Center">
-                                        <TextBlock Text="Brightness" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Width="72" VerticalAlignment="Center"/>
-                                        <Slider x:Name="ColorBrightnessSlider" Width="210" Minimum="0.35" Maximum="1.0" Value="0.91"
-                                                ValueChanged="ColorBrightnessSlider_ValueChanged" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
-                                        <Border x:Name="AccentPreviewSwatch" Width="26" Height="26" CornerRadius="5"
-                                                Background="{DynamicResource AccentOrange}" BorderBrush="{StaticResource BorderHi}" BorderThickness="1" Margin="0,0,8,0"/>
-                                        <Border Background="{StaticResource SurfaceSubtle}" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1"
-                                                CornerRadius="5" Padding="8,4" Margin="0,0,8,0">
-                                            <TextBox x:Name="AccentHexBox" Text="#E8631A" Width="76" Background="Transparent" BorderThickness="0"
-                                                     Foreground="{StaticResource TextPrimary}" CaretBrush="White" FontFamily="Consolas" FontSize="12"
-                                                     KeyDown="AccentHexBox_KeyDown" LostFocus="AccentHexBox_LostFocus"/>
-                                        </Border>
-                                        <Button Style="{StaticResource SecondaryBtn}" Content="Reset" Padding="10,4" FontSize="11.5" Click="ResetAccentColor_Click"/>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <Button Width="22" Height="22" Margin="0,0,6,0" Cursor="Hand" Tag="#E8631A" Click="PresetAccent_Click" ToolTip="Signal Orange">
-                                            <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="11" Background="#E8631A" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
-                                        </Button>
-                                        <Button Width="22" Height="22" Margin="0,0,6,0" Cursor="Hand" Tag="#0EA5E9" Click="PresetAccent_Click" ToolTip="Sky Cyan">
-                                            <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="11" Background="#0EA5E9" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
-                                        </Button>
-                                        <Button Width="22" Height="22" Margin="0,0,6,0" Cursor="Hand" Tag="#10B981" Click="PresetAccent_Click" ToolTip="Emerald">
-                                            <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="11" Background="#10B981" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
-                                        </Button>
-                                        <Button Width="22" Height="22" Margin="0,0,6,0" Cursor="Hand" Tag="#8B5CF6" Click="PresetAccent_Click" ToolTip="Violet">
-                                            <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="11" Background="#8B5CF6" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
-                                        </Button>
-                                        <Button Width="22" Height="22" Margin="0,0,6,0" Cursor="Hand" Tag="#EF4444" Click="PresetAccent_Click" ToolTip="Crimson">
-                                            <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="11" Background="#EF4444" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
-                                        </Button>
-                                        <Button Width="22" Height="22" Cursor="Hand" Tag="#F59E0B" Click="PresetAccent_Click" ToolTip="Amber">
-                                            <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="11" Background="#F59E0B" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
-                                        </Button>
-                                    </StackPanel>
+                            <DockPanel VerticalAlignment="Center">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border x:Name="AccentPreviewSwatch" Width="26" Height="26" CornerRadius="5"
+                                            Background="{DynamicResource AccentOrange}" BorderBrush="{StaticResource BorderHi}" BorderThickness="1" Margin="0,0,8,0"/>
+                                    <Border Background="{StaticResource SurfaceSubtle}" BorderBrush="{StaticResource BorderHairline}" BorderThickness="1"
+                                            CornerRadius="5" Padding="8,4" Margin="0,0,8,0">
+                                        <TextBox x:Name="AccentHexBox" Text="#E8631A" Width="76" Background="Transparent" BorderThickness="0"
+                                                 Foreground="{StaticResource TextPrimary}" CaretBrush="White" FontFamily="Consolas" FontSize="12"
+                                                 KeyDown="AccentHexBox_KeyDown" LostFocus="AccentHexBox_LostFocus"/>
+                                    </Border>
+                                    <Button Style="{StaticResource SecondaryBtn}" Content="Reset" Padding="10,5" FontSize="11.5" Click="ResetAccentColor_Click"/>
                                 </StackPanel>
-                            </StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Accent" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                    <Button Width="24" Height="24" Margin="0,0,8,0" Cursor="Hand" Tag="#E8631A" Click="PresetAccent_Click" ToolTip="Signal Orange">
+                                        <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" Background="#E8631A" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                    </Button>
+                                    <Button Width="24" Height="24" Margin="0,0,8,0" Cursor="Hand" Tag="#0EA5E9" Click="PresetAccent_Click" ToolTip="Sky Cyan">
+                                        <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" Background="#0EA5E9" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                    </Button>
+                                    <Button Width="24" Height="24" Margin="0,0,8,0" Cursor="Hand" Tag="#10B981" Click="PresetAccent_Click" ToolTip="Emerald">
+                                        <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" Background="#10B981" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                    </Button>
+                                    <Button Width="24" Height="24" Margin="0,0,8,0" Cursor="Hand" Tag="#8B5CF6" Click="PresetAccent_Click" ToolTip="Violet">
+                                        <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" Background="#8B5CF6" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                    </Button>
+                                    <Button Width="24" Height="24" Margin="0,0,8,0" Cursor="Hand" Tag="#EF4444" Click="PresetAccent_Click" ToolTip="Crimson">
+                                        <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" Background="#EF4444" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                    </Button>
+                                    <Button Width="24" Height="24" Margin="0,0,8,0" Cursor="Hand" Tag="#F59E0B" Click="PresetAccent_Click" ToolTip="Amber">
+                                        <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" Background="#F59E0B" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                    </Button>
+                                    <Button Width="24" Height="24" Margin="0,0,8,0" Cursor="Hand" Tag="#EC4899" Click="PresetAccent_Click" ToolTip="Rose">
+                                        <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" Background="#EC4899" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                    </Button>
+                                    <Button Width="24" Height="24" Cursor="Hand" Tag="#E5E7EB" Click="PresetAccent_Click" ToolTip="Mono Light">
+                                        <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" Background="#E5E7EB" BorderBrush="#44FFFFFF" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
                         </Border>
 
                         <!-- ABOUT & UPDATES -->

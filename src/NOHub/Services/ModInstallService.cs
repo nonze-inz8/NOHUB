@@ -161,7 +161,8 @@ namespace NOHub.Services
 
                 var malicious = doc.Entries
                     .Where(e => string.Equals(e.Severity, "malicious", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(e.Sha256))
-                    .ToDictionary(e => e.Sha256.ToLowerInvariant(), e => e, StringComparer.OrdinalIgnoreCase);
+                    .GroupBy(e => e.Sha256.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
                 if (malicious.Count == 0) return matched;
 
                 var installed = LoadInstalled();
@@ -2194,7 +2195,17 @@ namespace NOHub.Services
                         bool insideConfig = IsPathInsideRoot(configRoot, finalDst, out _);
                         bool insidePatchers = allowPatchers && IsPathInsideRoot(patchersRoot, finalDst, out _);
                         if (!insidePlugins && !insideConfig && !insidePatchers)
+                        {
+                            // Skip harmless documentation/image files commonly shipped at archive root (e.g. README_INSTALL.txt)
+                            string eName = Path.GetFileName(relToStage).ToLowerInvariant();
+                            string eExt = Path.GetExtension(eName);
+                            if (eExt is ".txt" or ".md" or ".pdf" or ".png" or ".jpg" or ".jpeg" or ".webp" or ".gif" or ".license" ||
+                                eName is "license" or "readme" or "changelog")
+                            {
+                                continue;
+                            }
                             throw new InvalidOperationException($"Blocked unsafe archive entry outside BepInEx plugins/config: '{relToStage}'.");
+                        }
 
                         string relToGame = Path.GetRelativePath(gameDir, finalDst);
                         if (IsBepInExConfigRelPath(relToGame))
@@ -2251,13 +2262,17 @@ namespace NOHub.Services
             if (!manifest.Mods.TryGetValue(modId, out var entry)) return;
 
             string pluginsRoot = Path.Combine(gameDir, "BepInEx", "plugins");
+            string patchersRoot = Path.Combine(gameDir, "BepInEx", "patchers");
             foreach (string rel in entry.Files)
             {
                 if (IsBepInExConfigRelPath(rel)) continue;
                 try
                 {
-                    // Bug #54 fix: enforce BepInEx\plugins boundary before deleting any file
-                    if (!IsPathInsideRoot(pluginsRoot, Path.Combine(gameDir, rel), out string p)) continue;
+                    // Allow uninstalling files inside BepInEx\plugins OR BepInEx\patchers (e.g. official NO-Bridge patcher)
+                    string abs = Path.Combine(gameDir, rel);
+                    string p = null;
+                    if (!IsPathInsideRoot(pluginsRoot, abs, out p) && !IsPathInsideRoot(patchersRoot, abs, out p))
+                        continue;
                     if (File.Exists(p)) File.Delete(p);
                     if (File.Exists(p + ".disabled")) File.Delete(p + ".disabled");
                 }
@@ -2269,6 +2284,122 @@ namespace NOHub.Services
             manifest.Mods.Remove(modId);
             SaveInstalled(manifest);
             SyncActiveProfileToggle(modId, false);
+        }
+
+        /// <summary>
+        /// Matches unmanaged Game Folder mods against the loaded catalog by SHA-256 hash first,
+        /// then by normalized filename/mod name. If hash matches -> adopts exact version.
+        /// If hash differs -> adopts with detected/older version so Catalog & Installed show ↑ Update.
+        /// </summary>
+        public static int SyncGameFolderModsWithRegistry(string gameDir, IReadOnlyList<MergedModRecord> catalog)
+        {
+            if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir) || catalog == null || catalog.Count == 0)
+                return 0;
+
+            var shaLookup = new Dictionary<string, (MergedModRecord Rec, string Ver)>(StringComparer.OrdinalIgnoreCase);
+            foreach (var rec in catalog)
+            {
+                if (rec?.Mod?.IsCore == true || rec?.Mod?.Versions == null) continue;
+                foreach (var kv in rec.Mod.Versions)
+                {
+                    string h = (kv.Value?.Sha256 ?? "").Trim().ToLowerInvariant();
+                    if (h.Length == 64 && !shaLookup.ContainsKey(h))
+                        shaLookup[h] = (rec, kv.Key);
+                }
+            }
+
+            static string Norm(string s)
+            {
+                if (string.IsNullOrWhiteSpace(s)) return "";
+                string x = s.ToLowerInvariant();
+                x = System.Text.RegularExpressions.Regex.Replace(x, @"[_.-]?v?\d+(\.\d+){1,3}$", "");
+                x = System.Text.RegularExpressions.Regex.Replace(x, @"[^a-z0-9]", "");
+                return x;
+            }
+
+            static string ExtractVerFromFile(string stem)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(stem, @"(\d+\.\d+(?:\.\d+)?)$");
+                return m.Success ? m.Groups[1].Value : "0.0.0-local";
+            }
+
+            var manifest = LoadInstalled();
+            var allOnDisk = GetAllInstalledIncludingGameScan(gameDir);
+            int synced = 0;
+
+            foreach (var item in allOnDisk)
+            {
+                if (item.IsCore || !item.IsLocal) continue;
+                if (item.Files == null || item.Files.Count == 0) continue;
+                string relFile = item.Files[0];
+                string absFile = Path.Combine(gameDir, relFile);
+                if (!File.Exists(absFile)) continue;
+
+                string actualSha = "";
+                try
+                {
+                    using var fs = new FileStream(absFile, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    actualSha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fs)).ToLowerInvariant();
+                }
+                catch { continue; }
+
+                MergedModRecord matchedRec = null;
+                string matchedVer = null;
+
+                if (shaLookup.TryGetValue(actualSha, out var hit))
+                {
+                    matchedRec = hit.Rec;
+                    matchedVer = hit.Ver;
+                }
+                else
+                {
+                    string stem = Path.GetFileNameWithoutExtension(absFile);
+                    if (stem.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+                        stem = Path.GetFileNameWithoutExtension(stem);
+                    string nStem = Norm(stem);
+                    if (nStem.Length >= 3)
+                    {
+                        foreach (var rec in catalog)
+                        {
+                            if (rec?.Mod?.IsCore == true) continue;
+                            string nName = Norm(rec.Mod.Name);
+                            string nId = Norm(rec.ModId);
+                            bool assetMatch = rec.Mod.Versions?.Values.Any(v =>
+                                !string.IsNullOrEmpty(v.DownloadUrl) &&
+                                Norm(Path.GetFileNameWithoutExtension(v.DownloadUrl)) == nStem) == true;
+                            if (assetMatch || (nName.Length >= 3 && (nStem == nName || nStem.StartsWith(nName, StringComparison.Ordinal))) ||
+                                (nId.Length >= 3 && nStem == nId))
+                            {
+                                matchedRec = rec;
+                                matchedVer = ExtractVerFromFile(stem);
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (matchedRec == null || string.IsNullOrEmpty(matchedVer)) continue;
+                if (manifest.Mods.ContainsKey(matchedRec.ModId)) continue;
+
+                manifest.Mods[matchedRec.ModId] = new InstalledModEntry
+                {
+                    ModId = matchedRec.ModId,
+                    Name = matchedRec.Mod.Name,
+                    Author = matchedRec.Mod.Author,
+                    Version = matchedVer,
+                    Category = matchedRec.Mod.Category,
+                    Sha256 = actualSha,
+                    IsEnabled = item.IsEnabled,
+                    IsLocal = false,
+                    InstalledAtUtc = DateTime.UtcNow,
+                    Files = item.Files
+                };
+                synced++;
+            }
+
+            if (synced > 0)
+                SaveInstalled(manifest);
+            return synced;
         }
 
         public static bool SetEnabled(string modId, bool enable, string gameDir, bool syncProfile = true)

@@ -73,6 +73,7 @@ namespace NOHub.ClientGuard
             "System.Xml.XmlReader::Create",
             "System.Xml.XPath.XPathDocument::.ctor",
             "System.Xml.XmlTextReader::.ctor",
+            "System.Xml.XmlDocument::Load",
             "System.Xml.Linq.XElement::Load",
             "UnityEngine.Application::OpenURL",
             "Steamworks.SteamFriends::ActivateGameOverlayToWebPage",

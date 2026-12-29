@@ -610,13 +610,15 @@ jobs:
           try:
               if repo_owner and repo_name and m_url:
                   tag_name = m_url.group(3)
+                  if not re.match(r"^[A-Za-z0-9._+-]+$", tag_name) or tag_name.startswith("-"):
+                      raise ValueError(f"Unsafe tag name: {tag_name}")
                   src_dir = "_author_src"
                   if os.path.exists(src_dir):
                       __import__("shutil").rmtree(src_dir, ignore_errors=True)
                   clone_env = dict(os.environ, GIT_LFS_SKIP_SMUDGE="1", GIT_TERMINAL_PROMPT="0")
                   c_res = subprocess.run(
                       ["git", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
-                       "clone", "--depth", "1", "--branch", tag_name,
+                       "clone", "--depth", "1", "--branch", tag_name, "--",
                        f"https://github.com/{repo_owner}/{repo_name}.git", src_dir],
                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90, env=clone_env
                   )

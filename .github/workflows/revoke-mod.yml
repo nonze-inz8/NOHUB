@@ -145,7 +145,7 @@ jobs:
           if key_hex:
               from nacl.signing import SigningKey
               sk = SigningKey(bytes.fromhex(key_hex))
-              canonical = json.dumps({"issued_at": rev["issued_at"], "expires_at": rev["expires_at"], "entries": rev["entries"]}, sort_keys=True, separators=(",", ":")).encode("utf-8")
+              canonical = json.dumps({"issued_at": rev["issued_at"], "expires_at": rev["expires_at"], "entries": rev["entries"]}, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
               rev["signature"] = base64.b64encode(sk.sign(canonical).signature).decode("ascii")
           save_json(rev_path, rev)
 

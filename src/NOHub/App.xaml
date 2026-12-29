@@ -18,6 +18,7 @@
         <SolidColorBrush x:Key="AccentOrangeHover" Color="#F97316"/>
         <SolidColorBrush x:Key="AccentSoftBg" Color="#1FF97316"/>
         <SolidColorBrush x:Key="AccentSoftBorder" Color="#47F97316"/>
+        <SolidColorBrush x:Key="AccentForeground" Color="#FFFFFF"/>
         <SolidColorBrush x:Key="AccentGreen" Color="#34D399"/>
         <SolidColorBrush x:Key="AccentAmber" Color="#F59E0B"/>
         <SolidColorBrush x:Key="DangerRed" Color="#F87171"/>
@@ -200,7 +201,7 @@
         <Style x:Key="PrimaryBtn" TargetType="Button">
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentForeground}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Padding" Value="14,6"/>
@@ -243,7 +244,7 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentOrange}"/>
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentOrangeHover}"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentForeground}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
@@ -510,7 +511,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentOrange}"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentForeground}"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>

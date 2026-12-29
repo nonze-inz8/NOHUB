@@ -1212,6 +1212,7 @@ namespace NOHub
             SetStatus("Fetching registries…");
             var (mods, summary) = await ModInstallService.FetchAllRegistriesAsync(config.Repositories);
             mergedMods = mods;
+            try { ModInstallService.SyncGameFolderModsWithRegistry(config.GameDir, mergedMods); } catch { }
             RefreshReposList();
             BuildCategoryPills();
 
@@ -2774,87 +2775,13 @@ namespace NOHub
 
         private void InitColorWheel()
         {
-            const int size = 136;
-            var wb = new System.Windows.Media.Imaging.WriteableBitmap(size, size, 96, 96, PixelFormats.Bgra32, null);
-            byte[] px = new byte[size * size * 4];
-            double r = size / 2.0;
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    double dx = x - r + 0.5;
-                    double dy = y - r + 0.5;
-                    double dist = Math.Sqrt(dx * dx + dy * dy);
-                    int i = (y * size + x) * 4;
-                    if (dist > r)
-                    {
-                        px[i + 3] = 0;
-                        continue;
-                    }
-                    double angle = Math.Atan2(dy, dx) * 180.0 / Math.PI;
-                    if (angle < 0) angle += 360.0;
-                    double sat = Math.Clamp(dist / r, 0, 1);
-                    Color c = HsvToColor(angle, sat, 1.0);
-                    double alpha = dist > r - 1.2 ? Math.Clamp((r - dist) / 1.2, 0, 1) : 1.0;
-                    px[i] = c.B;
-                    px[i + 1] = c.G;
-                    px[i + 2] = c.R;
-                    px[i + 3] = (byte)(alpha * 255);
-                }
-            }
-            wb.WritePixels(new Int32Rect(0, 0, size, size), px, size * 4, 0);
-            wb.Freeze();
-            ColorWheelImg.Source = wb;
+            // Compact preset + HEX customization mode (no wheel/slider)
         }
 
-        private void ColorWheel_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            isDraggingWheel = true;
-            ColorWheelCanvas.CaptureMouse();
-            PickColorAtPoint(e.GetPosition(ColorWheelCanvas));
-        }
-
-        private void ColorWheel_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
-        {
-            if (isDraggingWheel)
-                PickColorAtPoint(e.GetPosition(ColorWheelCanvas));
-        }
-
-        private void ColorWheel_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            if (!isDraggingWheel) return;
-            isDraggingWheel = false;
-            ColorWheelCanvas.ReleaseMouseCapture();
-            ApplyAccentColor(HsvToColor(currentHue, currentSat, currentVal), saveConfig: true, syncWheel: false);
-        }
-
-        private void PickColorAtPoint(Point pt)
-        {
-            const double r = 68.0;
-            double dx = pt.X - r;
-            double dy = pt.Y - r;
-            double dist = Math.Sqrt(dx * dx + dy * dy);
-            if (dist > r)
-            {
-                dx = dx * r / dist;
-                dy = dy * r / dist;
-                dist = r;
-            }
-            double angle = Math.Atan2(dy, dx) * 180.0 / Math.PI;
-            if (angle < 0) angle += 360.0;
-            currentHue = angle;
-            currentSat = Math.Clamp(dist / r, 0, 1);
-            Canvas.SetLeft(ColorWheelThumb, r + dx - 7);
-            Canvas.SetTop(ColorWheelThumb, r + dy - 7);
-            ApplyAccentColor(HsvToColor(currentHue, currentSat, currentVal), saveConfig: false, syncWheel: false);
-        }
-
-        private void ColorBrightnessSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            if (isUpdatingColorUi || !IsLoaded) return;
-            currentVal = e.NewValue;
-            ApplyAccentColor(HsvToColor(currentHue, currentSat, currentVal), saveConfig: true, syncWheel: false);
-        }
+        private void ColorWheel_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e) { }
+        private void ColorWheel_MouseMove(object sender, System.Windows.Input.MouseEventArgs e) { }
+        private void ColorWheel_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e) { }
+        private void ColorBrightnessSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e) { }
 
         private void AccentHexBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
@@ -2887,28 +2814,23 @@ namespace NOHub
             try
             {
                 ColorToHsv(baseCol, out double h, out double s, out double v);
-                if (syncWheel)
-                {
-                    currentHue = h;
-                    currentSat = s;
-                    currentVal = Math.Clamp(v, 0.35, 1.0);
-                    ColorBrightnessSlider.Value = currentVal;
-                    double rad = currentHue * Math.PI / 180.0;
-                    double dist = currentSat * 68.0;
-                    Canvas.SetLeft(ColorWheelThumb, 68.0 + Math.Cos(rad) * dist - 7);
-                    Canvas.SetTop(ColorWheelThumb, 68.0 + Math.Sin(rad) * dist - 7);
-                }
+                currentHue = h;
+                currentSat = s;
+                currentVal = Math.Clamp(v, 0.35, 1.0);
 
                 Color hoverCol = HsvToColor(h, Math.Max(0, s * 0.88), Math.Min(1.0, v + 0.12));
+                double lum = (0.299 * baseCol.R + 0.587 * baseCol.G + 0.114 * baseCol.B) / 255.0;
+                Color fgCol = lum > 0.62 ? Color.FromRgb(0x14, 0x10, 0x0D) : Colors.White;
+
                 var res = Application.Current.Resources;
                 res["AccentOrange"] = new SolidColorBrush(baseCol);
                 res["AccentOrangeHover"] = new SolidColorBrush(hoverCol);
                 res["AccentBlue"] = new SolidColorBrush(baseCol);
                 res["AccentBlueHover"] = new SolidColorBrush(hoverCol);
+                res["AccentForeground"] = new SolidColorBrush(fgCol);
                 res["AccentSoftBg"] = new SolidColorBrush(Color.FromArgb(0x20, baseCol.R, baseCol.G, baseCol.B));
                 res["AccentSoftBorder"] = new SolidColorBrush(Color.FromArgb(0x48, baseCol.R, baseCol.G, baseCol.B));
 
-                ColorWheelThumbFill.Color = baseCol;
                 string hex = $"#{baseCol.R:X2}{baseCol.G:X2}{baseCol.B:X2}";
                 if (AccentHexBox != null) AccentHexBox.Text = hex;
 
