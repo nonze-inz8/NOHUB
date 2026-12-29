@@ -9,7 +9,6 @@ on:
       - main
     paths:
       - "registry/mods.json"
-      - "registry/community-mirror.json"
       - "registry/repositories.json"
       - "registry/news.json"
   workflow_dispatch:
@@ -288,6 +287,8 @@ jobs:
 
           combined_mods = {}
           repo_key_to_id = {}
+          origin_id_to_id = {}
+          dl_url_to_id = {}
           active_repo_names = []
           official_name = "NOHub Official"
 
@@ -296,22 +297,46 @@ jobs:
               mc["source"] = official_name
               mc["sources"] = [official_name]
               combined_mods[mid] = mc
+              oid = str(mc.get("origin_id") or "").strip().lower()
+              if oid:
+                  origin_id_to_id[oid] = mid
+              for v in (mc.get("versions") or {}).values():
+                  du = str((v or {}).get("download_url") or "").strip().lower()
+                  if du:
+                      dl_url_to_id[du] = mid
               rk = mod_repo_key(mc)
               if rk:
-                  repo_key_to_id[rk] = mid
+                  repo_key_to_id.setdefault(rk, []).append(mid)
           active_repo_names.append(official_name)
 
-          def merge_or_add_external(pid, pm, pdls, r_name):
+          def merge_or_add_external(pid, pm, pdls, r_name, monorepo_keys=None):
               rk = mod_repo_key(pm)
-              if rk and rk in repo_key_to_id:
-                  ex_id = repo_key_to_id[rk]
+              pid_low = str(pid or "").strip().lower()
+              oid_low = str(pm.get("origin_id") or pid_low).strip().lower()
+              ex_id = None
+              # 1. Exact origin_id match
+              if oid_low and oid_low in origin_id_to_id:
+                  cand = origin_id_to_id[oid_low]
+                  if combined_mods[cand].get("source") != r_name:
+                      ex_id = cand
+              # 2. Exact download_url match
+              if ex_id is None:
+                  for v in (pm.get("versions") or {}).values():
+                      du = str((v or {}).get("download_url") or "").strip().lower()
+                      if du and du in dl_url_to_id:
+                          cand = dl_url_to_id[du]
+                          if combined_mods[cand].get("source") != r_name:
+                              ex_id = cand
+                              break
+              # 3. Single-mod GitHub repo match (never collapse monorepos!)
+              if ex_id is None and rk and (not monorepo_keys or rk not in monorepo_keys):
+                  cands = repo_key_to_id.get(rk) or []
+                  if len(cands) == 1 and combined_mods[cands[0]].get("source") != r_name:
+                      ex_id = cands[0]
+
+              if ex_id is not None:
                   ex = combined_mods[ex_id]
                   srcs = list(ex.get("sources") or [ex.get("source") or official_name])
-                  # When a mod is already mirrored in NOMNOM Verified, do not duplicate raw NOMNOM Community label
-                  if r_name == "NOMNOM Community" and "NOMNOM Verified" in srcs:
-                      if ex_id in out_mods and pdls > int(out_mods[ex_id].get("downloads_total") or 0):
-                          out_mods[ex_id]["downloads_total"] = pdls
-                      return
                   if r_name not in srcs:
                       srcs.append(r_name)
                   ex["sources"] = srcs
@@ -329,8 +354,14 @@ jobs:
               pmc["source"] = r_name
               pmc["sources"] = [r_name]
               combined_mods[pid] = pmc
+              if oid_low:
+                  origin_id_to_id[oid_low] = pid
+              for v in (pmc.get("versions") or {}).values():
+                  du = str((v or {}).get("download_url") or "").strip().lower()
+                  if du:
+                      dl_url_to_id[du] = pid
               if rk:
-                  repo_key_to_id[rk] = pid
+                  repo_key_to_id.setdefault(rk, []).append(pid)
               if pid not in out_mods:
                   out_mods[pid] = {
                       "downloads_total": pdls,
@@ -351,32 +382,38 @@ jobs:
                       r_name = str(repo.get("name") or r_url).strip()
                       if not r_url.startswith("https://"):
                           continue
-                      if r_url.endswith("/registry/community-mirror.json") and os.path.exists("registry/community-mirror.json"):
-                          try:
-                              with open("registry/community-mirror.json", "r", encoding="utf-8") as mfp:
-                                  payload = json.load(mfp)
-                          except Exception:
-                              continue
-                      else:
-                          req = urllib.request.Request(r_url, headers={"User-Agent": "NOHub-Stats-Bot"})
-                          try:
-                              with urllib.request.urlopen(req, timeout=20) as resp:
-                                  payload = json.loads(resp.read().decode("utf-8"))
-                          except Exception:
-                              continue
+                      req = urllib.request.Request(r_url, headers={"User-Agent": "NOHub-Stats-Bot"})
+                      try:
+                          with urllib.request.urlopen(req, timeout=20) as resp:
+                              payload = json.loads(resp.read().decode("utf-8"))
+                      except Exception:
+                          continue
                       if isinstance(payload, list):
                           parsed = parse_nomnom_array(payload, r_name)
+                          rk_counts = {}
                           for pid, (pm, pdls) in parsed.items():
-                              merge_or_add_external(pid, pm, pdls, r_name)
+                              k = mod_repo_key(pm)
+                              if k:
+                                  rk_counts[k] = rk_counts.get(k, 0) + 1
+                          monorepos = {k for k, c in rk_counts.items() if c > 1}
+                          for pid, (pm, pdls) in parsed.items():
+                              merge_or_add_external(pid, pm, pdls, r_name, monorepos)
                           active_repo_names.append(r_name)
                       elif isinstance(payload, dict) and isinstance(payload.get("mods"), dict):
+                          rk_counts = {}
+                          for pid, pm in payload["mods"].items():
+                              if isinstance(pm, dict):
+                                  k = mod_repo_key(pm)
+                                  if k:
+                                      rk_counts[k] = rk_counts.get(k, 0) + 1
+                          monorepos = {k for k, c in rk_counts.items() if c > 1}
                           for pid, pm in payload["mods"].items():
                               if not isinstance(pm, dict):
                                   continue
                               pmc = dict(pm)
                               pmc["is_core"] = False
                               pmc.pop("core_type", None)
-                              merge_or_add_external(pid, pmc, 0, r_name)
+                              merge_or_add_external(pid, pmc, 0, r_name, monorepos)
                           active_repo_names.append(r_name)
               except Exception:
                   pass

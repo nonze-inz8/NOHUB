@@ -563,12 +563,16 @@ jobs:
                   o, r = m_s.group(1).strip().lower(), m_s.group(2).strip().lower()
                   return f"{o}/{r[:-4] if r.endswith('.git') else r}"
 
+              existing_by_origin = {}
               existing_by_slug = {}
               for em_id, em_obj in mods.items():
+                  e_oid = str(em_obj.get("origin_id") or "").strip().lower()
+                  if e_oid:
+                      existing_by_origin[e_oid] = em_id
                   for ev_obj in (em_obj.get("versions") or {}).values():
                       sl = _gh_slug(ev_obj.get("download_url", ""))
                       if sl:
-                          existing_by_slug[sl] = em_id
+                          existing_by_slug.setdefault(sl, []).append(em_id)
                           break
 
               for issue in sorted(comm_issues, key=lambda x: x["number"]):
@@ -601,11 +605,20 @@ jobs:
                           if cand_slug:
                               break
 
-                  target_id = existing_by_slug.get(cand_slug) if cand_slug else None
+                  sid_low = sid.lower()
+                  target_id = existing_by_origin.get(sid_low)
+                  if not target_id and cand_slug:
+                      slug_matches = existing_by_slug.get(cand_slug) or []
+                      # Only match by repo slug if it's a single mod without a different origin_id
+                      if len(slug_matches) == 1:
+                          cand_m = mods.get(slug_matches[0]) or {}
+                          cand_oid = str(cand_m.get("origin_id") or "").strip().lower()
+                          if not cand_oid or cand_oid == sid_low:
+                              target_id = slug_matches[0]
                   if target_id and target_id in mods:
                       existing_mod = mods[target_id]
                       if existing_mod.get("is_core") or int(existing_mod.get("owner_github_id") or 0) > 0:
-                          comm_done.append((inum, f"ℹ️ **Skipped:** `{cand_slug}` is already managed directly in Official registry as `#{target_id}`."))
+                          comm_done.append((inum, f"ℹ️ **Skipped:** `{sid}` is already managed directly in Official registry as `#{target_id}`."))
                           continue
                       is_new_mod = False
                       mod_id = target_id
@@ -652,6 +665,7 @@ jobs:
                           "author": cobj.get("author", "Community"),
                           "owner_github_id": 0,
                           "origin_source": "NOMNOM",
+                          "origin_id": sid,
                           "category": cobj.get("category", "Other"),
                           "is_core": False,
                           "is_ai_assisted": bool(cobj.get("is_ai_assisted")),
@@ -662,8 +676,9 @@ jobs:
                           "updated_at": cobj.get("updated_at", now_iso),
                           "versions": verified_vers,
                       }
+                      existing_by_origin[sid_low] = mod_id
                       if cand_slug:
-                          existing_by_slug[cand_slug] = mod_id
+                          existing_by_slug.setdefault(cand_slug, []).append(mod_id)
                   else:
                       cur_mod = mods[mod_id]
                       if cobj.get("icon") and not cur_mod.get("icon"):

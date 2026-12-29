@@ -30,6 +30,9 @@ namespace NOHub.Models
         [JsonPropertyName("owner_github_id")]
         public long OwnerGithubId { get; set; }
 
+        [JsonPropertyName("origin_id")]
+        public string OriginId { get; set; } = "";
+
         [JsonPropertyName("category")]
         public string Category { get; set; } = "Other";
 

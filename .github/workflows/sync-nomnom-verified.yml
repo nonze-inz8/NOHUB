@@ -310,24 +310,37 @@ jobs:
           except Exception as e:
               print(f"Warn: could not read open community-queued issues: {e}")
 
-          # Load Official mods to skip duplicates
+          # Load Official mods (by origin_id and single-mod owner-owned repo slug) to skip duplicates
+          official_origin_ids = set()
+          official_urls = set()
           official_repos = set()
           try:
               with open("registry/mods.json", "r", encoding="utf-8") as fp:
                   off_reg = json.load(fp)
               for mobj in (off_reg.get("mods") or {}).values():
+                  oid = str(mobj.get("origin_id") or "").strip().lower()
+                  if oid:
+                      official_origin_ids.add(oid)
                   for vobj in (mobj.get("versions") or {}).values():
-                      rk, _, _ = gh_repo_key(vobj.get("download_url", ""))
-                      if rk:
-                          official_repos.add(rk)
+                      du = str(vobj.get("download_url") or "").strip().lower()
+                      if du:
+                          official_urls.add(du)
+                      if int(mobj.get("owner_github_id") or 0) > 0:
+                          rk, _, _ = gh_repo_key(du)
+                          if rk:
+                              official_repos.add(rk)
           except Exception:
               pass
 
-          # Load existing mirror & private scan cache
+          # Load existing mirror from main registry/mods.json (owner_github_id == 0 with origin_id)
           mirror_mods = {}
           try:
-              with open("registry/community-mirror.json", "r", encoding="utf-8") as fp:
-                  mirror_mods = (json.load(fp) or {}).get("mods") or {}
+              with open("registry/mods.json", "r", encoding="utf-8") as fp:
+                  off_reg2 = json.load(fp)
+              for mobj in (off_reg2.get("mods") or {}).values():
+                  oid = str(mobj.get("origin_id") or "").strip().lower()
+                  if oid:
+                      mirror_mods[oid] = mobj
           except Exception:
               pass
 
@@ -485,9 +498,11 @@ jobs:
               items = parse_source_payload(raw_data, src_url)
               for item in items:
                   sid = item["safe_id"]
-                  if item["repo_slug"] in official_repos:
+                  sid_low = sid.lower()
+                  has_url_match = any(str(v.get("download_url") or "").strip().lower() in official_urls for v in item["versions"].values())
+                  if item["repo_slug"] in official_repos and sid_low not in official_origin_ids:
                       continue
-                  if sid.lower() in queued_ids:
+                  if sid_low in queued_ids:
                       continue
                   vers = item["versions"]
                   sorted_vers = sorted(vers.keys(), key=semver_key, reverse=True)

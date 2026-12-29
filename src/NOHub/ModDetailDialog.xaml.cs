@@ -42,7 +42,7 @@ namespace NOHub
         private static HttpClient CreateGhMetaHttp()
         {
             var c = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "NOHub/2.1.7");
+            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "NOHub/2.1.8");
             c.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/vnd.github+json");
             return c;
         }

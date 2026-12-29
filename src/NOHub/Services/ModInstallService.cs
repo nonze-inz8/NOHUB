@@ -1150,9 +1150,32 @@ namespace NOHub.Services
                 }
             }
 
-            // Deduplicate mods across multiple enabled sources strictly by normalized GitHub repo (owner/repo)
+            // Deduplicate mods across DIFFERENT enabled sources (never collapse multi-mod monorepos inside the same source!)
+            var repoCountsBySource = new Dictionary<string, Dictionary<string, int>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in merged)
+            {
+                if (r?.Mod == null) continue;
+                string rk = ExtractGitHubRepoKey(r.Mod);
+                if (string.IsNullOrEmpty(rk)) continue;
+                string sn = r.SourceName ?? "";
+                if (!repoCountsBySource.TryGetValue(sn, out var map))
+                {
+                    map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                    repoCountsBySource[sn] = map;
+                }
+                map[rk] = map.TryGetValue(rk, out int c) ? c + 1 : 1;
+            }
+
+            bool IsMonorepo(string sourceName, string rk) =>
+                !string.IsNullOrEmpty(rk) &&
+                repoCountsBySource.TryGetValue(sourceName ?? "", out var map) &&
+                map.TryGetValue(rk, out int cnt) && cnt > 1;
+
             var deduped = new List<MergedModRecord>();
-            var byRepoKey = new Dictionary<string, MergedModRecord>(StringComparer.OrdinalIgnoreCase);
+            var byOriginId = new Dictionary<string, MergedModRecord>(StringComparer.OrdinalIgnoreCase);
+            var byDownloadUrl = new Dictionary<string, MergedModRecord>(StringComparer.OrdinalIgnoreCase);
+            var byRepoKey = new Dictionary<string, List<MergedModRecord>>(StringComparer.OrdinalIgnoreCase);
+
             foreach (var rec in merged)
             {
                 if (rec == null || rec.Mod == null) continue;
@@ -1161,12 +1184,44 @@ namespace NOHub.Services
                     rec.SourceNames.Add(rec.SourceName);
 
                 string repoKey = ExtractGitHubRepoKey(rec.Mod);
-                if (!string.IsNullOrEmpty(repoKey) && byRepoKey.TryGetValue(repoKey, out var existing))
+                string originKey = !string.IsNullOrWhiteSpace(rec.Mod.OriginId)
+                    ? rec.Mod.OriginId.Trim()
+                    : (rec.ModId != null && rec.ModId.StartsWith("nomnom_", StringComparison.OrdinalIgnoreCase)
+                        ? rec.ModId.Substring(7)
+                        : "");
+
+                MergedModRecord existing = null;
+                // 1. Cross-source OriginId match
+                if (!string.IsNullOrEmpty(originKey) && byOriginId.TryGetValue(originKey, out var exOid) &&
+                    !string.Equals(exOid.SourceName, rec.SourceName, StringComparison.OrdinalIgnoreCase))
                 {
-                    bool skipRawNomnomLabel =
-                        string.Equals(rec.SourceName, "NOMNOM Community", StringComparison.OrdinalIgnoreCase) &&
-                        existing.SourceNames.Contains("NOMNOM Verified", StringComparer.OrdinalIgnoreCase);
-                    if (!skipRawNomnomLabel && !string.IsNullOrWhiteSpace(rec.SourceName) && !existing.SourceNames.Contains(rec.SourceName, StringComparer.OrdinalIgnoreCase))
+                    existing = exOid;
+                }
+                // 2. Cross-source exact DownloadUrl match
+                if (existing == null && rec.Mod.Versions != null)
+                {
+                    foreach (var v in rec.Mod.Versions.Values)
+                    {
+                        string du = (v?.DownloadUrl ?? "").Trim();
+                        if (!string.IsNullOrEmpty(du) && byDownloadUrl.TryGetValue(du, out var exUrl) &&
+                            !string.Equals(exUrl.SourceName, rec.SourceName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            existing = exUrl;
+                            break;
+                        }
+                    }
+                }
+                // 3. Cross-source single-mod GitHub repo match (never collapse monorepos!)
+                if (existing == null && !string.IsNullOrEmpty(repoKey) && !IsMonorepo(rec.SourceName, repoKey) &&
+                    byRepoKey.TryGetValue(repoKey, out var repoMatches) && repoMatches.Count == 1 &&
+                    !string.Equals(repoMatches[0].SourceName, rec.SourceName, StringComparison.OrdinalIgnoreCase))
+                {
+                    existing = repoMatches[0];
+                }
+
+                if (existing != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(rec.SourceName) && !existing.SourceNames.Contains(rec.SourceName, StringComparer.OrdinalIgnoreCase))
                         existing.SourceNames.Add(rec.SourceName);
                     existing.SourceName = string.Join(" · ", existing.SourceNames);
                     if (rec.IsOfficial) existing.IsOfficial = true;
@@ -1184,8 +1239,26 @@ namespace NOHub.Services
                     continue;
                 }
 
+                if (!string.IsNullOrEmpty(originKey) && !byOriginId.ContainsKey(originKey))
+                    byOriginId[originKey] = rec;
+                if (rec.Mod.Versions != null)
+                {
+                    foreach (var v in rec.Mod.Versions.Values)
+                    {
+                        string du = (v?.DownloadUrl ?? "").Trim();
+                        if (!string.IsNullOrEmpty(du) && !byDownloadUrl.ContainsKey(du))
+                            byDownloadUrl[du] = rec;
+                    }
+                }
                 if (!string.IsNullOrEmpty(repoKey))
-                    byRepoKey[repoKey] = rec;
+                {
+                    if (!byRepoKey.TryGetValue(repoKey, out var list))
+                    {
+                        list = new List<MergedModRecord>();
+                        byRepoKey[repoKey] = list;
+                    }
+                    list.Add(rec);
+                }
                 deduped.Add(rec);
             }
             merged = deduped;
