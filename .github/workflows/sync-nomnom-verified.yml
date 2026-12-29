@@ -2,8 +2,8 @@ name: Source Scanner (Queue to Issues)
 
 on:
   schedule:
-    # Staggered from batch-publish (:07/:37)
-    - cron: "17,47 * * * *"
+    # Staggered from batch-publish (:07/:22/:37/:52)
+    - cron: "12,42 * * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -25,7 +25,7 @@ on:
         default: false
 
 concurrency:
-  group: nohub-registry-publish
+  group: nohub-source-scanner
   cancel-in-progress: false
 
 permissions:
@@ -500,7 +500,7 @@ jobs:
                   sid = item["safe_id"]
                   sid_low = sid.lower()
                   has_url_match = any(str(v.get("download_url") or "").strip().lower() in official_urls for v in item["versions"].values())
-                  if item["repo_slug"] in official_repos and sid_low not in official_origin_ids:
+                  if (item["repo_slug"] in official_repos or has_url_match) and sid_low not in official_origin_ids:
                       continue
                   if sid_low in queued_ids:
                       continue

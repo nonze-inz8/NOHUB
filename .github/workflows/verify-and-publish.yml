@@ -8,7 +8,7 @@ on:
 
 # Shared serialization lock with batch-publish.yml & update-stats.yml
 concurrency:
-  group: nohub-registry-publish
+  group: nohub-verify-${{ github.event.issue.number }}
   cancel-in-progress: false
 
 permissions:

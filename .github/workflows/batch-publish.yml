@@ -18,7 +18,7 @@ permissions:
 jobs:
   batch_publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Fast check for pending queue (approved-queued / DELETE)
         id: check_queue
@@ -757,6 +757,23 @@ jobs:
                   print("Dispatched update-stats.yml after registry change.")
               except Exception as e:
                   print(f"Could not dispatch update-stats.yml: {e}")
+
+          # Auto-chain next source-scan batch if full_scan_sources is still active (never stalls on delayed cron)
+          if comm_done and os.path.exists("registry/source-watch.json"):
+              try:
+                  with open("registry/source-watch.json", "r", encoding="utf-8") as swfp:
+                      sw_cfg = json.load(swfp)
+                  if sw_cfg.get("full_scan_sources"):
+                      chain_req = urllib.request.Request(
+                          f"https://api.github.com/repos/{repo_full}/actions/workflows/sync-nomnom-verified.yml/dispatches",
+                          data=json.dumps({"ref": "main", "inputs": {"mode": "auto"}}).encode("utf-8"),
+                          headers={**hdrs, "Content-Type": "application/json"},
+                          method="POST",
+                      )
+                      urllib.request.urlopen(chain_req, timeout=15)
+                      print("Auto-chained next sync-nomnom-verified.yml batch.")
+              except Exception as e:
+                  print(f"Could not auto-chain sync-nomnom-verified.yml: {e}")
           PY
 
       - name: Checkout repository (for hourly health check when queue empty)
@@ -832,7 +849,10 @@ jobs:
               subprocess.run(["git", "add", "registry/mods.json", "registry/archived_mods.json", "registry/revoked.json"], check=False)
               if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0:
                   subprocess.run(["git", "commit", "-m", "chore(health): 30-min cleanup & quarantine"], check=False)
-                  subprocess.run(["git", "push"], check=False)
+                  for _ in range(3):
+                      if subprocess.run(["git", "push"]).returncode == 0:
+                          break
+                      subprocess.run(["git", "pull", "--rebase", "origin", "main"], check=False)
           events = hs.get("events", [])
           ban_changed = False
           if os.path.exists("/tmp/admin_delete_events.json"):
@@ -879,6 +899,9 @@ jobs:
           subprocess.run(["git", "-C", "private-scanner", "add", "state/health_strikes.json", "audits", "banned_users.json"], check=False)
           if subprocess.run(["git", "-C", "private-scanner", "diff", "--cached", "--quiet"]).returncode != 0:
               subprocess.run(["git", "-C", "private-scanner", "commit", "-m", "chore(health): update strikes & daily audit"], check=False)
-              subprocess.run(["git", "-C", "private-scanner", "push"], check=False)
+              for _ in range(3):
+                  if subprocess.run(["git", "-C", "private-scanner", "push"]).returncode == 0:
+                      break
+                  subprocess.run(["git", "-C", "private-scanner", "pull", "--rebase", "origin", "main"], check=False)
           PY
           fi
