@@ -49,7 +49,7 @@
   "NOMNOM Community::blueprinter.kestrel": "2.4.0",
   "NOMNOM Community::blueprinter.ternion": "1.1.1",
   "NOMNOM Community::bote": "1.5.5",
-  "NOMNOM Community::br.japensou.nuclearoption.vortexctol": "0.5.8",
+  "NOMNOM Community::br.japensou.nuclearoption.vortexctol": "0.8.2.7",
   "NOMNOM Community::bvr-balanceandvarietyrework": "1.2.5",
   "NOMNOM Community::byt0rpilot.ccipnukearm": "1.0.1",
   "NOMNOM Community::byt0rpilot.missilescreen": "2.0.0",
@@ -105,7 +105,7 @@
   "NOMNOM Community::com.rvaleworks.pala.iads": "0.9.7",
   "NOMNOM Community::com.rvaleworks.vl62.goliath": "1.0.2",
   "NOMNOM Community::com.scramd.nuclearboxselect": "0.6.0",
-  "NOMNOM Community::com.scramd.nuclearchat": "0.1.2",
+  "NOMNOM Community::com.scramd.nuclearchat": "1.2.8",
   "NOMNOM Community::com.scramd.nucleardualsense": "0.1.4",
   "NOMNOM Community::com.scramd.nuclearhold": "0.5.0",
   "NOMNOM Community::com.scramd.nuclearinfantry": "0.1.1",
@@ -250,7 +250,7 @@
   "NOMNOM Community::nocustommaps.belgica": "1.0.0",
   "NOMNOM Community::nocustommaps.cascadiafalling": "0.1.1",
   "NOMNOM Community::nocustommaps": "1.5.1",
-  "NOMNOM Community::nocustommaps.openskies.falklandislands": "0.1.0",
+  "NOMNOM Community::nocustommaps.openskies.falklandislands": "1.0.0",
   "NOMNOM Community::nocustommaps.openskies.koreanpeninsula": "0.1.0",
   "NOMNOM Community::nocustommaps.openskies.lofotennarvik": "0.1.0",
   "NOMNOM Community::nocustommaps.openskies.nevadatestranges": "1.0.0",
@@ -388,7 +388,7 @@
   "__seeded__::NOMNOM Community": true,
   "NOMNOM Community::atomicframework": "0.2.0",
   "NOMNOM Community::cinemacinematiccameramode": "0.8.17",
-  "NOMNOM Community::galaxy2_voice": "1.0.0",
+  "NOMNOM Community::galaxy2_voice": "2.1.1",
   "NOMNOM Community::highfleet_ru_voice": "1.0.0",
   "NOMNOM Community::klawshout_voice": "1.0.0",
   "NOMNOM Community::nox": "0.3.7",
@@ -407,5 +407,6 @@
   "NOMNOM Community::jpt.crashlab": "0.7.2",
   "NOMNOM Community::moreloadouts": "1.6.0",
   "NOMNOM Community::overwatchradio": "1.12.0",
-  "NOMNOM Community::vg31_manticore": "1.0.22"
+  "NOMNOM Community::vg31_manticore": "1.0.22",
+  "NOHub Official · NOMNOM Community::blueprinter": "2.2.2"
 }

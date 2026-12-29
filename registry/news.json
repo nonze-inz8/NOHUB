@@ -1,6 +1,50 @@
 {
-  "updated_at": "2026-12-29T12:21:09Z",
+  "updated_at": "2026-12-29T14:03:34Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "br.japensou.nuclearoption.vortexctol",
+      "name": "FS 20 Vortex Family (legacy update bridge)",
+      "author": "Jpgamer4045d",
+      "version": "0.8.2.7",
+      "category": "Vehicles",
+      "changelog": "# FS-20 Vortex Family 0.8.2.7 ## Hangar variant selector Select **FS-20** in the hangar to open the available Vortex variants. This update addresses a report of separate aircraft tiles when using multiple mods. The family now groups its tiles at Harmony Priority.Last when the inventory opens or refreshes, matching the Ifrit and Mercator selectors. The exact mod combination behind the report is unknown. If you still see separate entries, please share your NOMM modpack, the…",
+      "timestamp": "2026-12-29T14:03:34Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "com.scramd.nuclearchat",
+      "name": "NuclearChat",
+      "author": "dikkadev",
+      "version": "1.2.8",
+      "category": "UI/HUD",
+      "changelog": "No functional changes. This release adds the mod's new icon and an updated README layout. Source: https://github.com/dikkadev/nuclear-option-client-mods/tree/9c3876c1f7a1abb99361a9bcb1a58521f24e63e4 SHA-256 (NuclearUnits.zip): `8b7dbd24ef707f4ac7aff21ab10030ead79f795d26727e0ea3c58033ec14d3f7`",
+      "timestamp": "2026-12-29T14:03:34Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "galaxy2_voice",
+      "name": "Galaxy 2",
+      "author": "Nikkorap",
+      "version": "2.1.1",
+      "category": "Scripts",
+      "changelog": "Yappinator mod file",
+      "timestamp": "2026-12-29T14:03:34Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "nocustommaps.openskies.falklandislands",
+      "name": "Falkland Islands (Open Skies)",
+      "author": "Meta",
+      "version": "1.0.0",
+      "category": "Maps",
+      "changelog": "**Nevada Test Ranges** for Nuclear Option, v1.0.0. Built with [Open Skies](https://github.com/metasprojects/open-skies). A 220 km square of the real Nevada Test and Training Range, from Death Valley to Las Vegas: real terrain, the real highways, Las Vegas and 15 airfields (Nellis, Creech, Area 51, Tonopah Test Range and more). <!-- nevada-map:start --> **Get the map:** tick NOCustomMaps and Nevada Test Ranges in the Nuclear Option Mod Manager, or [download…",
+      "timestamp": "2026-12-29T14:03:34Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",
