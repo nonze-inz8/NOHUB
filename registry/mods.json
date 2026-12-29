@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "next_id": 26,
-  "updated_at": "2026-12-29T17:30:22Z",
+  "next_id": 31,
+  "updated_at": "2026-12-29T22:50:09Z",
   "mods": {
     "bepinex": {
       "name": "BepInEx",
@@ -1076,6 +1076,231 @@
           "is_prerelease": false,
           "verified": true,
           "signature": "ix3yWrvnmbuYkzdB/FDHd906BEqczkAvcyGyrA+UvHqgC/eVpP3/4gZC8hEv37TBLTMkMnxCRYZ272VQhPA+BQ=="
+        }
+      }
+    },
+    "26": {
+      "name": "Aryx-F16M",
+      "author": "Aryx",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aryx.f16m",
+      "category": "Vehicles",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Adds a rank 2 supersonic multirole fighter aircraft. The Viper is eternal.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T17:31:24Z",
+      "updated_at": "2026-12-29T22:50:09Z",
+      "versions": {
+        "1.2.9": {
+          "download_url": "https://github.com/Aryx3D/Aryx-F-16M/releases/download/1.2.9/Aryx_F16M_KingViper_1.2.9.dll",
+          "sha256": "faebf065b8018adc5847323e4bbc66fd1f6ca0926e1fbc8afcc3cdef876dacbf",
+          "size_bytes": 42000896,
+          "game_version": "0.35.4",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Fixed fuel tank mass distribution causing rearwards tipping when taxiing with certain loadouts.",
+          "published_at": "2026-12-26T22:39:33Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "6KNWq1i/N8K7ihIF+pA5ohBnJECs4UnnROVADvuquTvCdg3CH07Fobtnw36cZj7/OLcwlYU8y0cZ8EyEzd+LBQ=="
+        },
+        "1.2.8": {
+          "download_url": "https://github.com/Aryx3D/Aryx-F-16M/releases/download/1.2.8/Aryx_F16M_KingViper_1.2.8.dll",
+          "sha256": "1d4c2b82091f3c5e3f206c0dfce37beb3438a2a444d17cf560242b29a9bdef24",
+          "size_bytes": 41997312,
+          "game_version": "0.34.2",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Fixed rear fuel tank destruction causing an error flood due to incorrect aeropart assignment.\n- Fixed missing pylon mesh on wingtip AAM-29\n- Fixed empennage wobbling at high speed\n- Adjusted AI autopilot parameters to fix slow taxi speed.",
+          "published_at": "2026-12-24T06:25:17Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "hLAoXjF91ZAhFNyLYM0uKqr1M0ZP1kDZXhM6M42S6U27A49H6qUpfheJT4Hl3f2gA6j5m4npKbx8BEmKddmuAw=="
+        }
+      }
+    },
+    "27": {
+      "name": "Aryx-F-22E",
+      "author": "Aryx",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aryx.f22e",
+      "category": "Vehicles",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Adds a rank 5 replica of the F-22 Raptor, upgraded to 2070s standards.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T17:31:24Z",
+      "updated_at": "2026-12-29T22:50:09Z",
+      "versions": {
+        "1.0.6": {
+          "download_url": "https://github.com/Aryx3D/Aryx_F22E_StrikeRaptor/releases/download/1.0.6/Aryx_F22E_StrikeRaptor_1.0.6.dll",
+          "sha256": "b2af1def7e84b05be5dddeca72b47471d07c4caf759d76b7a27cd3abcb314bd0",
+          "size_bytes": 35915264,
+          "game_version": "0.35.4",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Updated to 0.35\n- Added bootup animation\n- Added new sounds\n- Added new physical HUD\n- Added new MFD element\n- Adjusted afterburner brightness\n- Improved weapon bay textures\n- FBW adjustments",
+          "published_at": "2026-12-19T21:17:20Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "jmquePAnJRDaKu2NnhgueA/e4YKGNaewq0yuBqtga7/VvjUn5lhXPElCf1i04hdsfIDYAbQSBeIIsCQnhAxOAQ=="
+        },
+        "1.0.5": {
+          "download_url": "https://github.com/Aryx3D/Aryx_F22E_StrikeRaptor/releases/download/1.0.5/Aryx_F22E_StrikeRaptor_1.0.5.dll",
+          "sha256": "95e59a4924c92a6ed9da9681bfd821e18b670714abe6af984906670904a85fa0",
+          "size_bytes": 32791552,
+          "game_version": "0.34.2",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Added livery tag (`F-22E Strike Raptor`)\n- Nose-wheel now swaps for a twin-wheel navalised model when the tail hook is equipped.\n- Afterburners now have dynamic environment lighting\n- Improved landing gear sideslip resistance, should be less slippery on the runway\n- Fixed differential braking",
+          "published_at": "2026-11-07T03:24:45Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "cvLwuawBmEYWLhmLOjOo2YYHdoeJ/uLqzf1+LVB42XdRUhAORNLEbMxPMYgj5FwpNIPLzDpMstxlmAu3ORZbAg=="
+        }
+      }
+    },
+    "28": {
+      "name": "Aryx-F-99-Shrike",
+      "author": "Aryx",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aryx.f99",
+      "category": "Vehicles",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Adds a supersonic rank 1 air superiority light fighter.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T17:31:24Z",
+      "updated_at": "2026-12-29T22:50:09Z",
+      "versions": {
+        "1.1.8": {
+          "download_url": "https://github.com/Aryx3D/Aryx-s-F-99-Shrike/releases/download/1.1.8/Aryx_F99_Shrike_1.1.8.dll",
+          "sha256": "590ad4a929ff294a8c941c96a0c6a801fc7208fec8446086cc4ff30f9992d6b6",
+          "size_bytes": 38851072,
+          "game_version": "0.35.4",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Balance overhaul r.e. loadouts and cost\n- Added differential braking to rear landing gear\n- (Hopefully) fixed issue where a deployed Shrike from a C-75 would flood the log with errors if destroyed.",
+          "published_at": "2026-12-22T22:48:37Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "sAa9ApDuvJi49zPYZoRcI15FxvBcd/peleN1Hm7MASVn40MaHdA2JLK+XNf7rEkp3/IDr71aP+txjEmevfYaBA=="
+        },
+        "1.1.7": {
+          "download_url": "https://github.com/Aryx3D/Aryx-s-F-99-Shrike/releases/download/1.1.7/Aryx_F99_Shrike_1.1.7.dll",
+          "sha256": "13956e2b75d15b63e543ed911c55f2d09ad34c5bb9320366fc258f5edc54bf9e",
+          "size_bytes": 37882368,
+          "game_version": "0.34.2",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Improved wing folding logic that now uses the hangar clear distance\n- Improved fuel quantity gauge and added physical HUD version.\n- Fixed wing folding causing both wingtips to instantly detach if any damage was taken",
+          "published_at": "2026-12-21T21:59:16Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "9DUqP67dHTpBQm4PGmRVEVjBZy2iUvkgF0JOr+45GT8IuTuAHIP5xJqqlrC4tucO3Y0LVvBdyvt6XJThL6WlDg=="
+        }
+      }
+    },
+    "29": {
+      "name": "Aryx-s-FS-41-Eclipse",
+      "author": "Aryx",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aryx.fs41",
+      "category": "Vehicles",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "A twin-engine, two-seater fleet defence interceptor designed to search for and destroy high-speed, high altitude threats. This fearsome interceptor features a devastating air to air missile complement, a powerful radar and, of course, swing wings. It is the lovechild of an F-14 and Su-57 :)",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T17:31:24Z",
+      "updated_at": "2026-12-29T22:50:09Z",
+      "versions": {
+        "1.2.5": {
+          "download_url": "https://github.com/Aryx3D/Aryx-s-FS-41-Eclipse/releases/download/1.2.5/Aryx_FS-41.Eclipse_1.2.5.dll",
+          "sha256": "7240512ee17a127aca1004799b30f1dd9fc369c61d66e3d715ceb6e263e6ac31",
+          "size_bytes": 57275392,
+          "game_version": "0.35.4",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Added AAM-45N (event content)\n- Fixed right vertical stabiliser having a miniature sun in it from a rendering issue",
+          "published_at": "2026-12-22T22:48:40Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "VwX2YX1jfX5C+9KhE9PcELICv22DZC/rW42PEWJmuGTvlSj6Y7AyZOheCQAPRGbvwF8UFDDflvf1q5N/GFysBg=="
+        },
+        "1.2.4": {
+          "download_url": "https://github.com/Aryx3D/Aryx-s-FS-41-Eclipse/releases/download/1.2.4/Aryx_FS-41.Eclipse_1.2.4.dll",
+          "sha256": "039d1f696a481bac6e0197b317e6b7c24d88c5bf6a428e32ccdd51f4eb334129",
+          "size_bytes": 56024576,
+          "game_version": "0.34.2",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Updated to 0.35\n- Added startup screen sequence\n- Added terrain warning lights\n- Added new flight sounds\n- Improved MFD and HUD with new systems\n- Added 2x GPO-N mounts to weapon bays\n- Fixed RAM-85 Whirlwind not being rearmable on Penumbra-class supercarrier.\n- Fixed incorrect physics materials on the Helion & Penumbra-class.\n- Fixed various FS-41 mod weapon volumes being tied to music volume rather than effects. (lmao)\n- Removed IR gauge from HUD (gotta look at the screen now) due to new HUD docking system.\n- Added Hammerhead UCAV to both carriers. Due to it being unmanned, it gets an 8G launch releasing at 150m/s.\n- Yes, you can catapult launch the C-75.",
+          "published_at": "2026-12-18T23:58:02Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "nzvCfJWa8KX8Wmd3SOjK23bVzOZ008vnHDePPoLjRUhSsuONPuw8t7S0tzAL7nat1m6t0I3L3YRzHJDTnzQ8Dg=="
+        }
+      }
+    },
+    "30": {
+      "name": "Aryx-MC260-Chimera",
+      "author": "Aryx",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aryx.mc260",
+      "category": "Vehicles",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "A cargo plane mod for Nuclear Option.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T17:31:24Z",
+      "updated_at": "2026-12-29T22:50:09Z",
+      "versions": {
+        "1.2.9": {
+          "download_url": "https://github.com/Aryx3D/Aryx-MC260-Chimera/releases/download/1.2.9/Aryx_MC260_Chimera_1.2.9.dll",
+          "sha256": "e72d6ba1ba194ddb88d11c6802e971b24789cc1a35966c2331df1ca29b943ce1",
+          "size_bytes": 95172608,
+          "game_version": "0.35.4",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Balance adjustments r.e. cost (raised to 185m)\n- Extended cargo floor area for carrying two AFV6s\n- Fixed exterior glass textures\n- Flaps-down blown lift now kicks up dirt when on the ground\n- Added dynamic unit definition patcher that allows HLT Radar Trucks to be placed in the cargo bay like they used to be.\n- Adjusted thrust reverser thrust position to reduce pitch moment during activation",
+          "published_at": "2026-12-22T22:48:22Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "MfmHL4LOWfVNkrq43TA/Lr62De0cIMxkf4lZK0G3Hjktz0UjrfyACnRuLlDuJj9N2+LNYzNcmnn4HDQQdZpkDA=="
+        },
+        "1.2.8": {
+          "download_url": "https://github.com/Aryx3D/Aryx-MC260-Chimera/releases/download/1.2.8/Aryx_MC260_Chimera_1.2.8.dll",
+          "sha256": "9208321445cb38e6d0da5c49c595472a141d4c315393736799d69d04b6e2aa08",
+          "size_bytes": 95164928,
+          "game_version": "0.35.0",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Fixed Vulkan rendering\n- Fixed MFD minimap icon being opaque\n- Fixed flap track clipping when pulling Gs\n- Simplified thrust reversers, to activate, hold the wheelbrake whilst the landing gear are down, speed is above 5m/s and throttle is above 25%.\n- Added thrust reverser and blown flap indicator to 3D HUD.",
+          "published_at": "2026-12-22T07:53:25Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "7z9HSctBvy8uWt6/9h8XDqWjJBHod+BoXW1mpAdkuObQ4YipNyUAcdruwMnNuR0TcO2Y3HcAtV3QO+ddsm5yBA=="
         }
       }
     }
