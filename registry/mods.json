@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "next_id": 11,
-  "updated_at": "2026-12-28T18:15:05Z",
+  "next_id": 20,
+  "updated_at": "2026-12-29T14:54:31Z",
   "mods": {
     "bepinex": {
       "name": "BepInEx",
@@ -458,6 +458,369 @@
           "changelog": "Jump boosters for the Shard corvette. The Shard runs up to speed in the water, fires its boosters, jumps up to 40 km over land, bridges and islands, and lands back in the water with a suicide burn. The boosters use the Mercator's JATO fire, smoke and sound, played deeper.\n\n- Booster nozzles built into the hull.\n- Hold J and right-click water on the map to jump selected Shards 3 to 40 km. 5 minute cooldown after each splashdown.\n- AI Shards jump to shorten long routes, close on targets, break away when badly damaged and escape large missile salvos. Nearby Shards jump together and land in formation.\n- Spray and splash effects where the exhaust meets the water.\n- Settings in BepInEx\\config\\nick.nuclearoption.shardjump.cfg.\n\nIn multiplayer the host flies the jumps, and every player needs the mod to see the hull and effects.\n\nInstall: put ShardTacticalBoosters.dll in Nuclear Option\\BepInEx\\plugins. Needs BepInEx 5. Blueprinter is not needed.",
           "published_at": "2026-12-28T18:15:05Z",
           "signature": "AalfRbqXn39pQ9G0DxN49Sj0Q4Lu5cxa+aUX0LnecJOmDI1bxQNk2vXXDbt33jV6JIkS5tqqwFzzOzJ2G1ojCA=="
+        }
+      }
+    },
+    "11": {
+      "name": "155mm Railgun",
+      "author": "nikkorap",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "155mmrailgun",
+      "category": "Weapons",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "A forward mounted fixed Railgun firing 155mm slugs at 2380m/s every 2.5 seconds. Each slug fired by the railgun has the same kinetic energy as a school bus travelling at 500km/h.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T14:43:00Z",
+      "updated_at": "2026-03-29T12:41:33Z",
+      "versions": {
+        "1.0.0": {
+          "download_url": "https://github.com/nikkorap/NOBlueprinter-155mmRailgun/releases/download/1.0.0/155mmRailgun_1.0.0.nobp.zip",
+          "sha256": "5d0766e9cf3ef572d741df979b714b9405736e9af7fa94075e694e84a16a212a",
+          "size_bytes": 18398,
+          "game_version": "0.32",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 0,
+          "changelog": "",
+          "published_at": "2026-03-29T12:41:33Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "gG2Z7RVluG7/CnFFLQrG/1WrF4zHhpVmrzdCScZ7slEGIg266DrkQ6tnT8H7BFgtTV++5oBfaWVs+u1UnbURDQ=="
+        }
+      }
+    },
+    "12": {
+      "name": "Ace Combat Reloads",
+      "author": "Dandy Yak, Astrogator",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "acecombatreloads",
+      "category": "Weapons",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "In-flight reload reserves for missiles, bombs, rockets, guns, flares and chaff, Ace Combat style. Host and clients need the mod; clients use the host's settings.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T14:43:00Z",
+      "updated_at": "2026-11-18T02:27:15Z",
+      "versions": {
+        "1.2.2": {
+          "download_url": "https://github.com/Dandy-Yak/Ace-Combat-Style-Reloads-For-Nuclear-Option/releases/download/1.2.2/AceCombatReloads.dll",
+          "sha256": "8b4a1863e30318f55431e7430946991aa93fbf5ec14aaeeff8a750e947c80bf8",
+          "size_bytes": 53760,
+          "game_version": "0.34.6",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "Increased the default reload time of AGM-48 from 8 to 12 seconds. Can still be modified using config",
+          "published_at": "2026-11-18T02:27:15Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "Jvc3yPpeN7pPP6yd2zDNiTvq/9WbbwF5dd3pSOjDWhZL2ahUhHn+WsDhLpXzOtydxffS/dVMzi5GLDrge4nKDg=="
+        },
+        "1.2.1": {
+          "download_url": "https://github.com/Dandy-Yak/Ace-Combat-Style-Reloads-For-Nuclear-Option/releases/download/1.2.1/AceCombatReloads.dll",
+          "sha256": "da7bf776eb143b99b6b3bb288e4d64f35386871fc6ce0252b61ae9de010d57e0",
+          "size_bytes": 53760,
+          "game_version": "0.34.6",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "Fixed an Issue where Bepinx config was set that \"HideManagerGameObject = true\" would cause the mod to shutdown",
+          "published_at": "2026-11-13T06:40:54Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "kHhloUByALqq7DGzZb5A/BT/QS+ejz3uFF6hFURdZObWudtuiUcqldg8u3L6c6P+qbCWVmX4Db2Y2dM73Y+CBA=="
+        }
+      }
+    },
+    "13": {
+      "name": "Ace Option",
+      "author": "Thabuki",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aceoption",
+      "category": "UI/HUD",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "An Ace Combat-inspired quality-of-life mod with configurable chase camera and HUD, target focus, a separate gun trigger, flight-control shortcuts and missile camera.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T14:43:00Z",
+      "updated_at": "2026-11-22T21:09:59Z",
+      "versions": {
+        "1.1.0": {
+          "download_url": "https://github.com/Thabuki/NO-AceOption/releases/download/v1.1.0/AceOption-1.1.0.zip",
+          "sha256": "c5e6d2e7bd9032e2b31e956d0e6eed562e4442fad723457f1066a32cad72c511",
+          "size_bytes": 55717,
+          "game_version": "0.34.6",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "Adds camera height and resting pitch controls, plus an optional red highlight for the bomb aiming circle.\n### Changes\n- **Camera Height (meters)** and **Resting Pitch (degrees)** are sliders under **Enable Camera Adjustments**, alongside distance and vertical framing. Both default to **0**, adding no height or tilt. Camera adjustments still start off.\n- Adjust physical camera height and viewing angle independently. Free look recenters to the configured chase view, and Target Focus returns to it on release or tracking loss.\n- Add **Bomb Aiming Circle Highlight** under Combat, default **Off**. When enabled, the visible bomb impact circle turns red when a currently faction-tracked enemy is inside it, including unmarked contacts. It uses your faction's known positions and preserves the separate CCRP release-timing circle's native colors.\nExisting settings and action bindings carry over. No new bindings are needed.\n### Installation and upgrade\n**Requires BepInEx 5.** BepInEx Configuration Manager is recommended for configuring settings in-game.\n1. Close Nuclear Option and remove older copies of Ace Option and any conflicting camera mods.\n2. Download **AceOption-1.1.0.zip** from this release and extract it to a temporary folder.\n3. Copy **only the extracted `BepInEx` folder** into the Nuclear Option game folder, merging it with the existing folder.\n4. Confirm the plugin is at `BepInEx/plugins/AceOption/AceOption.dll`.\nThe config path remains `BepInEx/config/Thabuki.NuclearOption.Ac",
+          "published_at": "2026-11-22T21:09:59Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "RJTOXrd+ihA4sX5sXXhF07F43tBcDfBWcZ1wo2enDZ3fG14ceeoOyGXbuldcxgpYPSS81RQKU8WzLQjI5LdpBQ=="
+        },
+        "1.0.2": {
+          "download_url": "https://github.com/Thabuki/NO-AceOption/releases/download/v1.0.2/AceOption-1.0.2.zip",
+          "sha256": "f7b3e6d0d7a5337174489e0a7b6b10d6743a48a2c84ed5e37604fd44b68eb7db",
+          "size_bytes": 52241,
+          "game_version": "0.34.6",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "Target Focus now follows targets using your faction's tracking data and returns smoothly to chase when tracking is lost.\n### Changes\n- Require current faction tracking before starting or continuing Target Focus, including when a target remains marked.\n- Use the faction's known target position and the game's normal contact timeout. Detection shared by other units in your faction counts.\n- Return smoothly to chase when tracking or known-position data is unavailable. Keep the target marked and allow focus to resume if the contact is reacquired while the action remains held.\n- Keep existing settings and action bindings. **Enable Target Focus** still defaults off.\n### Installation and upgrade\n**Requires BepInEx 5.** BepInEx Configuration Manager is recommended for configuring settings in-game.\n1. Close Nuclear Option and remove older copies of Ace Option and any conflicting camera mods.\n2. Download **AceOption-1.0.2.zip** from this release and extract it to a temporary folder.\n3. Copy **only the extracted `BepInEx` folder** into the Nuclear Option game folder, merging it with the existing folder.\n4. Confirm the plugin is at `BepInEx/plugins/AceOption/AceOption.dll`.\nExisting settings and action bindings carry over. The config path remains `BepInEx/config/Thabuki.NuclearOption.AceOption.cfg`. Keep the included README, guide and license notices with your extracted download. Use the attached ZIP to install the mod; the automatic **Source code** archives contain repository files.\n### ",
+          "published_at": "2026-11-13T09:43:56Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "qUxCYtBfWXRBMJsw0BAbONsie8QN4pxvdyqmLDiirlWbvG2ovpg6g56NTN+V6zpSA9ilO7rGREPvjn1RpCQ9CA=="
+        }
+      }
+    },
+    "14": {
+      "name": "AGR-31 Tenpin",
+      "author": "mosdef31",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "agr31tenpin",
+      "category": "Weapons",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Air launched saturation rocket artillery, in a light 7 tube pod and a heavy 19 tube pod. An unguided 90 mm rocket, 12 to 15 km lofted, rippling at 0.08 s so six pods put 42 rounds in the air in about three seconds or 114 in about nine. Counter SHORAD from standoff, with light anti armour on a direct hit. Draws its own weapon HUD: an artillery mode with ground designation, predicted impact, salvo footprint and a release cue, and a direct mode with a continuously computed impact point. Carried by the A-19, SAH-46 Chicane, UH-90 Ibis, T/A-30 Compass and VT-7 Vagrant. Requires Blueprinter. The asset bundle ships inside the DLL, so it is one file.",
+      "icon": "https://raw.githubusercontent.com/mosdef31/NO-AGR-31-Tenpin/main/images/a19-loadout-sunflare.jpg",
+      "screenshots": [
+        "https://raw.githubusercontent.com/mosdef31/NO-AGR-31-Tenpin/main/images/a19-loadout-sunflare.jpg",
+        "https://raw.githubusercontent.com/mosdef31/NO-AGR-31-Tenpin/main/images/salvo-head-on.jpg",
+        "https://raw.githubusercontent.com/mosdef31/NO-AGR-31-Tenpin/main/images/firing-run-mountain.jpg",
+        "https://raw.githubusercontent.com/mosdef31/NO-AGR-31-Tenpin/main/images/wing-salvo-firing.jpg",
+        "https://raw.githubusercontent.com/mosdef31/NO-AGR-31-Tenpin/main/images/climb-motor-lit.jpg"
+      ],
+      "published_at": "2026-12-29T14:43:00Z",
+      "updated_at": "2026-11-03T23:16:57Z",
+      "versions": {
+        "1.4.0": {
+          "download_url": "https://github.com/mosdef31/NO-AGR-31-Tenpin/releases/download/v1.4.0/TenpinMod.dll",
+          "sha256": "05200d8e7916bc6fe8bf20197cd181e729253b61a36f1ba2e7ae2286fac0fee9",
+          "size_bytes": 24649728,
+          "game_version": "0.34.2",
+          "dependencies": [
+            "com.nikkorap.blueprinter"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "**Two heavy rockets, the AGR-80 and AGR-80C, and the AH-31 Kukri helicopter.**\nEverything below is what changed since 1.3.0.\n## AGR-80 and AGR-80C\nTwo 340 mm heavy rockets, each fired from its own launch tube. The tube stays on the pylon\nafter the shot. They come as one tube or two side by side, and go wherever the AGR-51\nStrike goes.\n- **AGR-80:** a short hard boost and an inertial unit that trims the arrival. One round is\nenough for a building or a parked group.\n- **AGR-80C:** the same rocket with a cluster head. It opens short of the aim point and\nreleases twelve darts that each pick a vehicle near it.\n## AH-31 Kukri\nThe AH-31 Kukri, from the AH-31 Kukri helicopter mod, now carries the Tenpin pods and the\nAGR-51 Strike on its inner and outer pylons, wherever it already takes the AGR-24 Kingpin.\nThe AGR-80 rockets are not offered on it. Without the helicopter mod installed, nothing\nchanges.\n## Installing\n**Requires** Nuclear Option 0.34 or newer, BepInEx, and Blueprinter.\n1. Delete the whole `BepInEx/plugins/RocketPod/` folder. Do not write over it.\n2. Put `TenpinMod.dll` in `BepInEx/plugins/RocketPod/`.\n3. That is all. Everything the mod needs is inside the one file.\n## Security assurance\nA link with scan results from VirusTotal for transparency purposes : **https://www.virustotal.com/gui/file/05200d8e7916bc6fe8bf20197cd181e729253b61a36f1ba2e7ae2286fac0fee9?nocache=1**",
+          "published_at": "2026-11-03T23:16:57Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "SuKp/V+gIozgVEdKefroGl7hnhF34CQgv/U019M3GRcpChFsuSgTgW5iCca6Dqf9w/8d/9Q5cx/qGdV4WUA1CQ=="
+        },
+        "1.3.0": {
+          "download_url": "https://github.com/mosdef31/NO-AGR-31-Tenpin/releases/download/v1.3.0/TenpinMod.dll",
+          "sha256": "2ce78e5ae8fbe288b0ace2a7640cc206292c58de2da4a07e408679128d9d0967",
+          "size_bytes": 21812224,
+          "game_version": "0.34.2",
+          "dependencies": [
+            "com.nikkorap.blueprinter"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "# AGR-31 Tenpin 1.3.0\n**A cleaner 18x pod and a much shorter settings menu.** Nothing about how the weapon\nflies has changed.\n## The 18x pod is cleaner\nThe grime and soot on the outer body are down to half of what they carried in 1.2.4.\nWhere the dirt sits has not changed at all, only how much of it lands: the staining is\nstill around the tube mouths, along the seams and dragged back with the airflow, and it\nis still the strongest thing on the store. It just reads as a serviced weapon now rather\nthan a neglected one.\n## Three effects settings are gone, and nothing looks different\nSilly effects, Realistic plume and Nozzle fire seconds have been removed and locked at\nexactly what they have always shipped as: the cyan effects off, the reshaped plume on,\nand the exhaust fire cutting 0.2 seconds after launch. Those were exposed while testing\nand forgotten.\n## Four diagnostic settings instead of twelve, and a shorter menu\nThe twelve diagnostic toggles have become four, and they are all off by default. Two sit\nat the bottom of the settings list where you can find them when a bug report needs them:\n- **Diagnostics** writes what the mod loaded, which pods went onto which aircraft, and\nhow each store was assembled.\n- **ShotTrace** reports what happened on each shot, yours and the AI's.\nThe genuinely advanced settings, the fin timings and the sea backstop, are untouched and\nstill behind the Advanced checkbox.\n## Installing\n**Requires** Nuclear Option 0.34 or newer, BepInEx, and Blueprin",
+          "published_at": "2026-09-08T07:05:54Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "svKDV7pk0qDwEtS3m+xbcIeueJqIVNuJQOQN1IgRN3CwitlN6U1ENkpV9mkN37OKlHZgCxh6bj+sn5HWbpBABQ=="
+        }
+      }
+    },
+    "15": {
+      "name": "AI Aircraft Limit",
+      "author": "9138noms",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aiaircraftlimit",
+      "category": "Scripts",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Increase the maximum active AI aircraft per faction. Extends mission editor slider up to 128 and optionally overrides the limit at runtime.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T14:43:00Z",
+      "updated_at": "2026-02-14T11:34:08Z",
+      "versions": {
+        "1.1.0": {
+          "download_url": "https://github.com/9138noms/NuclearOption-AIAircraftLimit/releases/download/v1.1.0/AIAircraftLimit-v1.1.0.zip",
+          "sha256": "bf6b3a601a56d333bd2293d699aa9155be7bb0624e38ca951e06732ff39da772",
+          "size_bytes": 3948,
+          "game_version": "0.32",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "## AI Aircraft Limit\nIncrease the maximum active AI aircraft per faction beyond the default slider limit (16).\n### Features\n- Extends mission editor slider max (default: up to 128)\n- Optional runtime override to force a specific limit for all factions\n- Works in singleplayer, hosting multiplayer — clients don't need the mod\n### Installation\n1. Install [BepInEx 5.x](https://github.com/BepInEx/BepInEx)\n2. Place `AIAircraftLimit.dll` in `BepInEx/plugins/`\n3. Launch the game — config file is generated at `BepInEx/config/com.noms.aiaircraftlimit.cfg`\n### Configuration\n| Setting | Default | Description |\n|---|---|---|\n| `SliderMax` | 128 | Mission editor slider maximum value |\n| `OverrideLimit` | 0 | If > 0, forces all factions to this limit. 0 = use mission setting |\n### Usage\n- Open mission editor → faction settings → AI Aircraft Limit slider now goes up to 128\n- Or set `OverrideLimit` in config to force a value without editing missions\n### Performance Note\nMore AI aircraft = more CPU load. Recommended limits based on hardware:\n- Mid-range CPU (Ryzen 5 5600X): ~24-32 per faction\n- High-end CPU: ~48 per faction\n- Unity is largely single-threaded for game logic — total CPU % may look low while individual cores are maxed\n### Compatibility\n- Nuclear Option (latest version)\n- BepInEx 5.x\n- Singleplayer & Multiplayer (host only)",
+          "published_at": "2026-02-14T11:34:08Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "iENNrN5XFMekuZZabGcu8wPA5/C0OtCkKkcKGq8VlLLJV1AkaV2v9qepnHMZeW/Sc8wrODxv/4O120J+wZicCw=="
+        }
+      }
+    },
+    "16": {
+      "name": "Aircraft Ignition Switch",
+      "author": "Patty5 Games",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aircraftignitionhold",
+      "category": "Vehicles",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Manually shut down a parked aircraft or restart ignition using a customizable keyboard shortcut (End by default). No throttle-axis or automatic shutdown.",
+      "icon": "https://raw.githubusercontent.com/Patty5-Games/AircraftIgnitionSwitch/main/Artwork/Poster.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/Patty5-Games/AircraftIgnitionSwitch/main/Artwork/Poster.png"
+      ],
+      "published_at": "2026-12-29T14:43:00Z",
+      "updated_at": "2026-12-23T02:29:02Z",
+      "versions": {
+        "0.2.1": {
+          "download_url": "https://github.com/Patty5-Games/AircraftIgnitionSwitch/releases/download/v0.2.1/AircraftIgnitionHold.dll",
+          "sha256": "d9e7a84e89be951030e9210153f91544f32bd60883805c6da8e13073703717c9",
+          "size_bytes": 9728,
+          "game_version": "0.35",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "**Press End. End the flight.**\nManually shut down after landing or restart ignition at the press of a key. No HOTAS, throttle holds, or automatic timers.\n## What’s new\n- Fixed the parked-aircraft shutdown check.\n- Default shortcut: **End**; configurable in the BepInEx config.\n- Added shutdown shortcut requires native landed detection, extended gear and speed at or below 2.5 m/s.\n- Engine restart remains available while piloting.\n## Downloads\n- **AircraftIgnitionSwitch_Install_v0.2.1.zip** — extract into the game folder, merging BepInEx.\n- **AircraftIgnitionHold.dll** — manual installation or NOMNOM.\nRequires compatible BepInEx. Tested in Nuclear Option 0.35 with BepInEx 5.4.23.4. See the README for keybind configuration, limitations and complete source. Local shutdown/restart verified; multiplayer and every aircraft have not been independently tested.\nBy Patty5 Games. MIT-licensed source, developed with substantial AI assistance.",
+          "published_at": "2026-12-23T02:29:02Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "RNz5wlFZVXnQTJB9spReJ9WjAVOMKOECLKCQ1P6o96yO+Io8uewZtO7jqawT2LXcYf1VBjMLdj+Yc0dAJMGqBw=="
+        }
+      }
+    },
+    "17": {
+      "name": "Aircraft Low-Altitude Jet Water Spray",
+      "author": "yoururb",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aircraftwaterspray",
+      "category": "Vehicles",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Adds a continuous foaming jet-wash surface trail with a rounded V-bow directly beneath low-flying aircraft over water, paired with altitude-responsive 3D exhaust rooster-tail mist and bank-aware wingtip-vortex spray curtains. Works over the ocean and elevated lakes while automatically stopping over land and carrier decks. Client-side only; toggleable in-flight with F11. Created with substantial AI assistance.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T14:43:00Z",
+      "updated_at": "2026-12-27T11:20:08Z",
+      "versions": {
+        "1.3.2": {
+          "download_url": "https://github.com/yoururb/NuclearOption-AircraftWaterSpray/releases/download/v1.3.2/AircraftWaterSpray-1.3.2.zip",
+          "sha256": "558ea98ccf720d4795ef0102df95aa3233e8de159709a3708278073fdac74160",
+          "size_bytes": 23062,
+          "game_version": "0.35",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "Initial NOMNOM-ready release for Nuclear Option 0.35 (BepInEx 5).\n### Highlights\n- Continuous procedural water-surface foaming trail ribbon with a smooth, corner-free rounded V-bow directly beneath the aircraft and soft leading-edge alpha fade (~13% of trail length).\n- Altitude-responsive 3D jet-blast rooster-tail mist that rises above the aircraft's altitude on ultra-low sea-skimming passes.\n- Bank-aware twin wingtip-vortex spray curtains.\n- Open-water aware (ocean & elevated lakes; stops cleanly over land, runways, bridges, and carrier decks) and FloatingOrigin-safe (`Datum.origin`).\n- In-flight toggle with `F11` (configurable).\n### AI Assistance Disclosure\nThis mod was created with substantial generative and agentic AI assistance (C# source code, procedural foam texture, build scripts, and packaging).",
+          "published_at": "2026-12-27T11:20:08Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "8pT4imTOdeCB63Nm7gnO9sL79ONNbd8pYeyX0Od8dbMFuPww+AB0ygkiZxxoaBD1Xjdxlv/sRb95VYB0YLwoBQ=="
+        }
+      }
+    },
+    "18": {
+      "name": "Aircraft Waypoints + Camera Trail",
+      "author": "9138noms",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aircraftwaypoints",
+      "category": "Vehicles",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Waypoint navigation system for aircraft with camera trail visualization. Create, save, and follow flight paths in the mission editor.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T14:43:00Z",
+      "updated_at": "2026-09-12T04:07:37Z",
+      "versions": {
+        "2.1.7": {
+          "download_url": "https://github.com/9138noms/NuclearOption-AircraftWaypoints/releases/download/v2.1.7/AircraftWaypoints.zip",
+          "sha256": "4fc1691684328f39ff6b5e48d1271b150054e336c3e3ce4b2094c2c6b2171d7d",
+          "size_bytes": 25877,
+          "game_version": "0.32",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "## v2.1.7 — Nuclear Option 0.34 compatibility\nThis release makes the mod work again on **0.34**. Two separate things had broken it:\n### 1. Rebuilt against the 0.34 assembly\n`SavedUnit.UniqueName` changed from a field to a property in 0.34. The old binary threw `MissingFieldException` at every place that read it — spawn auto-assign, load, the Aircraft/Camera tabs and the waypoint markers — and the mod swallowed the error, so it loaded fine and then silently did nothing.\n### 2. Harmony patches were being removed at startup\nNuclear Option destroys the BepInEx manager GameObject during its first scene load. That ran the plugin's `OnDestroy`, which called `harmony.UnpatchSelf()`, so every patch was removed a few frames after being applied. Nothing is unpatched any more, and config values are no longer read through the (destroyed) plugin instance — `ArrivalRadius`, `TurnSmoothness` and `ToggleKey` from the cfg file are now actually used.\n### 3. Aircraft no longer peel off to an airbase mid-route\nThe AI switches to its landing state after 15 seconds without a target. While a route is being flown that timer is held at zero. Low-fuel landing behaviour is unchanged.\n### Also\n- Routes assigned in the mission editor are now linked to the live aircraft every second, whichever way the aircraft was spawned (the editor's spawn path never calls `Spawner.AfterSpawn`).\n- Route assignments are saved as soon as they change, not only when the mission is saved — previously an assignment made after ",
+          "published_at": "2026-09-12T04:07:37Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "+mFqwxl05BLrk6h2BtgXJPx04aEpFBUWA1lmgZcD5pb8djmo5CrJNppwuZRhRM0W/5rkh+KKxjj/t/Dy8GDHBQ=="
+        },
+        "2.1.0": {
+          "download_url": "https://github.com/9138noms/NuclearOption-AircraftWaypoints/releases/download/v2.1.0/AircraftWaypoints.zip",
+          "sha256": "a5cd630b9ad52f8b74c98fd4a206afe44b90132735ad621fd6ceedb9974bf571",
+          "size_bytes": 24251,
+          "game_version": "0.32",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "## What's New in v2.1.0\n### Save/Load Fix\n- Fixed save/load — routes now properly save and load as JSON\n- Routes are re-linked to spawned aircraft immediately on load\n### Removed\n- Auto Refuel feature removed (was non-functional)\n### UI\n- Added hint text explaining AGL and Raw options\n---\n## Usage Guide\n### Getting Started\n1. Press **F5** to open the waypoint UI\n2. Use tabs: **Aircraft** | **Routes** | **Camera** | **Save/Load**\n### Creating Routes\n1. Go to the **Routes** tab\n2. Click **+ New Route** to create a route\n3. Add waypoints via **Click Map** (click terrain) or **At Camera** (current camera position)\n4. Or use **Record Camera** to auto-place waypoints while flying the camera\n### Route Options\n- **AGL** — Altitude is measured above ground level (terrain-relative), not sea level\n- **Raw** — Disables terrain avoidance for exact path following. Use for cinematic low-altitude runs\n- **AGL + Raw combo** is recommended for terrain-hugging flights\n### Assigning Routes to Aircraft\n1. Go to the **Aircraft** tab\n2. Select an AI aircraft from the list\n3. Choose a route to assign\n4. Set **R** (Right) / **U** (Up) / **F** (Forward) offset values for formation spacing\n- Example: R:50 spreads 50m to the right, U:10 raises 10m higher, F:-100 trails 100m behind\n### Camera Cinematic System\n1. Go to the **Camera** tab\n2. Create a camera route, add waypoints with **Add At Camera**\n3. Set **LookAt** to track a unit, or **Auto-Speed** to match unit velocity\n4. Use playback controls to pre",
+          "published_at": "2026-02-23T04:53:43Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "PApTESgpdIvXzyPhYKW/lusi1XAy3IJVLzxmsKzZAPK1SkE37ib1QmgErUVBksMeMbZMhzoyJMWhFyQsoKfhAQ=="
+        }
+      }
+    },
+    "19": {
+      "name": "Air Spawn",
+      "author": "mosdef31",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "airspawnmod",
+      "category": "Scripts",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Spawns your aircraft in the air at a configurable altitude and airspeed instead of on the hangar floor. Supports per-aircraft presets and speed unit selection (m/s, km/h, mph, kt).",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T14:43:00Z",
+      "updated_at": "2026-08-08T20:12:43Z",
+      "versions": {
+        "1.2.0": {
+          "download_url": "https://github.com/mosdef31/NOAS/releases/download/v1.2.0/AirSpawnMod.dll",
+          "sha256": "fcc5646795df7ed910632fb8a016cb0b6ebe9e425f63f301a58297a70881dc49",
+          "size_bytes": 35328,
+          "game_version": "0.34.2",
+          "dependencies": [
+            "BepInEx.ConfigurationManager"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "*v1.2.0*\nNo compatibility changes — still Nuclear Option 0.34+, same as v1.1.0. Settings carry over.\n- **Heading override.** Spawn facing an absolute compass heading (0-360°, north-referenced) instead of always the runway's own heading. Off by default.\n- **Position offset.** Spawn offset from the hangar along/across the runway, in metres. Applied independently of any heading override.\n- **Scenario presets.** Press **LeftAlt+K** while flying to capture your aircraft's exact position, heading and airspeed as a named scenario. Pick one from the new **Selected Scenario** dropdown, or step through them with **LeftAlt+S**, to spawn there instead of the runway — for jumping straight into a specific intercept or approach without dialling in numbers by hand.\nConfirmed in game: heading override, position offset, and scenario capture/select all fly as designed.",
+          "published_at": "2026-08-08T20:12:43Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "U552weu/yP/OWhN0gxKuAaeEfBIYLe1Ggvgiho7rol2m7B6kysPWGU+FULB4N4yTpkrvHE1lzBD4hSjx603tDQ=="
+        },
+        "1.1.0": {
+          "download_url": "https://github.com/mosdef31/NOAS/releases/download/v1.1.0/AirSpawnMod.dll",
+          "sha256": "ae70107152735a666b547df74f80800e76a7e08585f4b8fae208be529fd5e796",
+          "size_bytes": 20992,
+          "game_version": "0.33",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "﻿*v1.1.0*\n**Requires Nuclear Option 0.34 or newer.** Stay on v1.0.0 if you are still on 0.33.x.\n- 0.34 changed a game method this mod calls (`WeaponManager.SelectAIAircraftWeapons` gained a required `Airbase` parameter). The mod now passes the hangar's own airbase, matching what the game does. Without this, spawning with the default loadout throws.\n- Build now fails with one clear message instead of dozens of errors when the game path is wrong.\nNo behaviour or config changes otherwise — settings carry over.",
+          "published_at": "2026-08-01T15:32:48Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "yjMGKUvOmPQQmvaKDRLARljSVrZIBv8CGVBj3JzXY5KnRTW57h0lnRVtUk2DMd2OJN+Z8JD+xb8I5kEqe2FrBg=="
         }
       }
     }
