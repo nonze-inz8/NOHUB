@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T03:47:42Z",
+  "updated_at": "2026-12-29T03:48:31Z",
   "latest_app_version": "2.0.0",
   "min_app_version": "1.1.0",
   "max_custom_repositories": 3,
@@ -14,12 +14,6 @@
     {
       "name": "NOMNOM Community",
       "url": "https://kopterbuzz.github.io/NOMNOM/manifest/manifest.json",
-      "is_official": false,
-      "is_enabled": true
-    },
-    {
-      "name": "test",
-      "url": "https://kopterbuzz.github.io/NOM656565NOM/manifest/manifest.json",
       "is_official": false,
       "is_enabled": true
     }
