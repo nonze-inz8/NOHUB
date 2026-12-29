@@ -130,13 +130,13 @@ namespace NOHub
 
         public Brush InlineBadgeBg => Raw.IsCore
             ? (string.Equals(CoreBadgeText, "Required", StringComparison.OrdinalIgnoreCase) ? CoreReqBg : CoreDefBg)
-            : NeutralCatBg;
+            : CategoryBg;
         public Brush InlineBadgeBorder => Raw.IsCore
             ? (string.Equals(CoreBadgeText, "Required", StringComparison.OrdinalIgnoreCase) ? CoreReqBorder : CoreDefBorder)
-            : NeutralCatBorder;
+            : CategoryBorder;
         public Brush InlineBadgeFg => Raw.IsCore
             ? (string.Equals(CoreBadgeText, "Required", StringComparison.OrdinalIgnoreCase) ? CoreReqFg : CoreDefFg)
-            : NeutralCatFg;
+            : CategoryFg;
 
         public string AuthorLine => Raw.IsCore
             ? $"Official Core  ·  by {Raw.Author}"
@@ -775,14 +775,14 @@ namespace NOHub
             {
                 Owner = this
             };
-            ModalDimOverlay.Visibility = Visibility.Visible;
+            SetModalBackdrop(true);
             try
             {
                 dlg.ShowDialog();
             }
             finally
             {
-                ModalDimOverlay.Visibility = Visibility.Collapsed;
+                SetModalBackdrop(false);
             }
         }
 
@@ -1955,14 +1955,14 @@ namespace NOHub
                 Owner = this
             };
             activeDetailDialog = dlg;
-            ModalDimOverlay.Visibility = Visibility.Visible;
+            SetModalBackdrop(true);
             try
             {
                 dlg.ShowDialog();
             }
             finally
             {
-                ModalDimOverlay.Visibility = Visibility.Collapsed;
+                SetModalBackdrop(false);
                 activeDetailDialog = null;
             }
         }
@@ -2573,6 +2573,20 @@ namespace NOHub
             }
         }
 
+        private void SetModalBackdrop(bool active)
+        {
+            if (active)
+            {
+                ModalDimOverlay.Visibility = Visibility.Visible;
+                MainContentRoot.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 8, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance };
+            }
+            else
+            {
+                ModalDimOverlay.Visibility = Visibility.Collapsed;
+                MainContentRoot.Effect = null;
+            }
+        }
+
         private bool ShowUpdateAvailableDialog(ModInstallService.AppReleaseInfo release)
         {
             bool accepted = false;
@@ -2661,17 +2675,20 @@ namespace NOHub
             {
                 BorderBrush = (Brush)FindResource("BorderHi"),
                 BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
                 Background = (Brush)FindResource("WindowBg"),
                 Child = root
             };
-            ModalDimOverlay.Visibility = Visibility.Visible;
+            dlg.AllowsTransparency = true;
+            dlg.Background = Brushes.Transparent;
+            SetModalBackdrop(true);
             try
             {
                 dlg.ShowDialog();
             }
             finally
             {
-                ModalDimOverlay.Visibility = Visibility.Collapsed;
+                SetModalBackdrop(false);
             }
             return accepted;
         }

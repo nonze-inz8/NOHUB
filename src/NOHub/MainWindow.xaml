@@ -16,8 +16,9 @@
         <shell:WindowChrome CaptionHeight="58" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
     </shell:WindowChrome.WindowChrome>
 
-    <Border BorderBrush="{StaticResource BorderHairline}" BorderThickness="1" Background="{StaticResource WindowBg}">
+    <Border BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" Background="{DynamicResource WindowBg}">
         <Grid>
+            <Grid x:Name="MainContentRoot">
             <Grid.RowDefinitions>
                 <RowDefinition Height="58"/>
                 <RowDefinition Height="*"/>
@@ -885,13 +886,14 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
+            </Grid>
 
             <!-- Dim backdrop shown while a modal dialog is open -->
-            <Border x:Name="ModalDimOverlay" Grid.RowSpan="3" Background="#7A000000"
+            <Border x:Name="ModalDimOverlay" Background="#66000000"
                     Visibility="Collapsed" IsHitTestVisible="False"/>
 
             <!-- Startup Loading Splash (0% -> 100% + Tactical Tip) -->
-            <Border x:Name="BootSplashOverlay" Grid.RowSpan="3" Background="#0D0F11" Visibility="Visible">
+            <Border x:Name="BootSplashOverlay" Background="#0D0F11" Visibility="Visible">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Width="460">
                     <Image Source="pack://application:,,,/Assets/logo.png" Width="96" Height="96"
                            HorizontalAlignment="Center" Margin="0,0,0,18" RenderOptions.BitmapScalingMode="HighQuality"/>

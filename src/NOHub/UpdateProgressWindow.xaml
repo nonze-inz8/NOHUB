@@ -4,12 +4,13 @@
         Title="Updating NOHub"
         Width="390" Height="218"
         WindowStyle="None" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="True"
-        Background="{StaticResource WindowBg}" Foreground="{StaticResource TextPrimary}"
+        Foreground="{StaticResource TextPrimary}"
         FontFamily="Segoe UI Variable Display, Segoe UI"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
-    <Border Background="{StaticResource WindowBg}" BorderBrush="{StaticResource BorderHi}" BorderThickness="1" CornerRadius="0">
+    <Border Background="{DynamicResource WindowBg}" BorderBrush="{DynamicResource BorderHi}" BorderThickness="1" CornerRadius="14">
         <StackPanel VerticalAlignment="Center" Margin="32,24">
             <Image Source="pack://application:,,,/Assets/logo.png" Width="56" Height="56"
                    HorizontalAlignment="Center" Margin="0,0,0,10" RenderOptions.BitmapScalingMode="HighQuality"/>

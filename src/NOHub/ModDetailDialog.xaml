@@ -107,7 +107,26 @@
                                         <TextBlock Style="{StaticResource IconText}" Text="&#xE76B;" FontSize="12"/>
                                     </Button>
                                     <Border Grid.Column="1" Background="#0D0F11" BorderBrush="#262A30" BorderThickness="1" CornerRadius="6" Height="255" ClipToBounds="True">
-                                        <Image x:Name="MainScreenshotImg" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        <Grid>
+                                            <Image x:Name="MainScreenshotImg" Stretch="Uniform" Cursor="Hand"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                                   MouseLeftButtonUp="MainScreenshot_Click"/>
+                                            <Button x:Name="ExpandShotBtn" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                    Margin="0,8,8,0" Width="28" Height="28" Cursor="Hand"
+                                                    ToolTip="Fullscreen (scroll to zoom)" Click="ExpandShot_Click"
+                                                    Background="#AA121518" BorderBrush="#44FFFFFF" BorderThickness="1">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
+                                                            <TextBlock Text="&#xE740;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                                       FontSize="13" Foreground="#F3F4F6"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+                                        </Grid>
                                     </Border>
                                     <Button x:Name="NextShotBtn" Grid.Column="2" Style="{StaticResource HeaderIconBtn}" VerticalAlignment="Center" Margin="6,0,0,0" Click="NextShot_Click">
                                         <TextBlock Style="{StaticResource IconText}" Text="&#xE76C;" FontSize="12"/>

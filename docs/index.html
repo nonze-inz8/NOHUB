@@ -151,13 +151,13 @@
       border-color: #fb923c;
     }
     .btn.green {
-      background: #0d6e4e;
-      border-color: #14855f;
+      background: var(--accent);
+      border-color: #f97316;
       color: #fff;
     }
     .btn.green:hover {
-      background: #10825c;
-      border-color: #18a173;
+      background: var(--accent-hover);
+      border-color: #fb923c;
     }
     .btn svg { width: 14px; height: 14px; fill: currentColor; flex-shrink: 0; }
 
@@ -1320,6 +1320,29 @@
     [data-theme="light"] .cdd-opt:hover { background: #f2f4f7; color: var(--text); }
     [data-theme="light"] .modal { background: #ffffff; }
     [data-theme="light"] .site-footer { background: #eef0f4; }
+    /* Badge baseline fix & silky-smooth transitions */
+    .tag, .badge, .cat-badge, .core-badge, .ver-badge {
+      font-family: var(--sans);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    .card, .btn, .cat-item, .cdd-btn, .modal-tab {
+      transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .backdrop.open .modal {
+      animation: modalSmoothIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes modalSmoothIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
   </style>
 </head>
 <body>

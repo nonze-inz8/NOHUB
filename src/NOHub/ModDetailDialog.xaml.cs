@@ -78,10 +78,10 @@ namespace NOHub
                 CoreBadge.Visibility = Visibility.Visible;
                 CoreBadgeText.Text = string.IsNullOrWhiteSpace(mod.CoreBadge) ? "Core" : mod.CoreBadge;
             }
-            // Keep category badge neutral gray (matching website & catalog cards)
-            CategoryBadgeBorder.Background = new SolidColorBrush(Color.FromRgb(0x20, 0x24, 0x2A));
-            CategoryBadgeBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x34, 0x3D));
-            ModCategoryBadge.Foreground = new SolidColorBrush(Color.FromRgb(0xB8, 0xBF, 0xC9));
+            // Restore colored category badge matching website
+            CategoryBadgeBorder.Background = CatalogCardVm.GetCategoryBrush(mod.Category, 0x26, 0xE8, 0x63, 0x1A, isBg: true);
+            CategoryBadgeBorder.BorderBrush = CatalogCardVm.GetCategoryBrush(mod.Category, 0x66, 0xE8, 0x63, 0x1A);
+            ModCategoryBadge.Foreground = CatalogCardVm.GetCategoryBrush(mod.Category, 0xFF, 0xFB, 0x92, 0x3C, isFg: true);
 
             ModAuthorLine.Text = mod.IsCore
                 ? $"by {mod.Author}  ·  Official Core  ·  {record.Stats.DownloadsTotal:N0} downloads"
@@ -439,11 +439,22 @@ namespace NOHub
             }
         }
 
-        private static readonly System.Net.Http.HttpClient MediaHttp = new() { Timeout = TimeSpan.FromSeconds(15) };
+        private static readonly System.Net.Http.HttpClient MediaHttp = CreateMediaHttp();
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, BitmapImage> GlobalImageCache = new(StringComparer.OrdinalIgnoreCase);
+
+        private static System.Net.Http.HttpClient CreateMediaHttp()
+        {
+            var c = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("NOHub/2.0");
+            return c;
+        }
 
         private async System.Threading.Tasks.Task<BitmapImage> LoadBitmapAsync(string url, int decodeWidth)
         {
             if (!IsSafeHttps(url)) return null;
+            string cacheKey = $"{decodeWidth}|{url}";
+            if (GlobalImageCache.TryGetValue(cacheKey, out var cached))
+                return cached;
             try
             {
                 byte[] bytes = await MediaHttp.GetByteArrayAsync(url);
@@ -457,12 +468,128 @@ namespace NOHub
                 bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
                 bmp.EndInit();
                 if (bmp.CanFreeze) bmp.Freeze();
+                if (GlobalImageCache.Count < 160)
+                    GlobalImageCache.TryAdd(cacheKey, bmp);
                 return bmp;
             }
             catch
             {
                 return null;
             }
+        }
+
+        private void MainScreenshot_Click(object sender, MouseButtonEventArgs e) => OpenScreenshotLightbox(currentShotIdx);
+        private void ExpandShot_Click(object sender, RoutedEventArgs e) => OpenScreenshotLightbox(currentShotIdx);
+
+        private void OpenScreenshotLightbox(int startIdx)
+        {
+            if (screenshots.Count == 0) return;
+            int idx = (startIdx + screenshots.Count) % screenshots.Count;
+
+            var lb = new Window
+            {
+                Owner = this,
+                Title = "Screenshot Preview",
+                WindowStyle = WindowStyle.None,
+                WindowState = WindowState.Maximized,
+                ResizeMode = ResizeMode.NoResize,
+                AllowsTransparency = true,
+                Background = new SolidColorBrush(Color.FromArgb(0xEC, 0x0A, 0x0C, 0x0F)),
+                Topmost = true
+            };
+
+            var img = new Image { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+            var scale = new ScaleTransform(1, 1);
+            var pan = new TranslateTransform(0, 0);
+            var tg = new TransformGroup();
+            tg.Children.Add(scale);
+            tg.Children.Add(pan);
+            img.RenderTransformOrigin = new Point(0.5, 0.5);
+            img.RenderTransform = tg;
+
+            bool dragging = false;
+            Point dragStart = default;
+            double panStartX = 0, panStartY = 0;
+
+            void ResetZoom() { scale.ScaleX = 1; scale.ScaleY = 1; pan.X = 0; pan.Y = 0; }
+
+            async void LoadLbShot(int i)
+            {
+                idx = (i + screenshots.Count) % screenshots.Count;
+                ResetZoom();
+                if (shotCache[idx] != null) img.Source = shotCache[idx];
+                var hi = await LoadBitmapAsync(screenshots[idx], 1920);
+                if (hi != null) img.Source = hi;
+            }
+
+            var grid = new Grid { ClipToBounds = true };
+            grid.Children.Add(img);
+
+            grid.MouseWheel += (_, e) =>
+            {
+                double next = Math.Clamp(scale.ScaleX + (e.Delta > 0 ? 0.25 : -0.25), 1.0, 5.0);
+                scale.ScaleX = next;
+                scale.ScaleY = next;
+                if (next <= 1.01) { pan.X = 0; pan.Y = 0; }
+            };
+            grid.MouseLeftButtonDown += (_, e) =>
+            {
+                if (e.ClickCount == 2) { ResetZoom(); return; }
+                if (scale.ScaleX > 1.01)
+                {
+                    dragging = true;
+                    dragStart = e.GetPosition(grid);
+                    panStartX = pan.X;
+                    panStartY = pan.Y;
+                    grid.CaptureMouse();
+                }
+            };
+            grid.MouseMove += (_, e) =>
+            {
+                if (!dragging) return;
+                var cur = e.GetPosition(grid);
+                pan.X = panStartX + (cur.X - dragStart.X);
+                pan.Y = panStartY + (cur.Y - dragStart.Y);
+            };
+            grid.MouseLeftButtonUp += (_, _) =>
+            {
+                if (!dragging) return;
+                dragging = false;
+                grid.ReleaseMouseCapture();
+            };
+
+            var closeBtn = new Button
+            {
+                Content = "✕",
+                Width = 38, Height = 38, FontSize = 16,
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 18, 18, 0),
+                Style = (Style)FindResource("SecondaryBtn")
+            };
+            closeBtn.Click += (_, _) => lb.Close();
+            grid.Children.Add(closeBtn);
+
+            if (screenshots.Count > 1)
+            {
+                var prevBtn = new Button { Content = "‹", Width = 42, Height = 56, FontSize = 24, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 0, 0), Style = (Style)FindResource("SecondaryBtn") };
+                prevBtn.Click += (_, _) => LoadLbShot(idx - 1);
+                var nextBtn = new Button { Content = "›", Width = 42, Height = 56, FontSize = 24, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 18, 0), Style = (Style)FindResource("SecondaryBtn") };
+                nextBtn.Click += (_, _) => LoadLbShot(idx + 1);
+                grid.Children.Add(prevBtn);
+                grid.Children.Add(nextBtn);
+            }
+
+            lb.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Escape) lb.Close();
+                else if (e.Key == Key.Left && screenshots.Count > 1) LoadLbShot(idx - 1);
+                else if (e.Key == Key.Right && screenshots.Count > 1) LoadLbShot(idx + 1);
+            };
+
+            lb.Content = grid;
+            LoadLbShot(idx);
+            lb.ShowDialog();
         }
 
         private async System.Threading.Tasks.Task LoadIconAsync(string url)
