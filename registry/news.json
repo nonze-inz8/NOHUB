@@ -1,6 +1,50 @@
 {
-  "updated_at": "2026-12-29T22:52:03Z",
+  "updated_at": "2026-12-30T01:51:11Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "f4phantommod",
+      "name": "Molly's F-4E Phantom II",
+      "author": "molly (mon22144)",
+      "version": "1.5.1",
+      "category": "Vehicles",
+      "changelog": "air brake fix damage model bug fix",
+      "timestamp": "2026-12-30T01:51:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "littleowl.groundzero",
+      "name": "Ground Zero Infantry + Little Owl",
+      "author": "Talon-One-Fighter-Squadron",
+      "version": "1.2.0.18",
+      "category": "Vehicles",
+      "changelog": "> [!WARNING] > **Multiplayer is experimental.** Expect bugs and possible disconnects. Start with a two-player, Steam-hosted session and back up your missions. Everyone must install the same ZIP below, including anyone on an earlier 1.2.0.18 preview. Dedicated servers, direct IP, high latency and larger groups remain unverified. **[Download the install…",
+      "timestamp": "2026-12-30T01:51:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "uiplus",
+      "name": "UI Plus",
+      "author": "AstroKylo1",
+      "version": "0.6.0",
+      "category": "UI/HUD",
+      "changelog": "**For Nuclear Option 0.35 or later.** Recommended for everyone on 0.5.0, especially if modded planes spawned with 0% fuel or UI Plus only worked in the main menu. **Install:** extract `UIPlus.zip` into your Nuclear Option game folder (the one with `NuclearOption.exe`); it unpacks to `BepInEx/plugins/UIPlus`. Your settings, layouts and presets are kept. **Using WSO Yappinator?** It is now built in. Version 2.1.6 and older stay silent on game 0.35, so you can delete that mod…",
+      "timestamp": "2026-12-30T01:51:11Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "vg31_manticore",
+      "name": "VG-31 Manticore",
+      "author": "Overlord9S",
+      "version": "1.0.23",
+      "category": "Vehicles",
+      "changelog": "- The IRM-V Viper hits harder: its warhead is 14 kg instead of 8. In tests on an attack helicopter, one burst 5 m away was usually enough to bring it down; the old warhead usually needed three. - The Viper keeps its speed better after its motor stops, so it gets to far targets sooner: a jet flying towards you from 16 km away is hit after about 12 seconds instead of 16. **Feedback:** tell me what you think: [report a problem or suggest an…",
+      "timestamp": "2026-12-30T01:51:11Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",
