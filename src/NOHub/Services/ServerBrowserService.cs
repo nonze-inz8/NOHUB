@@ -1052,7 +1052,7 @@ namespace NOHub.Services
             try
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, NosmrDownloadUrl);
-                req.Headers.TryAddWithoutValidation("User-Agent", "NOHub/2.2.0");
+                req.Headers.TryAddWithoutValidation("User-Agent", "NOHub/2.2.1");
                 using var resp = await Http.SendAsync(req);
                 resp.EnsureSuccessStatusCode();
                 byte[] bytes = await resp.Content.ReadAsByteArrayAsync();

@@ -1862,14 +1862,29 @@ namespace NOHub
                     ProfileToggleBtn.IsChecked = false;
                     if (!isActive)
                     {
-                        ModInstallService.ApplyProfile(captured, config.GameDir);
+                        bool disableUnmanaged = false;
+                        var unmanaged = ModInstallService.GetUnmanagedEnabledMods(captured, config.GameDir);
+                        if (unmanaged.Count > 0)
+                        {
+                            string sample = string.Join("\n• ", unmanaged.Take(8).Select(u => u.Name));
+                            if (unmanaged.Count > 8) sample += $"\n• ...and {unmanaged.Count - 8} more";
+                            disableUnmanaged = ConfirmDarkDialog(
+                                "Unmanaged Mods Found",
+                                $"Profile '{captured}' does not track {unmanaged.Count} manually installed/unmanaged mod(s):\n• {sample}\n\nKeep them enabled (recommended) or disable them?",
+                                "Disable Unmanaged",
+                                "Keep Enabled",
+                                "DangerRed");
+                        }
+                        ModInstallService.ApplyProfile(captured, config.GameDir, disableUnmanaged: disableUnmanaged, reason: "UserSwitchProfile");
                         hasUnsavedProfileChanges = false;
                         UpdateSaveProfileButton();
                         RefreshProfilesCombo();
                         UpdateEnvironmentBadges();
                         RefreshInstalled();
                         SyncCatalogInstallStates();
-                        SetStatus($"Switched to profile: {captured}");
+                        SetStatus(disableUnmanaged
+                            ? $"Switched to profile: {captured} (disabled {unmanaged.Count} unmanaged)"
+                            : $"Switched to profile: {captured} (kept manual mods enabled)");
                     }
                 };
                 ProfilePopupList.Children.Add(rowBorder);
@@ -2060,6 +2075,23 @@ namespace NOHub
             {
                 SetStatus($"Import failed: {ex.Message}", warn: true);
             }
+        }
+
+        private void RestoreDisabledMods_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(config.GameDir))
+            {
+                SetStatus("Set your game folder first", warn: true);
+                return;
+            }
+            var (restored, skipped, failed) = ModInstallService.RestoreDisabledMods(config.GameDir);
+            UpdateEnvironmentBadges();
+            RefreshInstalled();
+            SyncCatalogInstallStates();
+            if (restored == 0 && skipped == 0 && failed == 0)
+                SetStatus("No .disabled mod files found in BepInEx\\plugins");
+            else
+                SetStatus($"Restored {restored} .disabled mod(s)" + (skipped > 0 ? $", skipped {skipped} duplicate(s)" : "") + (failed > 0 ? $", {failed} failed" : ""), warn: failed > 0);
         }
 
         private void OpenGameLog_Click(object sender, RoutedEventArgs e)

@@ -452,6 +452,10 @@
                                     Height="34" Padding="11,0" Margin="6,0,0,0" FontSize="11.5"
                                     ToolTip="Import a .nohubpack.json profile"
                                     Click="ImportProfile_Click"/>
+                            <Button Style="{StaticResource SecondaryBtn}" Content="Restore .disabled"
+                                    Height="34" Padding="11,0" Margin="6,0,0,0" FontSize="11.5"
+                                    ToolTip="Re-enable *.dll.disabled and *.nobp.disabled files in BepInEx\plugins (skips duplicates)"
+                                    Click="RestoreDisabledMods_Click"/>
                         </StackPanel>
                     </DockPanel>
 

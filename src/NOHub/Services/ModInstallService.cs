@@ -462,8 +462,8 @@ namespace NOHub.Services
             }
             else
             {
-                // Always restore saved profile state on launch (reverts unsaved toggles from previous session)
-                ApplyProfile(active, gameDir);
+                // Restore saved profile state on launch WITHOUT auto-disabling unmanaged/manual mods
+                ApplyProfile(active, gameDir, disableUnmanaged: false, reason: "StartupRestore");
             }
         }
 
@@ -595,7 +595,102 @@ namespace NOHub.Services
             SaveProfiles(store);
         }
 
-        public static void SetEntryEnabled(InstalledModEntry entry, bool enable, string gameDir)
+        private static void LogFileAction(string action, string reason, string fromPath, string toPath)
+        {
+            try
+            {
+                string logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NOHub");
+                Directory.CreateDirectory(logDir);
+                string logPath = Path.Combine(logDir, "file_actions.log");
+                string line = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z] {action} | reason={reason} | {fromPath} -> {toPath}{Environment.NewLine}";
+                File.AppendAllText(logPath, line);
+            }
+            catch { }
+        }
+
+        public static List<InstalledModEntry> GetUnmanagedEnabledMods(string profileName, string gameDir)
+        {
+            var result = new List<InstalledModEntry>();
+            if (string.IsNullOrWhiteSpace(gameDir)) return result;
+            var store = LoadProfiles();
+            var tracked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (store.ProfilesV2.TryGetValue(profileName, out var def) && def.Mods != null)
+            {
+                foreach (var r in def.Mods)
+                    if (!string.IsNullOrWhiteSpace(r.ModId)) tracked.Add(r.ModId);
+            }
+            else if (store.Profiles.TryGetValue(profileName, out var legacyIds) && legacyIds != null)
+            {
+                foreach (var id in legacyIds)
+                    if (!string.IsNullOrWhiteSpace(id)) tracked.Add(id);
+            }
+
+            foreach (var entry in GetAllInstalledIncludingGameScan(gameDir))
+            {
+                if (!entry.IsCore && entry.IsEnabled && !tracked.Contains(entry.ModId))
+                    result.Add(entry);
+            }
+            return result;
+        }
+
+        public static (int restored, int skippedDuplicates, int failed) RestoreDisabledMods(string gameDir)
+        {
+            int restored = 0, skipped = 0, failed = 0;
+            if (string.IsNullOrWhiteSpace(gameDir)) return (0, 0, 0);
+            string pluginsDir = Path.Combine(gameDir, "BepInEx", "plugins");
+            if (!Directory.Exists(pluginsDir)) return (0, 0, 0);
+
+            var files = Directory.EnumerateFiles(pluginsDir, "*", SearchOption.AllDirectories)
+                .Where(f => f.EndsWith(".dll.disabled", StringComparison.OrdinalIgnoreCase)
+                         || f.EndsWith(".nobp.disabled", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            foreach (var disabled in files)
+            {
+                try
+                {
+                    string target = disabled[..^".disabled".Length];
+                    if (File.Exists(target))
+                    {
+                        skipped++;
+                        continue;
+                    }
+                    File.Move(disabled, target, false);
+                    LogFileAction("RESTORE", "UserRestoreDisabled", disabled, target);
+                    restored++;
+                }
+                catch
+                {
+                    failed++;
+                }
+            }
+
+            if (restored > 0)
+            {
+                var manifest = LoadInstalled();
+                bool changed = false;
+                foreach (var entry in manifest.Mods.Values)
+                {
+                    for (int i = 0; i < entry.Files.Count; i++)
+                    {
+                        if (entry.Files[i].EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string candidate = entry.Files[i][..^".disabled".Length];
+                            if (File.Exists(Path.Combine(gameDir, candidate)))
+                            {
+                                entry.Files[i] = candidate;
+                                entry.IsEnabled = true;
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+                if (changed) SaveInstalled(manifest);
+            }
+            return (restored, skipped, failed);
+        }
+
+        public static void SetEntryEnabled(InstalledModEntry entry, bool enable, string gameDir, string reason = "SetEntryEnabled")
         {
             if (entry == null || string.IsNullOrWhiteSpace(gameDir)) return;
             if (entry.IsCore)
@@ -616,13 +711,21 @@ namespace NOHub.Services
                         if (enable && abs.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
                         {
                             string next = abs[..^".disabled".Length];
-                            if (File.Exists(abs)) File.Move(abs, next, true);
+                            if (File.Exists(abs))
+                            {
+                                File.Move(abs, next, true);
+                                LogFileAction("ENABLE_EXT", reason, abs, next);
+                            }
                             entry.Files[i] = Path.GetRelativePath(gameDir, next);
                         }
                         else if (!enable && (abs.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || abs.EndsWith(".nobp", StringComparison.OrdinalIgnoreCase)))
                         {
                             string next = abs + ".disabled";
-                            if (File.Exists(abs)) File.Move(abs, next, true);
+                            if (File.Exists(abs))
+                            {
+                                File.Move(abs, next, true);
+                                LogFileAction("DISABLE_EXT", reason, abs, next);
+                            }
                             entry.Files[i] = Path.GetRelativePath(gameDir, next);
                         }
                     }
@@ -631,11 +734,11 @@ namespace NOHub.Services
                 entry.IsEnabled = enable;
                 return;
             }
-            SetEnabled(entry.ModId, enable, gameDir, syncProfile: false);
+            SetEnabled(entry.ModId, enable, gameDir, syncProfile: false, reason: reason);
             entry.IsEnabled = enable;
         }
 
-        public static void ApplyProfile(string profileName, string gameDir)
+        public static void ApplyProfile(string profileName, string gameDir, bool disableUnmanaged = false, string reason = "ApplyProfile")
         {
             var store = LoadProfiles();
             if (!store.ProfilesV2.TryGetValue(profileName, out var def))
@@ -661,11 +764,22 @@ namespace NOHub.Services
             var currentAll = GetAllInstalledIncludingGameScan(gameDir);
             foreach (var entry in currentAll)
             {
-                bool shouldEnable = stateMap.TryGetValue(entry.ModId, out bool savedState)
-                    ? savedState
-                    : entry.IsCore; // Non-core mods not saved as enabled in this profile MUST stay disabled
-                if (entry.IsEnabled != shouldEnable)
-                    SetEntryEnabled(entry, shouldEnable, gameDir);
+                if (stateMap.TryGetValue(entry.ModId, out bool savedState))
+                {
+                    if (entry.IsEnabled != savedState)
+                        SetEntryEnabled(entry, savedState, gameDir, reason: $"{reason}:{profileName}");
+                }
+                else if (entry.IsCore)
+                {
+                    if (!entry.IsEnabled)
+                        SetEntryEnabled(entry, true, gameDir, reason: $"{reason}:EnsureCore");
+                }
+                else if (disableUnmanaged && entry.IsEnabled)
+                {
+                    // ONLY disable unmanaged/manual mods when user explicitly confirmed it!
+                    SetEntryEnabled(entry, false, gameDir, reason: $"{reason}:UserConfirmedDisableUnmanaged");
+                }
+                // Unmanaged/manual mods stay untouched and enabled by default!
             }
         }
 
@@ -2703,7 +2817,7 @@ namespace NOHub.Services
             return synced;
         }
 
-        public static bool SetEnabled(string modId, bool enable, string gameDir, bool syncProfile = true)
+        public static bool SetEnabled(string modId, bool enable, string gameDir, bool syncProfile = true, string reason = "SetEnabled")
         {
             var manifest = LoadInstalled();
             if (!manifest.Mods.TryGetValue(modId, out var entry)) return false;
@@ -2719,13 +2833,21 @@ namespace NOHub.Services
                     if (enable && abs.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
                     {
                         string next = abs[..^".disabled".Length];
-                        if (File.Exists(abs)) File.Move(abs, next, true);
+                        if (File.Exists(abs))
+                        {
+                            File.Move(abs, next, true);
+                            LogFileAction("ENABLE", reason, abs, next);
+                        }
                         entry.Files[i] = Path.GetRelativePath(gameDir, next);
                     }
                     else if (!enable && (abs.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || abs.EndsWith(".nobp", StringComparison.OrdinalIgnoreCase)))
                     {
                         string next = abs + ".disabled";
-                        if (File.Exists(abs)) File.Move(abs, next, true);
+                        if (File.Exists(abs))
+                        {
+                            File.Move(abs, next, true);
+                            LogFileAction("DISABLE", reason, abs, next);
+                        }
                         entry.Files[i] = Path.GetRelativePath(gameDir, next);
                     }
                 }
