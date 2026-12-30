@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "next_id": 31,
-  "updated_at": "2026-12-29T22:50:09Z",
+  "next_id": 35,
+  "updated_at": "2026-12-30T03:06:40Z",
   "mods": {
     "bepinex": {
       "name": "BepInEx",
@@ -1301,6 +1301,172 @@
           "is_prerelease": false,
           "verified": true,
           "signature": "7z9HSctBvy8uWt6/9h8XDqWjJBHod+BoXW1mpAdkuObQ4YipNyUAcdruwMnNuR0TcO2Y3HcAtV3QO+ddsm5yBA=="
+        }
+      }
+    },
+    "31": {
+      "name": "Aryx Naval Expansion / NAVEX",
+      "author": "Aryx",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aryx.navex",
+      "category": "Vehicles",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Adds several new ships to the game, including battlecruisers, light carriers and supply ships.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T22:52:17Z",
+      "updated_at": "2026-12-30T03:06:40Z",
+      "versions": {
+        "1.0.5": {
+          "download_url": "https://github.com/Aryx3D/Aryx-Naval-Expansion/releases/download/1.0.5/Aryx.Naval.Expansion.1.0.5.dll",
+          "sha256": "9138bfd3c16047a283661e6773d86d568c2ae3e0ffb1d0ae0b4d12f32ba6cf73",
+          "size_bytes": 6611456,
+          "game_version": "0.35.4",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Added Prometheus-class Battlecruiser, a monstrous warship bristling with weapons that features an offensive jammer, 10-inch main gun and a 1MW laser turret. This thing is a bossfight.\n- Atlas-class Supply Ship now has custom AI to resupply other ships, staying in formation with nearby capital ships.\n- Atlas-class Supply Ship can now deploy aircraft with Naval Containers, the mass of which subtracts from the ship's onboard ammunition storage.\n- Added 120mm Mortar to the Manticore\n- Improved Atlas-class model, added well deck and made damage model far more granular. Also explodes like a nuke now.\n- Improved seakeeping on all ships\n- Added exhaust particles to ships\n- Added navlights to ships\n- Fixed wake particles being offset to the side.\n- Fixed Null Reference errors when parts of the Ironside were damaged due to the ammorack effect I was using being removed in 0.34\n- Fixed ARADs aiming for Ironside's mast rather than its radars.",
+          "published_at": "2026-12-19T07:03:36Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "D0aAi3ZjLOLan/9DhYm1HhvOZWQig6Sc8WmMfl9QlTd/ptdHyim1YLG/vSsu9FM64Ty3n4oIGmOohinbzI/ZDA=="
+        },
+        "1.0.4": {
+          "download_url": "https://github.com/Aryx3D/Aryx-Naval-Expansion/releases/download/1.0.4/Aryx.Naval.Expansion_1.0.4.dll",
+          "sha256": "7d43d38b59511baee69e5e9025b4ba6353fee8f1afe2766457e61795e8ac9eb3",
+          "size_bytes": 6912000,
+          "game_version": "0.34.2",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Updated for 0.34\n- Mod now ships as a .dll\n- Added Manticore-class Gunboat (Note: will gain a Mortar/MLRS later on to differentiate it from the Surf)\n- Fixed fire rates of ship VLS\n- Dialled in radar parameters on Andromeda\n- Andromeda can now spawn VT7\n- Expanded Atlas passive resupply radius to 1000m\n- Atlas rearm capacity is 500,000\n- Styx now fires Tuskos (much scarier)\n- Added rearmers to Ironside and Devotion\n- Note! Atlas-class naval container spawns are disabled until I fix the code as 0.34 changed ship rearm systems it runs on top of!",
+          "published_at": "2026-07-30T04:43:53Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "f9rWa+Hs5oIP5/ZkfpTmD6nh0UiOKTGwlMlTnkRnHinS5kr5SFqHYAqAhCLcBF20tBxoPy3319AJUe9tMXT/CA=="
+        }
+      }
+    },
+    "32": {
+      "name": "Aryx-RAH-72-Knockout",
+      "author": "Aryx",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aryx.rah72",
+      "category": "Vehicles",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "Adds an agile rank 0 scout and attack helicopter capable of long range reconnaissance able to triangulate ground radars, strafe tank columns and generally be the low rank eye in the sky.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T22:52:17Z",
+      "updated_at": "2026-12-30T03:06:40Z",
+      "versions": {
+        "1.1.4": {
+          "download_url": "https://github.com/Aryx3D/Aryx-RAH-72-Knockout/releases/download/1.1.4/Aryx_RAH_72_Knockout_1.1.4.dll",
+          "sha256": "7057eddb682a5f152b4285deae48a4929a163885361be47b4352a12eb22bb1b6",
+          "size_bytes": 38104064,
+          "game_version": "0.35.4",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Fixed blade blur rendering on Vulkan\n- Fixed blade blur occluding volumetric clouds\n- Fixed 0.35 joint physics issues",
+          "published_at": "2026-12-23T01:35:11Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "itGZ9BFUYJxU8RcED4/uSJRi7ipVFy1Ap8a5La88X9HUrOONgtZbWaQJM2Nddm2kGdnSu08UDitfV4yD4OSEDA=="
+        },
+        "1.1.3": {
+          "download_url": "https://github.com/Aryx3D/Aryx-RAH-72-Knockout/releases/download/1.1.3/Aryx_RAH_72_Knockout_1.1.3.dll",
+          "sha256": "9a3b747d065b356c8b65736f3892b56db064bc91c928dd1a57d2d0c0058d1b99",
+          "size_bytes": 39537664,
+          "game_version": "0.34.2",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Updated to 0.35\n- Added bootup sequence\n- Added new MFD elements\n- Added 3D HUD\n- Improved flight model\n- Added LOD models",
+          "published_at": "2026-12-21T18:25:57Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "so3rK/8lVewpBJ/oMl+vlT/2JaFN8RAtTF5JQBe0m45t0bll89OetHd1qvadHgnuRL3oOUYjx24xV99WLFbqAw=="
+        }
+      }
+    },
+    "33": {
+      "name": "Aryx Weaponry Pack",
+      "author": "Aryx",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "aryx.weaponpack",
+      "category": "Weapons",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "A weapon pack by Aryx featuring new cruise missiles, targeting pods, functional drop tanks, glide bombs and more!",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T22:52:17Z",
+      "updated_at": "2026-12-30T03:06:40Z",
+      "versions": {
+        "1.1.4": {
+          "download_url": "https://github.com/Aryx3D/AryxWeaponryPack/releases/download/1.1.4/AryxWeaponsPack_1.1.4.dll",
+          "sha256": "474a10837da1152e3a1b266995904f798219b53548de8fb6c13c7415c1d402c0",
+          "size_bytes": 26100736,
+          "game_version": "0.35.4",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Added event content \"Tiny Instrument of Death\" to most aircraft. [Shipyard 5k members special]\n- Fixed HLT Hypersonic Interceptor & Launcher platforms having ImpactDetector errors.",
+          "published_at": "2026-12-20T07:22:42Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "I1/4IXVOPFkBCNn0Y0cJUbs6m9YMsgv2m3oHdYRlJNTIIYOW7Q72j3v37RWlxIkOw5U7dYif7UHHjdUfpzxcCg=="
+        },
+        "1.1.3": {
+          "download_url": "https://github.com/Aryx3D/AryxWeaponryPack/releases/download/1.1.3/AryxWeaponsPack_1.1.3.dll",
+          "sha256": "15cd9302fdbaac927f74c5d91648dacea069fb879966479084ddf06b622e2b09",
+          "size_bytes": 26102784,
+          "game_version": "0.34.2",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "changelog": "- Updated to 0.35\n- Added UCAV (EWAR), UCAV (Fighter) and UCAV (Strike) variants with wepex weapons to Chimera and Mercator.\n- Added 20mm Autocannon for Q-4D Hammerhead UCAV\n- Added support for Hammerhead and Mercator\n- Fixed missiles being spawnable on Chimera Radome\n- Added CBO-400s to Ternion\n- Added internal GS-25s to the Hammerhead",
+          "published_at": "2026-12-19T05:46:39Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "vqwjP+zu+dwrFUOOkRl/4uKCmLu0Gw2BKR1KzFhXVtjpP0lqcqMTkHUlM7CRhnLzowCXezOjtDQIn1/mTVxjBg=="
+        }
+      }
+    },
+    "34": {
+      "name": "AShM-500 Yashma",
+      "author": "mosdef31",
+      "owner_github_id": 0,
+      "origin_source": "NOMNOM",
+      "origin_id": "ashm500yashma",
+      "category": "Weapons",
+      "is_core": false,
+      "is_ai_assisted": false,
+      "description": "A ramjet powered supersonic anti-ship cruise missile. Nine and a half metres, three tonnes, Mach 2.4 on the deck and well past Mach 3 lofted. Sea skimming with terrain following, three switchable flight profiles, salvo spread that fans and reconverges, a staged infra red signature and a shallow terminal weave. Carried by the Darkreach, Multirole1 and FastBomber1, and by three modded aircraft if you have them.",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2026-12-29T22:52:17Z",
+      "updated_at": "2026-12-30T03:06:40Z",
+      "versions": {
+        "1.1.0": {
+          "download_url": "https://github.com/mosdef31/NO-AShM-500-Yashma/releases/download/v1.1.0/ashm500.nobp",
+          "sha256": "892aebdfc065193085ac721772a85a60b797c7501464f22197649c74b2ae9e06",
+          "size_bytes": 619478,
+          "game_version": "0.34",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 0,
+          "changelog": "# Changelog\n## 1.1.0\nFirst update since release, driven almost entirely by field reports.\n**Delete `BepInEx/config/com.ashm500.cfg` before playing.** A number of keys were\nrenamed so that corrected defaults actually reach an existing install, and several\ndefaults changed. `CONFIG.md` lists the old and new names.\n### Flight\n- **Fixed: launching from high altitude killed the missile.** The descent waypoint sat a\nfixed distance ahead, so the commanded dive angle scaled with launch altitude: 26\ndegrees from 1 km, 79 degrees from 10 km. The missile was commanded near-vertical,\noverspeeded, and could not recover at sea level. The commanded flight path angle is now\ncapped, which also gives the pull-out for free.\n- **Powered dive.** With the route ahead clear, the missile dives steeply while it has\nheight to spend and relaxes to the safe angle as it approaches cruise altitude, so it\ntrades altitude for speed instead of descending gently and arriving late.\n- **Launch alignment.** A missile released well off its intended flight path used to\nspend the whole boost turning around. It now deploys its fins early and lights the\nbooster at reduced throttle, going to full once it is on heading. The flare follows the\nthrottle, so the manoeuvre is visible from outside.\n- **Fixed: the climb was never angle-capped**, only the descent. A pop-up over the fixed\nbaseline commanded a 17 degree climb, which at cruise speed is a large angle of attack\nand therefore mostly drag: the missile bled speed clim",
+          "published_at": "2026-08-04T19:03:16Z",
+          "is_prerelease": false,
+          "verified": true,
+          "signature": "I4qQHwmAw6eT9gtFfbnhlsVXkjpG2jyeSPXMV2HJVe6XpC+v0mgmKlVGlSRYp9hkxvmF0FWf9ru9PO92th3hDQ=="
         }
       }
     }
