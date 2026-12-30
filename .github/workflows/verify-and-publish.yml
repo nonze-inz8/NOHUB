@@ -350,12 +350,8 @@ jobs:
                           rej_count += 1
                       if it.get("state") == "open" and str(it.get("number", "")) != cur_issue_num:
                           open_other += 1
-                  if rej_count >= 3:
-                      write_result(False, ["Rate limit reached: too many rejected submissions in the last 24 hours. Try again later."])
-                  if sub_count > 20:
-                      write_result(False, ["Rate limit reached: maximum 20 mod submissions per 24 hours."])
-                  if open_other >= 1:
-                      write_result(False, ["Rate limit reached: please wait for your existing open submission to finish before opening another."])
+                  # Submission rate-limits removed per admin request so authors can submit multiple mods/updates freely.
+                  pass
 
           f, parse_err = parse_form_strict(raw_issue_body)
           if parse_err:
