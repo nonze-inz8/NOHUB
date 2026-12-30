@@ -4406,10 +4406,7 @@ namespace NOHub
             if (sender is not FrameworkElement fe || fe.Tag is not ServerRowVm vm || vm.Server == null) return;
             bool chosePlay = await OpenServerDetailDialogAsync(vm.Server, initialTab: 0);
             if (chosePlay)
-            {
-                ServerBrowserService.WriteNosmrConnectFile(config.GameDir, vm.Server);
-                LaunchGameWithLogArchive(modded: vm.Server.IsModded);
-            }
+                await LaunchIntoServerAsync(vm.Server);
         }
 
         private async void ServerMods_Click(object sender, RoutedEventArgs e)
@@ -4418,10 +4415,7 @@ namespace NOHub
             if (sender is not Button btn || btn.Tag is not ServerRowVm vm || vm.Server == null) return;
             bool chosePlay = await OpenServerDetailDialogAsync(vm.Server, initialTab: 1);
             if (chosePlay)
-            {
-                ServerBrowserService.WriteNosmrConnectFile(config.GameDir, vm.Server);
-                LaunchGameWithLogArchive(modded: vm.Server.IsModded);
-            }
+                await LaunchIntoServerAsync(vm.Server);
         }
 
         private async Task<bool> OpenServerDetailDialogAsync(DiscoveredServer srv, int initialTab = 0)
@@ -4459,8 +4453,7 @@ namespace NOHub
         {
             if (!srv.IsModded)
             {
-                ServerBrowserService.WriteNosmrConnectFile(config.GameDir, srv);
-                LaunchGameWithLogArchive(modded: false);
+                await LaunchIntoServerAsync(srv);
                 return;
             }
 
@@ -4475,8 +4468,60 @@ namespace NOHub
                 if (!chosePlay) return;
             }
 
+            await LaunchIntoServerAsync(srv);
+        }
+
+        private async Task LaunchIntoServerAsync(DiscoveredServer srv)
+        {
+            if (ServerBrowserService.HasBepInExInstalled(config.GameDir) && !ServerBrowserService.IsNosmrInstalled(config.GameDir))
+            {
+                SetStatus("Installing direct-connect helper...");
+                await ServerBrowserService.EnsureNosmrInstalledAsync(config.GameDir);
+            }
+
             ServerBrowserService.WriteNosmrConnectFile(config.GameDir, srv);
-            LaunchGameWithLogArchive(modded: true);
+
+            if (srv.IsModded)
+            {
+                LaunchGameWithLogArchive(modded: true);
+                return;
+            }
+
+            // Vanilla server
+            if (ServerBrowserService.HasBepInExInstalled(config.GameDir) &&
+                ServerBrowserService.IsNosmrInstalled(config.GameDir) &&
+                !ServerBrowserService.HasActiveBlueprinter(config.GameDir))
+            {
+                LaunchGameWithLogArchive(modded: true);
+                return;
+            }
+
+            if (srv.IsLobby && srv.LobbyId > 0)
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = $"steam://joinlobby/2168680/{srv.LobbyId}",
+                        UseShellExecute = true
+                    });
+                    SetStatus($"Joining {srv.CleanName}...");
+                    return;
+                }
+                catch { }
+            }
+
+            if (!string.IsNullOrWhiteSpace(srv.Ip))
+            {
+                try { Clipboard.SetText($"{srv.Ip}:{srv.GamePort}"); } catch { }
+            }
+
+            LaunchGameWithLogArchive(modded: false);
+
+            if (ServerBrowserService.HasActiveBlueprinter(config.GameDir) && !string.IsNullOrWhiteSpace(srv.Ip))
+            {
+                SetStatus($"Launching Vanilla — IP copied ({srv.Ip}:{srv.GamePort}) for Direct Connect.");
+            }
         }
 
         private void SetStatus(string text, bool warn = false)

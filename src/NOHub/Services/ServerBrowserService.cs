@@ -98,9 +98,10 @@ namespace NOHub.Services
     public static class ServerBrowserService
     {
         private const uint NuclearOptionAppId = 2168680;
+        private const string NosmrDownloadUrl = "https://github.com/RaylaValdez/NOSMR/releases/download/v1.2.5/NOSMR.dll";
         private static readonly Regex NommUrlRegex = new(@"\[nomm:(https://[^\s\]]+)\]", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex RichTextRegex = new(@"<[^>]+>", RegexOptions.Compiled);
-        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(6) };
+        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern bool SetDllDirectory(string lpPathName);
@@ -783,8 +784,7 @@ namespace NOHub.Services
 
                 if (r.Id.Equals("NOSMR", StringComparison.OrdinalIgnoreCase))
                 {
-                    bool nosmrInstalled = !string.IsNullOrWhiteSpace(gameDir) &&
-                                          Directory.Exists(Path.Combine(gameDir, "BepInEx", "plugins", "NOSMR"));
+                    bool nosmrInstalled = IsNosmrInstalled(gameDir);
                     result.Add(new ServerModEntry
                     {
                         ModId = "NOSMR",
@@ -958,20 +958,97 @@ namespace NOHub.Services
             return $"{digest[0]:x2}{digest[1]:x2}{digest[2]:x2}";
         }
 
+        public static bool HasBepInExInstalled(string gameDir)
+        {
+            if (string.IsNullOrWhiteSpace(gameDir)) return false;
+            return File.Exists(Path.Combine(gameDir, "winhttp.dll")) &&
+                   File.Exists(Path.Combine(gameDir, "doorstop_config.ini")) &&
+                   File.Exists(Path.Combine(gameDir, "BepInEx", "core", "BepInEx.Preloader.dll"));
+        }
+
+        public static bool IsNosmrInstalled(string gameDir)
+        {
+            if (string.IsNullOrWhiteSpace(gameDir)) return false;
+            string direct = Path.Combine(gameDir, "BepInEx", "plugins", "NOSMR", "NOSMR.dll");
+            if (File.Exists(direct)) return true;
+            try
+            {
+                string pluginsDir = Path.Combine(gameDir, "BepInEx", "plugins");
+                if (Directory.Exists(pluginsDir) &&
+                    Directory.EnumerateFiles(pluginsDir, "NOSMR.dll", SearchOption.AllDirectories).Any())
+                    return true;
+            }
+            catch { }
+            return false;
+        }
+
+        public static bool HasActiveBlueprinter(string gameDir)
+        {
+            if (string.IsNullOrWhiteSpace(gameDir)) return false;
+            try
+            {
+                string pluginsDir = Path.Combine(gameDir, "BepInEx", "plugins");
+                if (!Directory.Exists(pluginsDir)) return false;
+                return Directory.EnumerateFiles(pluginsDir, "*blueprinter*.dll", SearchOption.AllDirectories).Any();
+            }
+            catch { return false; }
+        }
+
+        public static async Task<(bool Ok, bool Downloaded, string Message)> EnsureNosmrInstalledAsync(string gameDir)
+        {
+            if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
+                return (false, false, "Game directory is not configured.");
+            if (IsNosmrInstalled(gameDir))
+                return (true, false, "NOSMR already installed.");
+
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, NosmrDownloadUrl);
+                req.Headers.TryAddWithoutValidation("User-Agent", "NOHub/2.2.0");
+                using var resp = await Http.SendAsync(req);
+                resp.EnsureSuccessStatusCode();
+                byte[] bytes = await resp.Content.ReadAsByteArrayAsync();
+                if (bytes.Length <= 4096 || bytes[0] != (byte)'M' || bytes[1] != (byte)'Z')
+                    return (false, false, "Downloaded direct-connect plugin failed validation.");
+
+                string dir = Path.Combine(gameDir, "BepInEx", "plugins", "NOSMR");
+                Directory.CreateDirectory(dir);
+                string dst = Path.Combine(dir, "NOSMR.dll");
+                string tmp = dst + ".tmp";
+                await File.WriteAllBytesAsync(tmp, bytes);
+                File.Move(tmp, dst, overwrite: true);
+                return (true, true, "Installed direct-connect helper.");
+            }
+            catch (Exception ex)
+            {
+                return (false, false, $"Failed to install direct-connect helper: {ex.Message}");
+            }
+        }
+
         public static void WriteNosmrConnectFile(string gameDir, DiscoveredServer srv)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(gameDir) || srv == null) return;
-                string nosmrDir = Path.Combine(gameDir, "BepInEx", "plugins", "NOSMR");
-                if (!Directory.Exists(nosmrDir)) return;
 
                 string cfgDir = Path.Combine(gameDir, "BepInEx", "config");
                 Directory.CreateDirectory(cfgDir);
 
                 object payload = srv.IsLobby
-                    ? new { host = srv.HostAddress ?? "", port = 0, password = (string)null, steamId = 0UL }
-                    : new { host = srv.Ip ?? "", port = srv.GamePort, password = (string)null, steamId = srv.SteamId };
+                    ? new
+                    {
+                        host = !string.IsNullOrWhiteSpace(srv.HostAddress) ? srv.HostAddress : srv.LobbyId.ToString(),
+                        port = 0,
+                        password = (string)null,
+                        steamId = 0UL
+                    }
+                    : new
+                    {
+                        host = !string.IsNullOrWhiteSpace(srv.Ip) ? srv.Ip : srv.SteamId.ToString(),
+                        port = srv.GamePort,
+                        password = (string)null,
+                        steamId = srv.SteamId
+                    };
 
                 File.WriteAllText(Path.Combine(cfgDir, "nomm-connect.json"), JsonSerializer.Serialize(payload));
             }
