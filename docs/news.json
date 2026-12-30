@@ -1,6 +1,83 @@
 {
-  "updated_at": "2026-12-30T03:07:55Z",
+  "updated_at": "2026-12-30T09:14:04Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish.starfront",
+      "name": "Star Front",
+      "author": "baanish",
+      "version": "0.1.8",
+      "category": "Weapons",
+      "changelog": "**Star Front 0.1.8** - The eight extra jets in the KR-67 Ifrit Family mod can now carry and fire the Mjolnir. Jets with no spot for it no longer offer it. - AI fighters coming back from a satellite launch finish dodging a missile before they land. - The Mjolnir sight says TARGET OUT OF SEEKER CONE instead of POINT CLOSER. - Clearer countdowns, Practice 1 description and message when a Gungnir is destroyed.",
+      "timestamp": "2026-12-30T09:14:04Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "emptiedbankz.r3play",
+      "name": "R3PLAY",
+      "author": "EmptiedBankz",
+      "version": "1.2.0",
+      "category": "UI/HUD",
+      "changelog": "**R3PLAY by EmptiedBankz, version 1.2.0.** Made for Nuclear Option 0.35. **New** - **Lock on:** press **T** to lock the free camera on to who you follow. Park it by the runway or fly it around, and it keeps looking at the plane. Hold the right mouse button to place the plane off-centre. Scenes remember the lock. - **Menus fade out while you watch**, like a video player, after 3 seconds without mouse or keyboard. Move the mouse and they come back. Black bars and the words in…",
+      "timestamp": "2026-12-30T09:14:04Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "fs20vortexfamily",
+      "name": "FS 20 Vortex Family",
+      "author": "Jpgamer4045d",
+      "version": "0.8.3",
+      "category": "Vehicles",
+      "changelog": "# FS-20 Vortex Family 0.8.3 **Update the host and every client together.** This pre-release uses multiplayer protocol 7. Older versions cannot join. If you kept the withdrawn December 27 build numbered 0.8.3, replace it with this download even if your mod manager shows the same version. Check SHA256SUMS.txt to identify the new build. ## Multiplayer fixes - A cosmetic object added beside a damage part could prevent a join even when the synchronized parts matched. The FS-20E…",
+      "timestamp": "2026-12-30T09:14:04Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "jp.nuclearoption.mercatorvtol",
+      "name": "Mercator Family",
+      "author": "Jpgamer4045d",
+      "version": "0.1.5.6",
+      "category": "Vehicles",
+      "changelog": "Open **C-75** in the hangar to choose the original Mercator or one of its six variants. The horizontal selector stays in place. - **Hangar** - If a variant loads after the hangar opens, reopen the C-75 menu to find it. Mission restrictions and the *Tanker only* setting still apply. - **C-75V** - Removed the Dorsal Cargo selector. The internal cargo bay, drop bays and optional AESA radar are still available. - **C-75V and C-75S** - Manage Cargo now sits beside the cargo name…",
+      "timestamp": "2026-12-30T09:14:04Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "jpt.crashlab",
+      "name": "Jp.T Crash Lab",
+      "author": "Jp.T",
+      "version": "0.7.5",
+      "category": "Scripts",
+      "changelog": "## Sandbox Place aircraft, ground vehicles and static obstacles on a flat grid, then inspect the scene in 3D. Adjust speed, altitude and orientation before you start. Pause the run, slow it down, trigger a failure or restart from the same layout. Restart saves the previous run. Nuclear Option still handles impacts, damage and deformation. Both physics settings use the base game in this release. ## Test automation The optional local adapter exposes 21 tools through MCP, the…",
+      "timestamp": "2026-12-30T09:14:04Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "jpt.groundunits",
+      "name": "Jp.T Ground Units Pack",
+      "author": "jptecr2314",
+      "version": "0.1.8.4",
+      "category": "Other",
+      "changelog": "# Jp.T Ground Units Pack 0.1.8.4 ## Dedicated server startup Dedicated servers can now register the AFV8 LSV, Recon, EW and RGM-98 without a graphics device. Clients keep the custom hulls, missile nose and optics. The pack tried to read graphics buffers while building the AFV8 hull and both versions of the RGM-98 model. On a headless server this could stop Blueprinter during startup or leave the launcher out of the vehicle list. Update the server and all clients to 0.1.8.4…",
+      "timestamp": "2026-12-30T09:14:04Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "kr67ifritfamily",
+      "name": "KR-67 Ifrit Family",
+      "author": "Jpgamer4045d",
+      "version": "0.1.17",
+      "category": "Vehicles",
+      "changelog": "**If your Ifrit variants were missing when you opened the hangar, the selector now picks them up as soon as they finish loading.** Open the **KR-67A** tile to see the family. Your visibility settings still apply. ## A new back seat for all three two-seaters The **KR-67B**, **KRB-67B** and **KR-67-X2** get a smoother canopy line and updated rear instruments. The two main displays use the Ifrit pilot's attitude indicator, radar symbols and engine gauges. The narrow display…",
+      "timestamp": "2026-12-30T09:14:04Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",
