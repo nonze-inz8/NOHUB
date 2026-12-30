@@ -1,6 +1,50 @@
 {
-  "updated_at": "2026-12-30T17:59:44Z",
+  "updated_at": "2026-12-30T23:31:42Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "emptiedbankz.r3play",
+      "name": "R3PLAY",
+      "author": "EmptiedBankz",
+      "version": "1.2.3",
+      "category": "UI/HUD",
+      "changelog": "**R3PLAY by EmptiedBankz, version 1.2.3: wheels and tracks roll.** Made for Nuclear Option 0.35. Your existing recordings get this fix too. **Fixed** - **Tank tracks and vehicle wheels stood still in replays.** They now roll to match how far each vehicle drove, also in slow motion, in reverse and when you rewind. - Aircraft wheels now roll on the ground from that same movement. On carrier decks they may still stand still. **Coming from 1.2.1 or older?** You also get the…",
+      "timestamp": "2026-12-30T23:31:42Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "gamepadoverhaul",
+      "name": "Gamepad Overhaul - Full Controller Support",
+      "author": "RAGessler",
+      "version": "0.12.0",
+      "category": "UI/HUD",
+      "changelog": "Extra binds on your buttons, wheels that are easier to read, and every gamepad setting on one page. **Double tap and hold** (Settings, Gamepad, *Extra Button Binds*) - Give a button a second and third job: one for a double tap, one for a hold. Gear, radar, lights, throttle, zoom, views, the wheels and more. - Nothing is set at first, so your buttons work as before until you choose. - **PlayStation touchpad:** press on the left, in the middle or on the right for three more…",
+      "timestamp": "2026-12-30T23:31:42Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "infpdev.autolevel",
+      "name": "Auto Level",
+      "author": "infpdev",
+      "version": "1.2.0",
+      "category": "Vehicles",
+      "changelog": "## Auto-throttle and Auto Altitude Correction for Landing Assist Landing Assist now controls your throttle, and can bring you down if you approach too high. **How to use** 1. Lower your landing gear. 2. Line up with a runway or carrier deck. 3. Be no more than 500 m above it, and within 5 km of the touchdown point. 4. Engage Landing Assist as usual. Both features work automatically once it's engaged. **Auto-throttle** - Slows you to approach speed using the AoA indexer, then…",
+      "timestamp": "2026-12-30T23:31:42Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "mouseaimflight",
+      "name": "Mouse Aim Flight",
+      "author": "worldfish5212-design",
+      "version": "1.5.4",
+      "category": "UI/HUD",
+      "changelog": "**Wing tips stay off the ground in low turns and on landing; the helicopters' vortex ring warning is right again in the F5 view / 低空转弯和降落时翼尖不再擦地；直升机 F5 视角的涡环警告恢复正常** Near the ground the instructor limits the bank so that the lower wing tip does not scrape it. Until now that limit took the wings to be much shorter than they are and forgot that an aircraft sinks on until its wings are level, so in a low turn or on landing a wing tip could still hit the ground, above all with…",
+      "timestamp": "2026-12-30T23:31:42Z"
+    },
     {
       "type": "new",
       "source": "NOHub Official",
