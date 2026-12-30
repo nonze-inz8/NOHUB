@@ -68,7 +68,14 @@ jobs:
           $zipName = "NOHub-$tag-win-x64.zip"
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag $zipName SHA256SUMS.txt --title "NOHub $tag" --notes "Automated Windows build from source. Verify checksums in SHA256SUMS.txt."
+            if (Test-Path "RELEASE_NOTES.md") {
+              gh release create $tag $zipName SHA256SUMS.txt --title "NOHub $tag" --notes-file RELEASE_NOTES.md
+            } else {
+              gh release create $tag $zipName SHA256SUMS.txt --title "NOHub $tag" --notes "Automated Windows build from source. Verify checksums in SHA256SUMS.txt."
+            }
           } else {
             gh release upload $tag $zipName SHA256SUMS.txt --clobber
+            if (Test-Path "RELEASE_NOTES.md") {
+              gh release edit $tag --notes-file RELEASE_NOTES.md
+            }
           }

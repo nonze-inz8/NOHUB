@@ -48,6 +48,8 @@
                                          GroupName="MainNav" IsChecked="True" Checked="NavTab_Changed"/>
                             <RadioButton x:Name="TabInstalledBtn" Style="{StaticResource NavSegmentRadio}" Content="Installed"
                                          GroupName="MainNav" Checked="NavTab_Changed"/>
+                            <RadioButton x:Name="TabServersBtn" Style="{StaticResource NavSegmentRadio}" Content="Servers"
+                                         GroupName="MainNav" Checked="NavTab_Changed"/>
                             <RadioButton x:Name="TabLogsBtn" Style="{StaticResource NavSegmentRadio}" Content="Logs"
                                          GroupName="MainNav" Checked="NavTab_Changed"/>
                             <RadioButton x:Name="TabSettingsBtn" Style="{StaticResource NavSegmentRadio}" Content="Settings"
@@ -639,6 +641,194 @@
                 </Grid>
 
                 <!-- 2.5. LOGS VIEW (portable archive + viewer) -->
+                <!-- 2.5 SERVERS VIEW (Long News-style horizontal rows) -->
+                <Grid x:Name="ServersView" Visibility="Collapsed" Margin="0,-6,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Compact Title Line -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,2,8">
+                        <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoServer}" Fill="{DynamicResource AccentOrangeHover}" Margin="0,0,8,0"/>
+                        <TextBlock Text="Servers" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ServersStatusText" Text="Click Refresh to scan live Steam servers &amp; lobbies"
+                                   FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="10,2,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Single-Row Sleek Toolbar: Search + Filters (left) | Friends + Refresh (right) -->
+                    <DockPanel x:Name="ServerControlsBar" Grid.Row="1" Margin="2,0,2,10" LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="{DynamicResource SurfaceCard}" BorderBrush="{DynamicResource BorderHi}"
+                                    BorderThickness="1" CornerRadius="6" Padding="12,0" Height="34" Width="340">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Path Grid.Column="0" Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoSearch}"
+                                          Fill="{DynamicResource TextSecondary}" Margin="0,0,8,0"/>
+                                    <Grid Grid.Column="1">
+                                        <TextBlock x:Name="ServerSearchPlaceholder" Text="Search servers, maps, or missions..."
+                                                   FontSize="12.5" Foreground="{DynamicResource TextMuted}"
+                                                   VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                        <TextBox x:Name="ServerSearchBox" Background="Transparent" BorderThickness="0"
+                                                 Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}"
+                                                 FontSize="12.5" VerticalContentAlignment="Center"
+                                                 TextChanged="ServerSearch_Changed"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                            <Button x:Name="ServerFiltersBtn" Style="{StaticResource SecondaryBtn}" Content="Filters ▾"
+                                    Height="34" Padding="14,0" Margin="10,0,0,0" FontSize="12" FontWeight="SemiBold"
+                                    ToolTip="Filter servers" Click="ServerFilters_Click"/>
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="ServerFriendsBtn" Style="{StaticResource SecondaryBtn}" Content="Friends"
+                                    Height="34" Padding="14,0" FontSize="12" FontWeight="SemiBold"
+                                    ToolTip="Steam friends playing Nuclear Option" Click="ServerFriends_Click"/>
+                            <Button x:Name="RefreshServersBtn" Style="{StaticResource SecondaryBtn}"
+                                    Height="34" Width="36" Padding="0" Margin="10,0,0,0"
+                                    ToolTip="Refresh servers" Click="RefreshServers_Click">
+                                <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoRefresh}" Fill="{DynamicResource TextPrimary}"/>
+                            </Button>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Centered Loading Bar Overlay -->
+                    <StackPanel x:Name="ServersLoadingPanel" Grid.Row="2"
+                                VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,-36,0,0" Visibility="Collapsed">
+                        <ProgressBar IsIndeterminate="True" Width="260" Height="4"
+                                     Background="{DynamicResource SurfaceCard}" BorderThickness="0"
+                                     Foreground="{DynamicResource AccentOrange}" Margin="0,0,0,12"/>
+                        <TextBlock Text="Scanning live Steam servers &amp; lobbies..." FontSize="13"
+                                   Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Steam Offline Centered Panel -->
+                    <StackPanel x:Name="SteamOfflinePanel" Grid.Row="1" Grid.RowSpan="2"
+                                VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,-30,0,0" Visibility="Collapsed">
+                        <Border Width="64" Height="64" CornerRadius="16"
+                                Background="{DynamicResource SurfaceCard}" BorderBrush="{DynamicResource BorderHi}" BorderThickness="1"
+                                HorizontalAlignment="Center" Margin="0,0,0,16">
+                            <Path Style="{StaticResource FluentIcon16}" Width="28" Height="28"
+                                  Data="{StaticResource GeoServer}" Fill="{DynamicResource TextMuted}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="Steam is not running" FontSize="18" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Launch Steam to browse live Nuclear Option servers and lobbies."
+                                   FontSize="13" Foreground="{DynamicResource TextMuted}"
+                                   HorizontalAlignment="Center" TextAlignment="Center" Margin="0,6,0,18"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Style="{StaticResource PrimaryBtn}" Content="Launch Steam"
+                                    Height="36" Padding="20,0" FontSize="13" FontWeight="SemiBold"
+                                    Margin="0,0,10,0" Click="LaunchSteam_Click"/>
+                            <Button Style="{StaticResource SecondaryBtn}" Content="Retry"
+                                    Height="36" Padding="16,0" FontSize="13"
+                                    Click="RefreshServers_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Servers List -->
+                    <ScrollViewer x:Name="ServersScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <ItemsControl x:Name="ServersList" Margin="0,0,0,62">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource CatalogCardBorder}" Padding="15,12" Margin="0,0,0,9"
+                                                Cursor="Hand" Tag="{Binding}" MouseLeftButtonUp="ServerCard_Click">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Icon Emblem -->
+                                                <Border Grid.Column="0" Width="42" Height="42" CornerRadius="9"
+                                                        Background="{DynamicResource ControlBg}" BorderBrush="{DynamicResource BorderHi}" BorderThickness="1"
+                                                        Margin="0,0,13,0" VerticalAlignment="Center">
+                                                    <Path Style="{StaticResource FluentIcon16}" Width="19" Height="19"
+                                                          Data="{StaticResource GeoServer}" Fill="{Binding IconBrush}"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+
+                                                <!-- Center Info -->
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"
+                                                                   MaxWidth="500" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                                        <Border Background="{DynamicResource ControlBg}" BorderBrush="{DynamicResource BorderHi}" BorderThickness="1"
+                                                                CornerRadius="4" Padding="6,1" Margin="0,0,5,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding KindLabel}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"/>
+                                                        </Border>
+                                                        <Border Background="#223B82F6" BorderBrush="#553B82F6" BorderThickness="1"
+                                                                CornerRadius="4" Padding="6,1" Margin="0,0,5,0" VerticalAlignment="Center"
+                                                                Visibility="{Binding ModeVisibility}">
+                                                            <TextBlock Text="{Binding ModeLabel}" FontSize="9.5" FontWeight="SemiBold" Foreground="#93C5FD"/>
+                                                        </Border>
+                                                        <Border Background="{DynamicResource ControlBg}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1"
+                                                                CornerRadius="4" Padding="6,1" Margin="0,0,5,0" VerticalAlignment="Center"
+                                                                Visibility="{Binding RegionVisibility}">
+                                                            <TextBlock Text="{Binding RegionLabel}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
+                                                        </Border>
+                                                        <Border Background="#2A9CA3AF" BorderBrush="#669CA3AF" BorderThickness="1"
+                                                                CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                                Visibility="{Binding PasswordVisibility}">
+                                                            <TextBlock Text="LOCKED" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
+                                                        </Border>
+                                                        <Border Background="#2222C55E" BorderBrush="#6622C55E" BorderThickness="1"
+                                                                CornerRadius="4" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                                Visibility="{Binding FriendsVisibility}">
+                                                            <TextBlock Text="{Binding FriendsLabel}" FontSize="9.5" FontWeight="SemiBold" Foreground="#4ADE80"/>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding PingText}" FontSize="11" FontWeight="SemiBold"
+                                                                   Foreground="{Binding PingBrush}" VerticalAlignment="Center"
+                                                                   Visibility="{Binding PingVisibility}"/>
+                                                    </WrapPanel>
+                                                    <TextBlock Text="{Binding SubtitleText}" FontSize="11.5" Foreground="{DynamicResource TextMuted}"
+                                                               Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding DescriptionText}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
+                                                               Margin="0,3,0,0" LineHeight="17" TextWrapping="Wrap" MaxHeight="34"
+                                                               TextTrimming="CharacterEllipsis" Visibility="{Binding DescriptionVisibility}"/>
+                                                </StackPanel>
+
+                                                <!-- Right Controls: Mods | Players (12 / 20) | PLAY -->
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Border Background="#1F22C55E" BorderBrush="#5522C55E" BorderThickness="1"
+                                                            CornerRadius="6" Padding="11,6" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                            Visibility="{Binding VanillaVisibility}">
+                                                        <TextBlock Text="Vanilla" FontSize="11.5" FontWeight="SemiBold" Foreground="#4ADE80"/>
+                                                    </Border>
+                                                    <Button Style="{StaticResource SecondaryBtn}" Content="{Binding ModsButtonText}"
+                                                            Height="32" MinWidth="78" Padding="11,0" Margin="0,0,12,0" FontSize="11.5" FontWeight="SemiBold"
+                                                            Visibility="{Binding ModdedVisibility}" Tag="{Binding}"
+                                                            ToolTip="View server mod list" Click="ServerMods_Click"/>
+                                                    <StackPanel VerticalAlignment="Center" MinWidth="60" Margin="0,0,12,0" HorizontalAlignment="Center">
+                                                        <TextBlock Text="{Binding PlayersText}" FontSize="14" FontWeight="Bold"
+                                                                   Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                                                        <TextBlock Text="players" FontSize="10" Foreground="{DynamicResource TextMuted}"
+                                                                   HorizontalAlignment="Center" Margin="0,-1,0,0"/>
+                                                    </StackPanel>
+                                                    <Button Style="{StaticResource PrimaryBtn}" Content="{Binding PlayButtonText}"
+                                                            ToolTip="{Binding PlayButtonToolTip}"
+                                                            Height="34" MinWidth="92" Padding="14,0" FontSize="12.5" FontWeight="SemiBold"
+                                                            Tag="{Binding}" Click="ServerPlay_Click"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="ServersEmptyText" Text="No servers match your filters."
+                                       FontSize="13" Foreground="{DynamicResource TextMuted}" Margin="6,18,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
                 <Grid x:Name="LogsView" Visibility="Collapsed" Margin="0,0,0,54">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>

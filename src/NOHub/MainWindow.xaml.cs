@@ -532,6 +532,11 @@ namespace NOHub
         private readonly ObservableCollection<NewsRowVm> newsItems = new();
         private readonly ObservableCollection<CatalogCardVm> catalogItems = new();
         private readonly ObservableCollection<InstalledRowVm> installedItems = new();
+        private readonly ObservableCollection<ServerRowVm> serverItems = new();
+        private List<DiscoveredServer> allDiscoveredServers = new();
+        private List<SteamFriendInfo> allSteamFriends = new();
+        private bool hasQueriedServersOnce;
+        private bool isLoadingServers;
         private readonly ObservableCollection<RepoRowVm> repoItems = new();
         private System.Windows.Forms.NotifyIcon trayIcon;
         private bool isRealExit;
@@ -745,8 +750,7 @@ namespace NOHub
                 SplashBarFill.Width = Math.Max(0, 380.0 * pct / 100.0);
             }
 
-            SetSplash(15, "RESTORING PROFILE");
-            await Task.Delay(120);
+            SetSplash(18, "RESTORING PROFILE");
             ModInstallService.EnsureDefaultProfileInitialized(config.GameDir);
             hasUnsavedProfileChanges = false;
             UpdateSaveProfileButton();
@@ -754,11 +758,13 @@ namespace NOHub
             UpdateEnvironmentBadges();
             RefreshInstalled();
 
-            SetSplash(40, "SYNCING REPOSITORIES");
-            await ModInstallService.SyncRemoteRepositoriesAsync(config);
+            SetSplash(42, "SYNCING REPOSITORIES");
+            var repoTask = ModInstallService.SyncRemoteRepositoriesAsync(config);
+            var revTask = ModInstallService.FetchAndEnforceRevokedAsync(config.GameDir);
+            await Task.WhenAll(repoTask, revTask);
             RefreshReposList();
 
-            var revokedHits = await ModInstallService.FetchAndEnforceRevokedAsync(config.GameDir);
+            var revokedHits = revTask.Result;
             if (revokedHits.Count > 0)
             {
                 RefreshInstalled();
@@ -776,22 +782,21 @@ namespace NOHub
                 }
             }
 
-            SetSplash(55, "FETCHING REGISTRY");
+            SetSplash(62, "FETCHING REGISTRY");
             var fetchTask = RefreshCatalogAsync();
-            int animPct = 55;
-            while (!fetchTask.IsCompleted && animPct < 88)
+            int animPct = 62;
+            while (!fetchTask.IsCompleted && animPct < 94)
             {
-                await Task.Delay(70);
-                animPct += 4;
-                SetSplash(Math.Min(88, animPct), "FETCHING REGISTRY");
+                await Task.Delay(55);
+                animPct += 3;
+                SetSplash(Math.Min(94, animPct), "FETCHING REGISTRY");
             }
             await fetchTask;
 
             SetSplash(100, "READY");
-            await Task.Delay(180);
 
             var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
-            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = ease };
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease };
             fade.Completed += (_, _) =>
             {
                 BootSplashOverlay.Visibility = Visibility.Collapsed;
@@ -999,6 +1004,9 @@ namespace NOHub
                         mmi.ptMaxPosition.Y = Math.Abs(rcWork.Top - rcMon.Top);
                         mmi.ptMaxSize.X = Math.Abs(rcWork.Right - rcWork.Left);
                         mmi.ptMaxSize.Y = Math.Abs(rcWork.Bottom - rcWork.Top);
+                        var dpi = VisualTreeHelper.GetDpi(this);
+                        mmi.ptMinTrackSize.X = (int)Math.Ceiling(MinWidth * dpi.DpiScaleX);
+                        mmi.ptMinTrackSize.Y = (int)Math.Ceiling(MinHeight * dpi.DpiScaleY);
                         Marshal.StructureToPtr(mmi, lParam, true);
                         handled = true;
                     }
@@ -1098,6 +1106,7 @@ namespace NOHub
             UIElement target = TabNewsBtn.IsChecked == true ? NewsView
                              : TabCatalogBtn.IsChecked == true ? CatalogView
                              : TabInstalledBtn.IsChecked == true ? InstalledView
+                             : TabServersBtn.IsChecked == true ? ServersView
                              : TabLogsBtn.IsChecked == true ? LogsView
                              : SettingsView;
 
@@ -1128,8 +1137,19 @@ namespace NOHub
             NewsView.Visibility = target == NewsView ? Visibility.Visible : Visibility.Collapsed;
             CatalogView.Visibility = target == CatalogView ? Visibility.Visible : Visibility.Collapsed;
             InstalledView.Visibility = target == InstalledView ? Visibility.Visible : Visibility.Collapsed;
+            ServersView.Visibility = target == ServersView ? Visibility.Visible : Visibility.Collapsed;
             LogsView.Visibility = target == LogsView ? Visibility.Visible : Visibility.Collapsed;
             SettingsView.Visibility = target == SettingsView ? Visibility.Visible : Visibility.Collapsed;
+
+            if (target == ServersView)
+            {
+                EnsureServerFiltersInitialized();
+                if (!hasQueriedServersOnce && !isLoadingServers)
+                {
+                    hasQueriedServersOnce = true;
+                    _ = RefreshServersAsync();
+                }
+            }
 
             if (target == LogsView)
             {
@@ -3956,6 +3976,507 @@ namespace NOHub
                     SetStatus("Game BepInEx folder not found.", warn: true);
             }
             catch { }
+        }
+
+        public sealed class ServerRowVm
+        {
+            public DiscoveredServer Server { get; init; }
+            public string Name { get; init; } = "";
+            public string KindLabel { get; init; } = "Dedicated";
+            public string ModeLabel { get; init; } = "";
+            public Visibility ModeVisibility { get; init; } = Visibility.Collapsed;
+            public string RegionLabel { get; init; } = "";
+            public Visibility RegionVisibility { get; init; } = Visibility.Collapsed;
+            public string FriendsLabel { get; init; } = "";
+            public Visibility FriendsVisibility { get; init; } = Visibility.Collapsed;
+            public string SubtitleText { get; init; } = "";
+            public string DescriptionText { get; init; } = "";
+            public Visibility DescriptionVisibility { get; init; } = Visibility.Collapsed;
+            public string PlayersText { get; init; } = "0 / 0";
+            public string PingText { get; init; } = "";
+            public Visibility PingVisibility { get; init; } = Visibility.Collapsed;
+            public Brush PingBrush { get; init; } = Brushes.Gray;
+            public Visibility PasswordVisibility { get; init; } = Visibility.Collapsed;
+            public Visibility VanillaVisibility { get; init; } = Visibility.Visible;
+            public Visibility ModdedVisibility { get; init; } = Visibility.Collapsed;
+            public string ModsButtonText { get; init; } = "Modded";
+            public string PlayButtonText { get; init; } = "▶  Play";
+            public string PlayButtonToolTip { get; init; } = "Launch game";
+            public Brush IconBrush { get; init; } = Brushes.Gray;
+        }
+
+        private string srvFilterType = "All";
+        private string srvFilterFill = "Any Players";
+        private string srvFilterMap = "All Maps";
+        private string srvFilterMode = "All Modes";
+        private string srvFilterRegion = "All Regions";
+        private string srvFilterPing = "Any Ping";
+        private string srvFilterPassword = "Any";
+        private bool serverListInitialized;
+
+        private void EnsureServerFiltersInitialized()
+        {
+            if (serverListInitialized) return;
+            serverListInitialized = true;
+            ServersList.ItemsSource = serverItems;
+            SmoothScrollHelper.Attach(ServersScroll);
+            UpdateServerFiltersButtonVisual();
+        }
+
+        private void UpdateServerFiltersButtonVisual()
+        {
+            if (ServerFiltersBtn == null) return;
+            int activeCount = 0;
+            if (srvFilterType != "All") activeCount++;
+            if (srvFilterFill != "Any Players") activeCount++;
+            if (srvFilterMap != "All Maps") activeCount++;
+            if (srvFilterMode != "All Modes") activeCount++;
+            if (srvFilterRegion != "All Regions") activeCount++;
+            if (srvFilterPing != "Any Ping") activeCount++;
+            if (srvFilterPassword != "Any") activeCount++;
+
+            ServerFiltersBtn.Content = activeCount > 0 ? $"Filters ({activeCount}) ▾" : "Filters ▾";
+            if (activeCount > 0)
+            {
+                ServerFiltersBtn.BorderBrush = (Brush)FindResource("AccentOrange");
+                ServerFiltersBtn.Background = new SolidColorBrush(Color.FromArgb(0x26, 0xE8, 0x63, 0x1A));
+                ServerFiltersBtn.Foreground = (Brush)FindResource("AccentOrangeHover");
+            }
+            else
+            {
+                ServerFiltersBtn.BorderBrush = (Brush)FindResource("BorderHi");
+                ServerFiltersBtn.Background = (Brush)FindResource("ControlBg");
+                ServerFiltersBtn.Foreground = (Brush)FindResource("TextPrimary");
+            }
+        }
+
+        private void ServerFilters_Click(object sender, RoutedEventArgs e)
+        {
+            var cm = new ContextMenu
+            {
+                PlacementTarget = ServerFiltersBtn,
+                Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+                Background = (Brush)FindResource("SurfaceCard"),
+                BorderBrush = (Brush)FindResource("BorderHi"),
+                BorderThickness = new Thickness(1)
+            };
+
+            void AddCategory(string label, string current, string defaultVal, IEnumerable<string> options, Action<string> onPick)
+            {
+                bool isActive = !string.Equals(current, defaultVal, StringComparison.OrdinalIgnoreCase);
+                var parent = new MenuItem
+                {
+                    Header = isActive ? $"{label}:  {current}" : label,
+                    Foreground = isActive ? (Brush)FindResource("AccentOrangeHover") : (Brush)FindResource("TextPrimary"),
+                    FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal
+                };
+                foreach (var opt in options)
+                {
+                    bool selected = string.Equals(opt, current, StringComparison.OrdinalIgnoreCase);
+                    string captured = opt;
+                    var child = new MenuItem
+                    {
+                        Header = selected ? $"✓  {opt}" : $"     {opt}",
+                        Foreground = selected ? (Brush)FindResource("AccentOrangeHover") : (Brush)FindResource("TextPrimary"),
+                        FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal
+                    };
+                    child.Click += (_, _) =>
+                    {
+                        onPick(captured);
+                        UpdateServerFiltersButtonVisual();
+                        ApplyServerFilter();
+                    };
+                    parent.Items.Add(child);
+                }
+                cm.Items.Add(parent);
+            }
+
+            AddCategory("Type", srvFilterType, "All", new[] { "All", "Modded", "Vanilla" }, v => srvFilterType = v);
+            AddCategory("Players", srvFilterFill, "Any Players", new[] { "Any Players", "Has Players", "Not Full", "Empty" }, v => srvFilterFill = v);
+
+            var maps = new List<string> { "All Maps" };
+            maps.AddRange(allDiscoveredServers
+                .Select(s => (s.MapName ?? "").Trim())
+                .Where(m => !string.IsNullOrEmpty(m))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(m => m, StringComparer.OrdinalIgnoreCase));
+            AddCategory("Map", srvFilterMap, "All Maps", maps, v => srvFilterMap = v);
+
+            AddCategory("Mode", srvFilterMode, "All Modes", new[] { "All Modes", "PvP", "PvE" }, v => srvFilterMode = v);
+            AddCategory("Region", srvFilterRegion, "All Regions", new[] { "All Regions", "EU", "US / NA", "ASIA", "RU", "OCE" }, v => srvFilterRegion = v);
+            AddCategory("Ping", srvFilterPing, "Any Ping", new[] { "Any Ping", "< 80 ms", "< 150 ms", "< 250 ms" }, v => srvFilterPing = v);
+            AddCategory("Password", srvFilterPassword, "Any", new[] { "Any", "No Password", "Locked Only" }, v => srvFilterPassword = v);
+
+            bool anyActive = srvFilterType != "All" || srvFilterFill != "Any Players" || srvFilterMap != "All Maps" ||
+                             srvFilterMode != "All Modes" || srvFilterRegion != "All Regions" ||
+                             srvFilterPing != "Any Ping" || srvFilterPassword != "Any";
+            if (anyActive)
+            {
+                cm.Items.Add(new Separator { Margin = new Thickness(6, 4, 6, 4) });
+                var resetItem = new MenuItem
+                {
+                    Header = "Reset All Filters",
+                    Foreground = (Brush)FindResource("AccentOrangeHover"),
+                    FontWeight = FontWeights.SemiBold
+                };
+                resetItem.Click += (_, _) =>
+                {
+                    srvFilterType = "All";
+                    srvFilterFill = "Any Players";
+                    srvFilterMap = "All Maps";
+                    srvFilterMode = "All Modes";
+                    srvFilterRegion = "All Regions";
+                    srvFilterPing = "Any Ping";
+                    srvFilterPassword = "Any";
+                    UpdateServerFiltersButtonVisual();
+                    ApplyServerFilter();
+                };
+                cm.Items.Add(resetItem);
+            }
+
+            cm.IsOpen = true;
+        }
+
+        private void ServerFriends_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new SteamFriendsDialog(allSteamFriends, allDiscoveredServers, async srv =>
+            {
+                await PlayServerAsync(srv);
+            })
+            {
+                Owner = this
+            };
+            SetModalBackdrop(true);
+            try { dlg.ShowDialog(); }
+            finally { SetModalBackdrop(false); }
+        }
+
+        private void SetSteamOfflineUi(bool offline)
+        {
+            if (SteamOfflinePanel != null)
+                SteamOfflinePanel.Visibility = offline ? Visibility.Visible : Visibility.Collapsed;
+            if (ServerControlsBar != null)
+                ServerControlsBar.Visibility = offline ? Visibility.Collapsed : Visibility.Visible;
+            if (ServersScroll != null)
+                ServersScroll.Visibility = offline ? Visibility.Collapsed : Visibility.Visible;
+            if (offline && ServersLoadingPanel != null)
+                ServersLoadingPanel.Visibility = Visibility.Collapsed;
+        }
+
+        private async void LaunchSteam_Click(object sender, RoutedEventArgs e)
+        {
+            var (ok, msg) = ServerBrowserService.LaunchSteam();
+            SetStatus(msg, warn: !ok);
+            if (!ok) return;
+            if (ServersStatusText != null)
+                ServersStatusText.Text = "Launching Steam... waiting to reconnect";
+            await Task.Delay(4500);
+            if (!isLoadingServers)
+                await RefreshServersAsync();
+        }
+
+        private void RefreshServers_Click(object sender, RoutedEventArgs e)
+        {
+            _ = RefreshServersAsync();
+        }
+
+        private async Task RefreshServersAsync()
+        {
+            if (isLoadingServers) return;
+            isLoadingServers = true;
+            EnsureServerFiltersInitialized();
+            SetSteamOfflineUi(false);
+            if (RefreshServersBtn != null) RefreshServersBtn.IsEnabled = false;
+            if (ServersStatusText != null) ServersStatusText.Text = "";
+            if (ServersEmptyText != null) ServersEmptyText.Visibility = Visibility.Collapsed;
+            if (ServersLoadingPanel != null) ServersLoadingPanel.Visibility = Visibility.Visible;
+            if (ServersScroll != null && allDiscoveredServers.Count == 0) ServersScroll.Visibility = Visibility.Collapsed;
+
+            try
+            {
+                var res = await ServerBrowserService.QueryServersAsync(config.GameDir);
+                allDiscoveredServers = res.Servers ?? new List<DiscoveredServer>();
+                allSteamFriends = res.Friends ?? new List<SteamFriendInfo>();
+
+                if (ServerFriendsBtn != null)
+                {
+                    int playingNO = allSteamFriends.Count(f => f.IsPlayingNuclearOption);
+                    ServerFriendsBtn.Content = playingNO > 0 ? $"Friends ({playingNO} in NO)" : "Friends";
+                    if (playingNO > 0)
+                    {
+                        ServerFriendsBtn.BorderBrush = (Brush)FindResource("AccentGreen");
+                        ServerFriendsBtn.Foreground = (Brush)FindResource("AccentGreen");
+                        ServerFriendsBtn.Background = new SolidColorBrush(Color.FromArgb(0x20, 0x22, 0xC5, 0x5E));
+                    }
+                    else
+                    {
+                        ServerFriendsBtn.BorderBrush = (Brush)FindResource("BorderHi");
+                        ServerFriendsBtn.Foreground = (Brush)FindResource("TextPrimary");
+                        ServerFriendsBtn.Background = (Brush)FindResource("ControlBg");
+                    }
+                }
+
+                if (ServersLoadingPanel != null) ServersLoadingPanel.Visibility = Visibility.Collapsed;
+
+                bool isSteamOffline = !string.IsNullOrWhiteSpace(res.Error) &&
+                    allDiscoveredServers.Count == 0 &&
+                    res.Error.Contains("Steam", StringComparison.OrdinalIgnoreCase);
+
+                if (isSteamOffline)
+                {
+                    serverItems.Clear();
+                    SetSteamOfflineUi(true);
+                    if (ServersStatusText != null) ServersStatusText.Text = "Steam is not running";
+                    return;
+                }
+
+                SetSteamOfflineUi(false);
+                if (ServersScroll != null) ServersScroll.Visibility = Visibility.Visible;
+
+                if (!string.IsNullOrWhiteSpace(res.Error) && allDiscoveredServers.Count == 0)
+                {
+                    if (ServersStatusText != null) ServersStatusText.Text = res.Error;
+                    if (ServersEmptyText != null)
+                    {
+                        ServersEmptyText.Text = res.Error;
+                        ServersEmptyText.Visibility = Visibility.Visible;
+                    }
+                    serverItems.Clear();
+                    return;
+                }
+
+                ApplyServerFilter();
+                int totalPlayers = allDiscoveredServers.Sum(s => s.Players);
+                if (ServersStatusText != null)
+                    ServersStatusText.Text = $"{allDiscoveredServers.Count} servers & lobbies • {totalPlayers} players online";
+            }
+            catch (Exception ex)
+            {
+                if (ServersLoadingPanel != null) ServersLoadingPanel.Visibility = Visibility.Collapsed;
+                if (ServersScroll != null) ServersScroll.Visibility = Visibility.Visible;
+                if (ServersStatusText != null) ServersStatusText.Text = $"Scan failed: {ex.Message}";
+            }
+            finally
+            {
+                isLoadingServers = false;
+                if (RefreshServersBtn != null) RefreshServersBtn.IsEnabled = true;
+            }
+        }
+
+        private void ServerSearch_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (ServerSearchPlaceholder != null)
+                ServerSearchPlaceholder.Visibility = string.IsNullOrEmpty(ServerSearchBox?.Text) ? Visibility.Visible : Visibility.Collapsed;
+            if (IsLoaded) ApplyServerFilter();
+        }
+
+        private List<SteamFriendInfo> GetFriendsOnServer(DiscoveredServer srv)
+        {
+            if (srv == null || allSteamFriends.Count == 0) return new List<SteamFriendInfo>();
+            return allSteamFriends
+                .Where(f => f.IsPlayingNuclearOption &&
+                    ((srv.IsLobby && f.LobbyId != 0 && f.LobbyId == srv.LobbyId) ||
+                     (!srv.IsLobby && !string.IsNullOrWhiteSpace(f.ServerIp) && f.ServerIp == srv.Ip &&
+                      (f.ServerPort == 0 || f.ServerPort == srv.GamePort))))
+                .ToList();
+        }
+
+        private void ApplyServerFilter()
+        {
+            string q = (ServerSearchBox?.Text ?? "").Trim();
+            UpdateServerFiltersButtonVisual();
+
+            IEnumerable<DiscoveredServer> filtered = allDiscoveredServers;
+            if (srvFilterType == "Modded")
+                filtered = filtered.Where(s => s.IsModded);
+            else if (srvFilterType == "Vanilla")
+                filtered = filtered.Where(s => !s.IsModded);
+
+            if (srvFilterPassword == "No Password")
+                filtered = filtered.Where(s => !s.HasPassword);
+            else if (srvFilterPassword == "Locked Only")
+                filtered = filtered.Where(s => s.HasPassword);
+
+            if (srvFilterFill == "Has Players")
+                filtered = filtered.Where(s => s.Players > 0);
+            else if (srvFilterFill == "Not Full")
+                filtered = filtered.Where(s => s.MaxPlayers == 0 || s.Players < s.MaxPlayers);
+            else if (srvFilterFill == "Empty")
+                filtered = filtered.Where(s => s.Players == 0);
+
+            if (srvFilterMap != "All Maps")
+                filtered = filtered.Where(s => string.Equals((s.MapName ?? "").Trim(), srvFilterMap, StringComparison.OrdinalIgnoreCase));
+
+            if (srvFilterMode != "All Modes")
+                filtered = filtered.Where(s => string.Equals(s.Mode ?? "", srvFilterMode, StringComparison.OrdinalIgnoreCase));
+
+            if (srvFilterRegion != "All Regions")
+                filtered = filtered.Where(s => string.Equals(s.Region ?? "", srvFilterRegion, StringComparison.OrdinalIgnoreCase));
+
+            if (srvFilterPing != "Any Ping")
+            {
+                int maxPing = srvFilterPing == "< 80 ms" ? 80 : srvFilterPing == "< 150 ms" ? 150 : 250;
+                filtered = filtered.Where(s => s.PingMs > 0 && s.PingMs <= maxPing);
+            }
+
+            if (!string.IsNullOrEmpty(q))
+            {
+                filtered = filtered.Where(s =>
+                    (s.CleanName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (s.MapName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (s.MissionName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (s.Description?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false));
+            }
+
+            // Sort servers with active Steam friends to the top
+            var ordered = filtered
+                .OrderByDescending(s => GetFriendsOnServer(s).Count)
+                .ThenByDescending(s => s.Players)
+                .ThenBy(s => s.IsLobby)
+                .ThenBy(s => s.PingMs == 0 ? 9999 : s.PingMs)
+                .ToList();
+
+            Brush orangeBrush = (Brush)FindResource("AccentOrangeHover");
+            Brush greenBrush = (Brush)FindResource("AccentGreen");
+            Brush amberBrush = (Brush)FindResource("AccentAmber");
+            Brush mutedBrush = (Brush)FindResource("TextMuted");
+
+            serverItems.Clear();
+            foreach (var srv in ordered)
+            {
+                int declaredCount = ServerBrowserService.GetDeclaredModCount(srv);
+                string modsLabel = declaredCount > 0
+                    ? $"{declaredCount} {(declaredCount == 1 ? "mod" : "mods")}"
+                    : !string.IsNullOrWhiteSpace(srv.ModlistUrl) ? "Mod list" : "Modded";
+
+                var srvFriends = GetFriendsOnServer(srv);
+                string friendsLabel = srvFriends.Count == 0
+                    ? ""
+                    : srvFriends.Count == 1
+                        ? $"● {srvFriends[0].Name}"
+                        : $"● {srvFriends[0].Name} +{srvFriends.Count - 1}";
+
+                var subParts = new List<string>();
+                if (!string.IsNullOrWhiteSpace(srv.MapName)) subParts.Add(srv.MapName);
+                if (!string.IsNullOrWhiteSpace(srv.MissionName)) subParts.Add(srv.MissionName);
+                if (!srv.IsLobby && !string.IsNullOrWhiteSpace(srv.Ip)) subParts.Add($"{srv.Ip}:{srv.GamePort}");
+                string sub = subParts.Count > 0 ? string.Join(" • ", subParts) : (srv.IsLobby ? "Steam P2P Lobby" : "Dedicated Server");
+
+                Brush pingBrush = srv.PingMs <= 0 ? mutedBrush : srv.PingMs < 80 ? greenBrush : srv.PingMs < 150 ? amberBrush : (Brush)FindResource("DangerRed");
+
+                serverItems.Add(new ServerRowVm
+                {
+                    Server = srv,
+                    Name = string.IsNullOrWhiteSpace(srv.CleanName) ? (srv.IsLobby ? "Unnamed Lobby" : "Unnamed Server") : srv.CleanName,
+                    KindLabel = srv.IsLobby ? "Lobby" : "Dedicated",
+                    ModeLabel = srv.Mode ?? "",
+                    ModeVisibility = string.IsNullOrWhiteSpace(srv.Mode) ? Visibility.Collapsed : Visibility.Visible,
+                    RegionLabel = srv.Region ?? "",
+                    RegionVisibility = string.IsNullOrWhiteSpace(srv.Region) ? Visibility.Collapsed : Visibility.Visible,
+                    FriendsLabel = friendsLabel,
+                    FriendsVisibility = srvFriends.Count > 0 ? Visibility.Visible : Visibility.Collapsed,
+                    SubtitleText = sub,
+                    DescriptionText = srv.Description ?? "",
+                    DescriptionVisibility = string.IsNullOrWhiteSpace(srv.Description) ? Visibility.Collapsed : Visibility.Visible,
+                    PlayersText = $"{srv.Players} / {srv.MaxPlayers}",
+                    PingText = srv.PingMs > 0 ? $"{srv.PingMs} ms" : "",
+                    PingVisibility = srv.PingMs > 0 ? Visibility.Visible : Visibility.Collapsed,
+                    PingBrush = pingBrush,
+                    PasswordVisibility = srv.HasPassword ? Visibility.Visible : Visibility.Collapsed,
+                    VanillaVisibility = srv.IsModded ? Visibility.Collapsed : Visibility.Visible,
+                    ModdedVisibility = srv.IsModded ? Visibility.Visible : Visibility.Collapsed,
+                    ModsButtonText = modsLabel,
+                    PlayButtonText = srv.HasPassword ? "🔒 Password" : "▶  Play",
+                    PlayButtonToolTip = srv.HasPassword ? "Password required to join this server" : "Launch game",
+                    IconBrush = srv.IsModded ? orangeBrush : greenBrush
+                });
+            }
+
+            if (ServersEmptyText != null)
+            {
+                ServersEmptyText.Text = allDiscoveredServers.Count == 0
+                    ? "No servers found."
+                    : "No servers match your filters.";
+                ServersEmptyText.Visibility = serverItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+
+        private async void ServerCard_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (sender is not FrameworkElement fe || fe.Tag is not ServerRowVm vm || vm.Server == null) return;
+            bool chosePlay = await OpenServerDetailDialogAsync(vm.Server, initialTab: 0);
+            if (chosePlay)
+            {
+                ServerBrowserService.WriteNosmrConnectFile(config.GameDir, vm.Server);
+                LaunchGameWithLogArchive(modded: vm.Server.IsModded);
+            }
+        }
+
+        private async void ServerMods_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            if (sender is not Button btn || btn.Tag is not ServerRowVm vm || vm.Server == null) return;
+            bool chosePlay = await OpenServerDetailDialogAsync(vm.Server, initialTab: 1);
+            if (chosePlay)
+            {
+                ServerBrowserService.WriteNosmrConnectFile(config.GameDir, vm.Server);
+                LaunchGameWithLogArchive(modded: vm.Server.IsModded);
+            }
+        }
+
+        private async Task<bool> OpenServerDetailDialogAsync(DiscoveredServer srv, int initialTab = 0)
+        {
+            SetStatus($"Loading details for {srv.CleanName}...");
+            var installed = ModInstallService.LoadInstalled();
+            var entries = await ServerBrowserService.ResolveServerModsAsync(srv, mergedMods, installed, config.GameDir);
+
+            var dlg = new ServerDetailDialog(srv, entries, allSteamFriends, config.GameDir, config, () =>
+            {
+                UpdateEnvironmentBadges();
+                RefreshInstalled();
+                SyncCatalogInstallStates();
+                RefreshCatalogUpdateButton();
+            }, initialTab)
+            {
+                Owner = this
+            };
+
+            SetModalBackdrop(true);
+            try { dlg.ShowDialog(); }
+            finally { SetModalBackdrop(false); }
+
+            return dlg.UserChosePlay;
+        }
+
+        private async void ServerPlay_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            if (sender is not Button btn || btn.Tag is not ServerRowVm vm || vm.Server == null) return;
+            await PlayServerAsync(vm.Server);
+        }
+
+        private async Task PlayServerAsync(DiscoveredServer srv)
+        {
+            if (!srv.IsModded)
+            {
+                ServerBrowserService.WriteNosmrConnectFile(config.GameDir, srv);
+                LaunchGameWithLogArchive(modded: false);
+                return;
+            }
+
+            var installed = ModInstallService.LoadInstalled();
+            var entries = await ServerBrowserService.ResolveServerModsAsync(srv, mergedMods, installed, config.GameDir);
+            bool hasMissingInstallable = entries.Any(x => x.CatalogRecord != null &&
+                (x.Status == ServerModStatus.Missing || x.Status == ServerModStatus.VersionMismatch));
+
+            if (hasMissingInstallable)
+            {
+                bool chosePlay = await OpenServerDetailDialogAsync(srv, initialTab: 1);
+                if (!chosePlay) return;
+            }
+
+            ServerBrowserService.WriteNosmrConnectFile(config.GameDir, srv);
+            LaunchGameWithLogArchive(modded: true);
         }
 
         private void SetStatus(string text, bool warn = false)

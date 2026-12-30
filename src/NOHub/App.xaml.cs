@@ -9,6 +9,25 @@ namespace NOHub
     {
         protected override void OnStartup(StartupEventArgs e)
         {
+            if (e.Args.Length >= 3 && string.Equals(e.Args[0], "--steam-query", StringComparison.Ordinal))
+            {
+                try
+                {
+                    NOHub.Services.ServerBrowserService.RunSteamQueryWorker(e.Args[1], e.Args[2]);
+                }
+                catch (Exception ex)
+                {
+                    try
+                    {
+                        string errJson = System.Text.Json.JsonSerializer.Serialize(new { error = ex.Message });
+                        File.WriteAllText(e.Args[2], errJson);
+                    }
+                    catch { }
+                }
+                Environment.Exit(0);
+                return;
+            }
+
             base.OnStartup(e);
 
             DispatcherUnhandledException += (_, args) =>

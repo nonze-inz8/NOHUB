@@ -1,0 +1,51 @@
+<Window x:Class="NOHub.SteamFriendsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Steam Friends"
+        Width="480" MaxHeight="520" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        KeyDown="Window_KeyDown">
+    <Border Background="{DynamicResource WindowBg}" BorderBrush="{DynamicResource BorderHi}" BorderThickness="1"
+            CornerRadius="12" Margin="14" Padding="20,18,20,16">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.45" Color="#000000"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="0,0,0,12" MouseLeftButtonDown="Window_DragMove" Background="Transparent">
+                <Button DockPanel.Dock="Right" Style="{StaticResource HeaderIconBtn}" VerticalAlignment="Top" Click="Close_Click" ToolTip="Close">
+                    <Path Style="{StaticResource FluentIcon16}" Data="{StaticResource GeoClose}" Fill="{DynamicResource TextSecondary}"/>
+                </Button>
+                <StackPanel>
+                    <TextBlock Text="Steam Friends" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock x:Name="SubtitleText" Text="" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
+                </StackPanel>
+            </DockPanel>
+
+            <Border Grid.Row="1" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}"
+                    BorderThickness="1" CornerRadius="8" Padding="8" MinHeight="90" MaxHeight="330">
+                <Grid>
+                    <ScrollViewer x:Name="FriendsScroll" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="FriendsList"/>
+                    </ScrollViewer>
+                    <TextBlock x:Name="EmptyText" Text="No Steam friends online right now." FontSize="12.5"
+                               Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               TextAlignment="Center" Margin="16" Visibility="Collapsed"/>
+                </Grid>
+            </Border>
+
+            <DockPanel Grid.Row="2" Margin="0,14,0,0">
+                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryBtn}" Content="Close" Padding="18,7" Click="Close_Click"/>
+                <TextBlock Text="Friends playing Nuclear Option appear first." FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Grid>
+    </Border>
+</Window>
