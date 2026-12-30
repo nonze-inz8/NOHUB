@@ -26,8 +26,12 @@ jobs:
         (github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'mod-submission')) ||
         (
           github.event_name == 'issue_comment' &&
-          github.event.comment.user.id == github.event.issue.user.id &&
-          github.event.sender.id == github.event.issue.user.id &&
+          (
+            (github.event.comment.user.id == github.event.issue.user.id && github.event.sender.id == github.event.issue.user.id) ||
+            github.event.comment.author_association == 'OWNER' ||
+            github.event.comment.author_association == 'COLLABORATOR' ||
+            github.event.comment.author_association == 'MEMBER'
+          ) &&
           startsWith(github.event.comment.body, '/recheck')
         )
       )
@@ -600,6 +604,83 @@ jobs:
                       write_result(False, ["Blocked: Account is not permitted to submit mods."])
               except Exception:
                   pass
+
+          # Private whitelist check (NOHUB-Scanner/whitelist.json) — skips strict scanner checks
+          # (Runs AFTER form/owner validation and ban-list check so ownership cannot be spoofed.)
+          wl_match = ""
+          wl_path = "_private_scanner/whitelist.json"
+          if os.path.exists(wl_path):
+              try:
+                  with open(wl_path, "r", encoding="utf-8") as wfp:
+                      wl_data = json.load(wfp)
+                  def _wl_val(x):
+                      if isinstance(x, dict):
+                          return str(x.get("value") or x.get("login") or x.get("id") or "").strip().lower()
+                      return str(x or "").strip().lower()
+                  wl_authors = {_wl_val(x) for x in (wl_data.get("authors") or []) if _wl_val(x)}
+                  wl_mods = {_wl_val(x) for x in (wl_data.get("mods") or []) if _wl_val(x)}
+                  wl_authors_norm = {a.lstrip("@") for a in wl_authors}
+                  wl_mods_norm = {m.lstrip("#") for m in wl_mods}
+                  sub_slug_wl = f"{repo_owner.lower()}/{repo_name.lower()}" if (repo_owner and repo_name) else ""
+                  if str(user_id) in wl_authors_norm or user_login.lower() in wl_authors_norm:
+                      wl_match = f"author:{user_login}"
+                  elif existing_id and existing_id.lower() in wl_mods_norm:
+                      wl_match = f"mod_id:{existing_id}"
+                  elif mod_name and mod_name.lower() in wl_mods_norm:
+                      wl_match = f"mod_name:{mod_name}"
+                  elif sub_slug_wl and sub_slug_wl in wl_mods_norm:
+                      wl_match = f"repo:{sub_slug_wl}"
+              except Exception:
+                  wl_match = ""
+
+          if wl_match:
+              import hashlib
+              h = hashlib.sha256()
+              dl_size = 0
+              try:
+                  dl_req = urllib.request.Request(download_url, headers={"User-Agent": "NOHub-Verify-Bot"})
+                  with urllib.request.urlopen(dl_req, timeout=120) as dr:
+                      while True:
+                          chunk = dr.read(1024 * 1024)
+                          if not chunk:
+                              break
+                          dl_size += len(chunk)
+                          if dl_size > 500 * 1024 * 1024:
+                              write_result(False, ["Blocked: Whitelisted download exceeds 500 MB safety limit."])
+                          h.update(chunk)
+              except Exception as exc:
+                  write_result(False, [f"Blocked: Failed to download whitelisted release asset for hashing ({exc})."])
+              payload = {
+                  "is_new": not is_update_mode,
+                  "existing_id": existing_id,
+                  "mod_name": mod_name,
+                  "version": version,
+                  "category": category,
+                  "is_ai_assisted": is_ai_assisted,
+                  "preview_3d_url": preview_3d_url,
+                  "preview_3d_models": preview_3d_models,
+                  "download_url": download_url,
+                  "game_version": game_version,
+                  "deps": deps,
+                  "conflicts": conflicts,
+                  "icon_url": icon_url,
+                  "screenshots": screenshots,
+                  "description": description,
+                  "user_id": user_id,
+                  "user_login": user_login,
+                  "whitelisted": wl_match,
+              }
+              write_result(True, [], payload=payload, scan_report={
+                  "passed": True,
+                  "verdict_status": "Whitelisted",
+                  "risk_score": 0,
+                  "sha256": h.hexdigest(),
+                  "size_bytes": dl_size,
+                  "dlls_scanned": 0,
+                  "scanner_version": "whitelist",
+                  "policy_version": "whitelist",
+                  "whitelisted_by": wl_match,
+              })
 
           # Duplicate repository & fork-of-listed-mod protection (new submissions only)
           if not is_update_mode and repo_owner and repo_name:
