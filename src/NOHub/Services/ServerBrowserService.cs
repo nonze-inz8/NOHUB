@@ -99,6 +99,7 @@ namespace NOHub.Services
     {
         private const uint NuclearOptionAppId = 2168680;
         private const string NosmrDownloadUrl = "https://github.com/RaylaValdez/NOSMR/releases/download/v1.2.5/NOSMR.dll";
+        private const string VanillaHoldSuffix = ".nohub-vanilla-hold";
         private static readonly Regex NommUrlRegex = new(@"\[nomm:(https://[^\s\]]+)\]", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex RichTextRegex = new(@"<[^>]+>", RegexOptions.Compiled);
         private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
@@ -992,6 +993,53 @@ namespace NOHub.Services
                 return Directory.EnumerateFiles(pluginsDir, "*blueprinter*.dll", SearchOption.AllDirectories).Any();
             }
             catch { return false; }
+        }
+
+        public static int HoldNonNosmrPluginsForVanilla(string gameDir)
+        {
+            if (string.IsNullOrWhiteSpace(gameDir)) return 0;
+            string pluginsDir = Path.Combine(gameDir, "BepInEx", "plugins");
+            if (!Directory.Exists(pluginsDir)) return 0;
+            int count = 0;
+            try
+            {
+                foreach (var dll in Directory.EnumerateFiles(pluginsDir, "*.dll", SearchOption.AllDirectories).ToList())
+                {
+                    string name = Path.GetFileName(dll);
+                    if (name.Equals("NOSMR.dll", StringComparison.OrdinalIgnoreCase)) continue;
+                    try
+                    {
+                        File.Move(dll, dll + VanillaHoldSuffix, true);
+                        count++;
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return count;
+        }
+
+        public static int RestoreVanillaHeldPlugins(string gameDir)
+        {
+            if (string.IsNullOrWhiteSpace(gameDir)) return 0;
+            string pluginsDir = Path.Combine(gameDir, "BepInEx", "plugins");
+            if (!Directory.Exists(pluginsDir)) return 0;
+            int count = 0;
+            try
+            {
+                foreach (var held in Directory.EnumerateFiles(pluginsDir, "*" + VanillaHoldSuffix, SearchOption.AllDirectories).ToList())
+                {
+                    string orig = held[..^VanillaHoldSuffix.Length];
+                    try
+                    {
+                        File.Move(held, orig, true);
+                        count++;
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return count;
         }
 
         public static async Task<(bool Ok, bool Downloaded, string Message)> EnsureNosmrInstalledAsync(string gameDir)

@@ -671,6 +671,12 @@ namespace NOHub
             Height = Math.Min(740, Math.Max(640, Math.Round(wa.Height * 0.88)));
             config = ModInstallService.LoadConfig();
             profiles = ModInstallService.LoadProfiles();
+            try
+            {
+                if (Process.GetProcessesByName("NuclearOption").Length == 0)
+                    ServerBrowserService.RestoreVanillaHeldPlugins(config.GameDir);
+            }
+            catch { }
 
             SettingsGameDir.Text = string.IsNullOrWhiteSpace(config.GameDir) ? "Not detected — click Browse" : config.GameDir;
             SettingsAppVersionText.Text = $"NOHub v{CurrentAppVersion}";
@@ -3694,7 +3700,7 @@ namespace NOHub
             LaunchGameWithLogArchive(chosenModded);
         }
 
-        private void LaunchGameWithLogArchive(bool modded)
+        private void LaunchGameWithLogArchive(bool modded, bool restoreVanillaHoldOnExit = false)
         {
             string profileName = "Vanilla";
             if (modded)
@@ -3707,6 +3713,9 @@ namespace NOHub
                 catch { profileName = "Default"; }
             }
 
+            if (!restoreVanillaHoldOnExit)
+                ServerBrowserService.RestoreVanillaHeldPlugins(config.GameDir);
+
             // Snapshot previous session's log BEFORE the game clears it on startup
             try
             {
@@ -3717,6 +3726,9 @@ namespace NOHub
 
             var (ok, msg) = ModInstallService.LaunchGame(config.GameDir, modded);
             SetStatus(msg, warn: !ok);
+
+            if (!ok && restoreVanillaHoldOnExit)
+                ServerBrowserService.RestoreVanillaHeldPlugins(config.GameDir);
 
             if (ok)
             {
@@ -3750,6 +3762,11 @@ namespace NOHub
                         });
                     }
                     catch { }
+                    finally
+                    {
+                        if (restoreVanillaHoldOnExit)
+                            ServerBrowserService.RestoreVanillaHeldPlugins(capturedGameDir);
+                    }
                 });
             }
         }
@@ -4473,29 +4490,39 @@ namespace NOHub
 
         private async Task LaunchIntoServerAsync(DiscoveredServer srv)
         {
-            if (ServerBrowserService.HasBepInExInstalled(config.GameDir) && !ServerBrowserService.IsNosmrInstalled(config.GameDir))
+            if (Process.GetProcessesByName("NuclearOption").Length > 0)
             {
-                SetStatus("Installing direct-connect helper...");
-                await ServerBrowserService.EnsureNosmrInstalledAsync(config.GameDir);
-            }
-
-            ServerBrowserService.WriteNosmrConnectFile(config.GameDir, srv);
-
-            if (srv.IsModded)
-            {
-                LaunchGameWithLogArchive(modded: true);
+                SetStatus("Nuclear Option is already running. Close the game first to direct-connect.", warn: true);
                 return;
             }
 
-            // Vanilla server
-            if (ServerBrowserService.HasBepInExInstalled(config.GameDir) &&
-                ServerBrowserService.IsNosmrInstalled(config.GameDir) &&
-                !ServerBrowserService.HasActiveBlueprinter(config.GameDir))
+            if (ServerBrowserService.HasBepInExInstalled(config.GameDir))
             {
-                LaunchGameWithLogArchive(modded: true);
+                if (!ServerBrowserService.IsNosmrInstalled(config.GameDir))
+                {
+                    SetStatus("Installing direct-connect helper...");
+                    await ServerBrowserService.EnsureNosmrInstalledAsync(config.GameDir);
+                }
+
+                ServerBrowserService.WriteNosmrConnectFile(config.GameDir, srv);
+
+                if (srv.IsModded)
+                {
+                    ServerBrowserService.RestoreVanillaHeldPlugins(config.GameDir);
+                    LaunchGameWithLogArchive(modded: true);
+                    SetStatus($"Launching & connecting to {srv.CleanName}...");
+                    return;
+                }
+
+                // Vanilla server with BepInEx + NOSMR: temporarily hold non-NOSMR DLLs so game stays Vanilla & auto-connects
+                ServerBrowserService.RestoreVanillaHeldPlugins(config.GameDir);
+                ServerBrowserService.HoldNonNosmrPluginsForVanilla(config.GameDir);
+                LaunchGameWithLogArchive(modded: true, restoreVanillaHoldOnExit: true);
+                SetStatus($"Launching Vanilla & connecting to {srv.CleanName}...");
                 return;
             }
 
+            // Fallback when BepInEx is not installed at all
             if (srv.IsLobby && srv.LobbyId > 0)
             {
                 try
@@ -4517,11 +4544,6 @@ namespace NOHub
             }
 
             LaunchGameWithLogArchive(modded: false);
-
-            if (ServerBrowserService.HasActiveBlueprinter(config.GameDir) && !string.IsNullOrWhiteSpace(srv.Ip))
-            {
-                SetStatus($"Launching Vanilla — IP copied ({srv.Ip}:{srv.GamePort}) for Direct Connect.");
-            }
         }
 
         private void SetStatus(string text, bool warn = false)
