@@ -1,0 +1,491 @@
+name: Owner Moderation Commands
+
+on:
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: nohub-owner-cmd-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  owner_cmd:
+    # STRICT OWNER-ONLY GUARD: only nonze-inz8 (GitHub ID 353422575, OWNER) can run slash commands
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request == null &&
+      github.event.comment.user.id == 353422575 &&
+      github.event.comment.user.login == 'nonze-inz8' &&
+      github.event.sender.id == 353422575 &&
+      github.event.comment.author_association == 'OWNER' &&
+      startsWith(github.event.comment.body, '/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    steps:
+      - name: Checkout NOHUB (public registry)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout NOHUB-Scanner (private lists)
+        uses: actions/checkout@v4
+        with:
+          repository: nonze-inz8/NOHUB-Scanner
+          token: ${{ secrets.SCANNER_TOKEN }}
+          path: _private_scanner
+          persist-credentials: false
+
+      - name: Execute owner command
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCANNER_TOKEN: ${{ secrets.SCANNER_TOKEN }}
+          OWNER_GITHUB_ID: "353422575"
+          OWNER_GITHUB_LOGIN: "nonze-inz8"
+          COMMENT_USER_ID: ${{ github.event.comment.user.id }}
+          COMMENT_USER_LOGIN: ${{ github.event.comment.user.login }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_STATE: ${{ github.event.issue.state }}
+          ISSUE_USER_ID: ${{ github.event.issue.user.id }}
+          ISSUE_USER_LOGIN: ${{ github.event.issue.user.login }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, re, subprocess, sys, urllib.parse, urllib.request
+          from datetime import datetime, timezone
+
+          # Double-check owner identity in code as defense-in-depth
+          if (
+              str(os.environ.get("COMMENT_USER_ID", "")).strip() != os.environ["OWNER_GITHUB_ID"]
+              or os.environ.get("COMMENT_USER_LOGIN", "").strip().lower() != os.environ["OWNER_GITHUB_LOGIN"].lower()
+          ):
+              print("Ignored: caller is not repository owner.")
+              sys.exit(0)
+
+          issue_num = str(os.environ.get("ISSUE_NUMBER", "")).strip()
+          issue_title = os.environ.get("ISSUE_TITLE", "") or ""
+          issue_body = os.environ.get("ISSUE_BODY", "") or ""
+          issue_state = (os.environ.get("ISSUE_STATE", "") or "").lower()
+          issue_user_id = int(os.environ.get("ISSUE_USER_ID") or 0)
+          issue_user_login = (os.environ.get("ISSUE_USER_LOGIN") or "").strip()
+          issue_labels = {x.strip() for x in (os.environ.get("ISSUE_LABELS") or "").split(",") if x.strip()}
+          raw_cmd = (os.environ.get("COMMENT_BODY") or "").strip()
+
+          first_line = raw_cmd.splitlines()[0].strip()
+          if not first_line.startswith("/"):
+              sys.exit(0)
+
+          # Ignore /recheck (handled by verify-and-publish.yml)
+          parts = first_line.split(None, 2)
+          cmd = parts[0].lower()
+          if cmd == "/recheck":
+              sys.exit(0)
+
+          # Normalize common aliases/typos
+          arg1 = parts[1].lower() if len(parts) > 1 else ""
+          rest = ""
+          if cmd in ("/approve", "/approved", "/reject", "/deny"):
+              rest = first_line[len(parts[0]):].strip()
+          elif cmd in ("/bana",) and arg1.startswith("uthor"):
+              cmd, arg1 = "/ban", "author"
+              rest = parts[2].strip() if len(parts) > 2 else ""
+          elif cmd in ("/ban-author", "/banauthor"):
+              cmd, arg1 = "/ban", "author"
+              rest = first_line[len(parts[0]):].strip()
+          elif cmd in ("/ban-mod", "/banmod"):
+              cmd, arg1 = "/ban", "mod"
+              rest = first_line[len(parts[0]):].strip()
+          elif cmd in ("/whitelist-author", "/wl-author"):
+              cmd, arg1 = "/whitelist", "author"
+              rest = first_line[len(parts[0]):].strip()
+          elif cmd in ("/whitelist-mod", "/wl-mod"):
+              cmd, arg1 = "/whitelist", "mod"
+              rest = first_line[len(parts[0]):].strip()
+          elif cmd == "/wl":
+              cmd = "/whitelist"
+              rest = parts[2].strip() if len(parts) > 2 else ""
+          elif cmd in ("/ban", "/unban", "/whitelist", "/unwhitelist"):
+              rest = parts[2].strip() if len(parts) > 2 else ""
+          else:
+              sys.exit(0)
+
+          def utc_now():
+              return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          def post_comment(text):
+              subprocess.run(["gh", "issue", "comment", issue_num, "--body", text], check=False)
+
+          def edit_labels(add=None, remove=None):
+              args = ["gh", "issue", "edit", issue_num]
+              for r in (remove or []):
+                  args += ["--remove-label", r]
+              for a in (add or []):
+                  args += ["--add-label", a]
+              subprocess.run(args, check=False)
+
+          def push_private_file(rel_path, commit_msg):
+              subprocess.run(["git", "-C", "_private_scanner", "config", "user.name", "github-actions[bot]"], check=False)
+              subprocess.run(["git", "-C", "_private_scanner", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
+              subprocess.run(["git", "-C", "_private_scanner", "add", rel_path], check=False)
+              diff_rc = subprocess.run(["git", "-C", "_private_scanner", "diff", "--cached", "--quiet"]).returncode
+              if diff_rc == 0:
+                  return True
+              subprocess.run(["git", "-C", "_private_scanner", "commit", "-m", commit_msg], check=True)
+              tok = os.environ.get("SCANNER_TOKEN", "").strip()
+              if not tok:
+                  raise RuntimeError("Missing SCANNER_TOKEN")
+              b64 = base64.b64encode(f"x-access-token:{tok}".encode("utf-8")).decode("ascii")
+              res = subprocess.run(
+                  ["git", "-C", "_private_scanner", "-c", f"http.extraheader=AUTHORIZATION: basic {b64}", "push"],
+                  capture_output=True, text=True
+              )
+              if res.returncode != 0:
+                  raise RuntimeError(f"git push failed: {res.stderr.strip()}")
+              return True
+
+          # Minimal form parser matching verify-and-publish.yml
+          RELEASE_URL_RE = re.compile(
+              r"^https://github\.com/([a-zA-Z0-9_.-]+)/([a-zA-Z0-9_.-]+)/releases/download/([^/\s]+)/[^/\s]+\.(zip|7z|rar|dll|nobp)$"
+          )
+          BLOB_URL_RE = re.compile(
+              r"^https://github\.com/([a-zA-Z0-9_.-]+)/([a-zA-Z0-9_.-]+)/blob/([^/\s]+)/(.+)$"
+          )
+          EXACT_MAP = {
+              "select mod to update": "existing_id",
+              "existing mod id (only for updates)": "existing_id",
+              "mod id (optional auto-detected from release url)": "existing_id",
+              "mod id (optional - auto-detected from release url)": "existing_id",
+              "mod id": "existing_id",
+              "mod name": "mod_name",
+              "mod name (optional)": "mod_name",
+              "ai assisted": "ai_assisted",
+              "ai assisted (optional)": "ai_assisted",
+              "3d preview model (.glb, optional)": "preview_3d_url",
+              "3d preview models (.glb, optional)": "preview_3d_url",
+              "version (semver)": "version",
+              "new version (semver)": "version",
+              "new version (semver, optional)": "version",
+              "category": "category",
+              "category (optional)": "category",
+              "direct release download url": "download_url",
+              "nuclear option version": "game_version",
+              "nuclear option version (optional)": "game_version",
+              "dependencies (optional)": "deps",
+              "conflicting mods (optional)": "conflicts",
+              "icon (optional)": "icon",
+              "screenshots (3-5 images)": "screenshots",
+              "images (up to 10)": "screenshots",
+              "images (up to 10, optional)": "screenshots",
+              "images": "screenshots",
+              "description": "description",
+              "description (optional)": "description",
+              "changelog": "description",
+              "changelog (optional)": "description",
+          }
+
+          def normalize_header(h):
+              h = re.sub(r"[^\x20-\x7E]+", "", h)
+              return re.sub(r"\s+", " ", h).strip().lower()
+
+          def parse_form(md):
+              fields = {}
+              parts = re.split(r"(?m)^###\s+", md or "")
+              for part in parts[1:]:
+                  lines = part.splitlines()
+                  if not lines:
+                      continue
+                  norm = normalize_header(lines[0])
+                  key = EXACT_MAP.get(norm)
+                  if not key:
+                      if norm.startswith("mod id"):
+                          key = "existing_id"
+                      else:
+                          continue
+                  val = "\n".join(lines[1:]).strip()
+                  if val == "_No response_":
+                      val = ""
+                  fields[key] = val
+              return fields
+
+          def extract_image_urls(text):
+              if not text:
+                  return []
+              out = []
+              for m in re.finditer(r"https://[^\s)>\"']+", text):
+                  u = m.group(0).rstrip(".,;:")
+                  mb = BLOB_URL_RE.match(u)
+                  if mb:
+                      u = f"https://raw.githubusercontent.com/{mb.group(1)}/{mb.group(2)}/{mb.group(3)}/{mb.group(4)}"
+                  pu = urllib.parse.urlparse(u)
+                  if pu.scheme.lower() == "https" and (pu.hostname or "").lower() in (
+                      "raw.githubusercontent.com", "user-images.githubusercontent.com", "github.com"
+                  ):
+                      if u not in out:
+                          out.append(u)
+              return out
+
+          f = parse_form(issue_body)
+          existing_id_raw = f.get("existing_id", "").strip()
+          if existing_id_raw.lower().startswith("none"):
+              existing_id = ""
+          else:
+              m_id = re.match(r"^#?(\d+)\b", existing_id_raw)
+              existing_id = m_id.group(1) if m_id else existing_id_raw
+          mod_name = re.sub(r"[\r\n\t]+", " ", f.get("mod_name", "")).strip()[:80]
+          version = f.get("version", "").strip()[:40]
+          category = f.get("category", "").strip()[:40]
+          download_url = f.get("download_url", "").strip()
+          game_version = f.get("game_version", "").strip()[:24]
+          description = f.get("description", "").strip()[:8000]
+          ai_raw = f.get("ai_assisted", "").strip().lower()
+          deps = [d.strip()[:64] for d in re.split(r"[,\n]+", f.get("deps", "")) if d.strip()][:20]
+          conflicts = [c.strip()[:64] for c in re.split(r"[,\n]+", f.get("conflicts", "")) if c.strip()][:20]
+          m_url = RELEASE_URL_RE.match(download_url)
+          repo_slug = f"{m_url.group(1).lower()}/{m_url.group(2).lower()}" if m_url else ""
+
+          with open("registry/mods.json", "r", encoding="utf-8") as fp:
+              reg = json.load(fp)
+          mods = reg.get("mods", {})
+
+          if not existing_id:
+              m_t = re.search(r"#([1-9]\d*)\b", issue_title)
+              if m_t and m_t.group(1) in mods:
+                  existing_id = m_t.group(1)
+
+          # --- /reject or /deny ---
+          if cmd in ("/reject", "/deny"):
+              reason = rest or "Rejected manually by repository owner."
+              post_comment(f"❌ **Submission manually rejected by owner (`@{os.environ['OWNER_GITHUB_LOGIN']}`)**\n\n- **Reason:** {reason}")
+              edit_labels(add=["rejected"], remove=["mod-submission", "approved-queued", "needs-manual-review"])
+              subprocess.run(["gh", "issue", "close", issue_num], check=False)
+              sys.exit(0)
+
+          # --- /approve or /approved ---
+          if cmd in ("/approve", "/approved"):
+              if not m_url:
+                  post_comment("❌ **Owner `/approve` failed:** Could not find a valid direct GitHub Release `download_url` in the issue body.")
+                  sys.exit(0)
+              if not version:
+                  post_comment("❌ **Owner `/approve` failed:** Missing `version` field in the issue body.")
+                  sys.exit(0)
+
+              is_update_mode = ("mod-update" in issue_labels) or bool(existing_id) or (not mod_name and not category)
+              if not is_update_mode and not mod_name:
+                  post_comment("❌ **Owner `/approve` failed:** Missing `mod_name` for new mod submission.")
+                  sys.exit(0)
+
+              if issue_state != "open":
+                  subprocess.run(["gh", "issue", "reopen", issue_num], check=False)
+
+              # Compute real SHA-256 & file size so NOHub.exe signature verification succeeds
+              h = hashlib.sha256()
+              dl_size = 0
+              try:
+                  req = urllib.request.Request(download_url, headers={"User-Agent": "NOHub-Owner-Approve"})
+                  with urllib.request.urlopen(req, timeout=180) as dr:
+                      while True:
+                          chunk = dr.read(1024 * 1024)
+                          if not chunk:
+                              break
+                          dl_size += len(chunk)
+                          if dl_size > 500 * 1024 * 1024:
+                              raise ValueError("Download exceeds 500 MB limit.")
+                          h.update(chunk)
+              except Exception as exc:
+                  post_comment(f"❌ **Owner `/approve` failed while hashing release asset:** `{exc}`")
+                  sys.exit(0)
+
+              sha256_hex = h.hexdigest()
+              icon_urls = extract_image_urls(f.get("icon", ""))
+              shot_urls = extract_image_urls(f.get("screenshots", ""))
+              icon_url = icon_urls[0] if icon_urls else (shot_urls[0] if shot_urls else "")
+
+              payload = {
+                  "is_new": not is_update_mode,
+                  "existing_id": existing_id,
+                  "mod_name": mod_name,
+                  "version": version,
+                  "category": category or "Other",
+                  "is_ai_assisted": ai_raw.startswith("yes"),
+                  "preview_3d_url": "",
+                  "preview_3d_models": [],
+                  "download_url": download_url,
+                  "game_version": game_version,
+                  "deps": deps,
+                  "conflicts": conflicts,
+                  "icon_url": icon_url,
+                  "screenshots": shot_urls[:10],
+                  "description": description,
+                  "user_id": issue_user_id,
+                  "user_login": issue_user_login,
+                  "owner_approved": True,
+              }
+              body_sha256 = hashlib.sha256(issue_body.encode("utf-8")).hexdigest()
+              queued_obj = {
+                  "issue_number": int(issue_num),
+                  "body_sha256": body_sha256,
+                  "payload": payload,
+                  "scan_report": {
+                      "sha256": sha256_hex,
+                      "size_bytes": dl_size,
+                      "dlls_scanned": 0,
+                      "scanner_version": "owner-override",
+                      "policy_version": "owner-override",
+                  },
+              }
+              payload_b64 = base64.b64encode(json.dumps(queued_obj, ensure_ascii=False).encode("utf-8")).decode("ascii")
+              label_name = mod_name or (f"Mod #{existing_id}" if existing_id else "Submission")
+              note_line = f"\n- **Note:** {rest}" if rest else ""
+              comment_body = (
+                  f"✅ **Manually approved by owner (`@{os.environ['OWNER_GITHUB_LOGIN']}`) — publishing immediately!**\n\n"
+                  f"- **Target:** {label_name} v{version}\n"
+                  f"- **SHA-256:** `{sha256_hex}`\n"
+                  f"- **Size:** `{dl_size}` bytes{note_line}\n\n"
+                  f"<!-- NOHUB_QUEUED_PAYLOAD:{payload_b64} -->"
+              )
+              post_comment(comment_body)
+              edit_labels(add=["approved-queued"], remove=["mod-submission", "rejected", "needs-manual-review"])
+              subprocess.run(["gh", "workflow", "run", "batch-publish.yml", "--ref", "main"], check=False)
+              sys.exit(0)
+
+          # --- /ban author | /ban mod ---
+          if cmd == "/ban":
+              if arg1 in ("author", "user"):
+                  if not issue_user_id:
+                      post_comment("❌ **Owner `/ban author` failed:** Missing issue author ID.")
+                      sys.exit(0)
+                  ban_path = "_private_scanner/banned_users.json"
+                  try:
+                      with open(ban_path, "r", encoding="utf-8") as bfp:
+                          ban_data = json.load(bfp)
+                  except Exception:
+                      ban_data = {"banned_ids": []}
+                  b_ids = [int(x) for x in (ban_data.get("banned_ids") or []) if str(x).isdigit()]
+                  b_logins = [str(x).strip().lower() for x in (ban_data.get("github_logins") or []) if x]
+                  if issue_user_id not in b_ids:
+                      b_ids.append(issue_user_id)
+                  if issue_user_login and issue_user_login.lower() not in b_logins:
+                      b_logins.append(issue_user_login.lower())
+                  ban_data["banned_ids"] = b_ids
+                  ban_data["github_logins"] = b_logins
+                  ban_data["updated_at"] = utc_now()
+                  with open(ban_path, "w", encoding="utf-8") as bfp:
+                      json.dump(ban_data, bfp, ensure_ascii=False, indent=2)
+                      bfp.write("\n")
+                  push_private_file("banned_users.json", f"owner-cmd: ban author @{issue_user_login} ({issue_user_id})")
+                  reason_txt = f"\n- **Reason:** {rest}" if rest else ""
+                  post_comment(f"⛔ **Author banned by owner:** `@{issue_user_login}` (ID `{issue_user_id}`) added to private `banned_users.json`.{reason_txt}")
+                  edit_labels(add=["rejected"], remove=["mod-submission", "approved-queued", "needs-manual-review"])
+                  subprocess.run(["gh", "issue", "close", issue_num], check=False)
+                  sys.exit(0)
+              elif arg1 in ("mod", "mods"):
+                  target_id = existing_id
+                  if not target_id and repo_slug:
+                      for mid, mobj in mods.items():
+                          if mobj.get("is_core"):
+                              continue
+                          for vobj in (mobj.get("versions") or {}).values():
+                              mu = RELEASE_URL_RE.match(str(vobj.get("download_url", "")).strip())
+                              if mu and f"{mu.group(1).lower()}/{mu.group(2).lower()}" == repo_slug:
+                                  target_id = mid
+                                  break
+                          if target_id:
+                              break
+                  if target_id and target_id in mods and not mods[target_id].get("is_core"):
+                      # Remove from registry/mods.json & close via revoke workflow or direct note
+                      post_comment(f"⛔ **Mod `#{target_id}` flagged/banned by owner.** Rejecting submission and triggering revocation.\n- **Reason:** {rest or 'Banned by owner'}")
+                      subprocess.run(
+                          ["gh", "workflow", "run", "revoke-mod.yml", "--ref", "main",
+                           "-f", "action=revoke_malicious", "-f", f"mod_id={target_id}",
+                           "-f", f"reason={rest or 'Banned by owner via issue command'}"],
+                          check=False
+                      )
+                  else:
+                      post_comment(f"⛔ **Mod submission blocked & rejected by owner.**{(' Reason: ' + rest) if rest else ''}")
+                  edit_labels(add=["rejected"], remove=["mod-submission", "approved-queued", "needs-manual-review"])
+                  subprocess.run(["gh", "issue", "close", issue_num], check=False)
+                  sys.exit(0)
+              else:
+                  post_comment("ℹ️ Usage: `/ban author [reason]` or `/ban mod [reason]`.")
+                  sys.exit(0)
+
+          # --- /unban author ---
+          if cmd == "/unban":
+              if arg1 in ("author", "user"):
+                  ban_path = "_private_scanner/banned_users.json"
+                  try:
+                      with open(ban_path, "r", encoding="utf-8") as bfp:
+                          ban_data = json.load(bfp)
+                  except Exception:
+                      ban_data = {"banned_ids": []}
+                  ban_data["banned_ids"] = [int(x) for x in (ban_data.get("banned_ids") or []) if str(x).isdigit() and int(x) != issue_user_id]
+                  ban_data["github_logins"] = [str(x).strip().lower() for x in (ban_data.get("github_logins") or []) if str(x).strip().lower() != issue_user_login.lower()]
+                  ban_data["updated_at"] = utc_now()
+                  with open(ban_path, "w", encoding="utf-8") as bfp:
+                      json.dump(ban_data, bfp, ensure_ascii=False, indent=2)
+                      bfp.write("\n")
+                  push_private_file("banned_users.json", f"owner-cmd: unban author @{issue_user_login} ({issue_user_id})")
+                  post_comment(f"✅ **Author unbanned by owner:** `@{issue_user_login}` (ID `{issue_user_id}`) removed from `banned_users.json`.")
+              else:
+                  post_comment("ℹ️ Usage: `/unban author`.")
+              sys.exit(0)
+
+          # --- /whitelist or /unwhitelist ---
+          if cmd in ("/whitelist", "/unwhitelist"):
+              is_add = (cmd == "/whitelist")
+              wl_path = "_private_scanner/whitelist.json"
+              try:
+                  with open(wl_path, "r", encoding="utf-8") as wfp:
+                      wl = json.load(wfp)
+              except Exception:
+                  wl = {"schema_version": 1, "authors": [], "mods": []}
+
+              def _ev(x):
+                  return str(x.get("value") or x.get("login") or x.get("id") or "").strip().lower() if isinstance(x, dict) else str(x or "").strip().lower()
+
+              if arg1 in ("author", "user"):
+                  key = "authors"
+                  val = issue_user_login
+                  if not val:
+                      post_comment("❌ **Owner `/whitelist author` failed:** Missing issue author login.")
+                      sys.exit(0)
+              elif arg1 in ("mod", "mods"):
+                  key = "mods"
+                  val = repo_slug or mod_name or existing_id
+                  if not val:
+                      post_comment("❌ **Owner `/whitelist mod` failed:** Could not determine repo slug, mod name, or mod ID from this issue.")
+                      sys.exit(0)
+              else:
+                  post_comment("ℹ️ Usage: `/whitelist author [note]` or `/whitelist mod [note]`.")
+                  sys.exit(0)
+
+              arr = list(wl.get(key) or [])
+              if is_add:
+                  if not any(_ev(x) == val.lower() for x in arr):
+                      arr.append({"value": val, "note": rest or f"Added via issue #{issue_num}", "added_at": utc_now()})
+                  wl[key] = arr
+                  wl["updated_at"] = utc_now()
+                  with open(wl_path, "w", encoding="utf-8") as wfp:
+                      json.dump(wl, wfp, ensure_ascii=False, indent=2)
+                      wfp.write("\n")
+                  push_private_file("whitelist.json", f"owner-cmd: whitelist add {arg1} {val}")
+                  post_comment(f"🛡️ **Added to private whitelist (`{key}`):** `{val}`" + (f"\n- **Note:** {rest}" if rest else ""))
+              else:
+                  wl[key] = [x for x in arr if _ev(x) != val.lower()]
+                  wl["updated_at"] = utc_now()
+                  with open(wl_path, "w", encoding="utf-8") as wfp:
+                      json.dump(wl, wfp, ensure_ascii=False, indent=2)
+                      wfp.write("\n")
+                  push_private_file("whitelist.json", f"owner-cmd: whitelist remove {arg1} {val}")
+                  post_comment(f"ℹ️ **Removed from private whitelist (`{key}`):** `{val}`")
+              sys.exit(0)
+          PY
