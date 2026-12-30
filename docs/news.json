@@ -1,6 +1,17 @@
 {
-  "updated_at": "2026-12-30T17:38:04Z",
+  "updated_at": "2026-12-30T17:59:44Z",
   "items": [
+    {
+      "type": "new",
+      "source": "NOHub Official",
+      "mod_id": "11",
+      "name": "P220 Primrose",
+      "author": "NicksSoftwareFun",
+      "version": "1.1.1",
+      "category": "Vehicles",
+      "changelog": "A twin-engine airliner of the airline Primeva Link (P-LINK), converted for military service. - SpectralEye AEW radar on the spine, a rear weapons bay, wing pylons and a Capacitor Pack option. - THORNE airborne laser in the tail cone. - Four crew who bail out…",
+      "timestamp": "2026-12-30T17:59:08Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",
