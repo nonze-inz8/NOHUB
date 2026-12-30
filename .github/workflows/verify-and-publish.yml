@@ -819,6 +819,7 @@ jobs:
     permissions:
       contents: write
       issues: write
+      actions: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -891,14 +892,15 @@ jobs:
           label_name = p.get("mod_name") or (f"Mod #{p.get('existing_id')}" if p.get("existing_id") else "Submission")
           ver_txt = f" v{p.get('version')}" if p.get("version") else ""
           comment_body = (
-              f"⏳ **Mod verified and queued for the next 30-minute publish cycle!**\n\n"
+              f"✅ **Mod verified — publishing immediately!**\n\n"
               f"- **Target:** {label_name}{ver_txt}\n"
               f"- **SHA-256:** `{report.get('sha256', '')}`\n"
-              f"- **Next batch:** `:07` or `:37` UTC (site & registry update together).\n"
-              f"- **Note:** Editing this issue while queued will invalidate verification; comment `/recheck` after any edits.\n\n"
+              f"- **Note:** Per-mod audit JSON will be updated in `audits/mods/` (keeping first scan history).\n\n"
               f"<!-- NOHUB_QUEUED_PAYLOAD:{payload_b64} -->"
           )
           post_comment(comment_body)
           subprocess.run(["gh", "issue", "edit", os.environ["ISSUE_NUMBER"], "--remove-label", "mod-submission", "--add-label", "approved-queued"], check=False)
+          # Trigger batch-publish.yml immediately instead of waiting for a 30-min cron!
+          subprocess.run(["gh", "workflow", "run", "batch-publish.yml", "--ref", "main"], check=False)
           sys.exit(0)
           PY
