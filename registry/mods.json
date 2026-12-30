@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "next_id": 11,
-  "updated_at": "2026-12-30T17:21:03Z",
+  "next_id": 12,
+  "updated_at": "2026-12-30T17:59:08Z",
   "mods": {
     "bepinex": {
       "name": "BepInEx",
@@ -458,6 +458,46 @@
           "changelog": "Jump boosters for the Shard corvette. The Shard runs up to speed in the water, fires its boosters, jumps up to 40 km over land, bridges and islands, and lands back in the water with a suicide burn. The boosters use the Mercator's JATO fire, smoke and sound, played deeper.\n\n- Booster nozzles built into the hull.\n- Hold J and right-click water on the map to jump selected Shards 3 to 40 km. 5 minute cooldown after each splashdown.\n- AI Shards jump to shorten long routes, close on targets, break away when badly damaged and escape large missile salvos. Nearby Shards jump together and land in formation.\n- Spray and splash effects where the exhaust meets the water.\n- Settings in BepInEx\\config\\nick.nuclearoption.shardjump.cfg.\n\nIn multiplayer the host flies the jumps, and every player needs the mod to see the hull and effects.\n\nInstall: put ShardTacticalBoosters.dll in Nuclear Option\\BepInEx\\plugins. Needs BepInEx 5. Blueprinter is not needed.",
           "published_at": "2026-12-28T18:15:05Z",
           "signature": "AalfRbqXn39pQ9G0DxN49Sj0Q4Lu5cxa+aUX0LnecJOmDI1bxQNk2vXXDbt33jV6JIkS5tqqwFzzOzJ2G1ojCA=="
+        }
+      }
+    },
+    "11": {
+      "name": "P220 Primrose",
+      "author": "NicksSoftwareFun",
+      "owner_github_id": 264521473,
+      "category": "Vehicles",
+      "is_ai_assisted": true,
+      "preview_3d_url": "",
+      "description": "A twin-engine airliner of the airline Primeva Link (P-LINK), converted for military service.\n\n- SpectralEye AEW radar on the spine, a rear weapons bay, wing pylons and a Capacitor Pack option.\n- THORNE airborne laser in the tail cone.\n- Four crew who bail out through the forward doors.\n- Four liveries: P-LINK Demonstrator, Primeva Link Service, PALA Air Force Grey and Primevan Royal Family (the last two PALA only). Workshop livery tag: P220 Primrose.\n- A Livery Bundle in the repo (exterior FBX, UV layout, surface maps and the shipped liveries) for painting your own.\n\nInstall: put P220Primrose.dll in Nuclear Option\\BepInEx\\plugins. Needs BepInEx 5 and Blueprinter.",
+      "icon": "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-P220-Primrose-Aircraft-Mod/main/docs/images/1_hangar.png",
+      "screenshots": [
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-P220-Primrose-Aircraft-Mod/main/docs/images/1_hangar.png",
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-P220-Primrose-Aircraft-Mod/main/docs/images/2_demonstrator.png",
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-P220-Primrose-Aircraft-Mod/main/docs/images/3_primeva_link_service.png",
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-P220-Primrose-Aircraft-Mod/main/docs/images/4_pala_air_force_grey.png",
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-P220-Primrose-Aircraft-Mod/main/docs/images/6_primevan_royal_family.png",
+        "https://raw.githubusercontent.com/NicksSoftwareFun/Nuclear-Option-P220-Primrose-Aircraft-Mod/main/docs/images/5_bay_release.png",
+        "https://github.com/user-attachments/assets/58000d09-c3ff-458b-9721-3759feaefd19"
+      ],
+      "published_at": "2026-12-30T17:59:08Z",
+      "updated_at": "2026-12-30T17:59:08Z",
+      "versions": {
+        "1.1.1": {
+          "download_url": "https://github.com/NicksSoftwareFun/Nuclear-Option-P220-Primrose-Aircraft-Mod/releases/download/v1.1.1/P220Primrose.dll",
+          "sha256": "4b50a232398e8e96c0cf6f77d34e63cbe936006c58385a2617f5b39157236648",
+          "size_bytes": 27112448,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6",
+            "blueprinter@2.2.2"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "scanner_version": "4.0.1",
+          "policy_version": "2026.12.29-v4.0.1",
+          "changelog": "A twin-engine airliner of the airline Primeva Link (P-LINK), converted for military service.\n\n- SpectralEye AEW radar on the spine, a rear weapons bay, wing pylons and a Capacitor Pack option.\n- THORNE airborne laser in the tail cone.\n- Four crew who bail out through the forward doors.\n- Four liveries: P-LINK Demonstrator, Primeva Link Service, PALA Air Force Grey and Primevan Royal Family (the last two PALA only). Workshop livery tag: P220 Primrose.\n- A Livery Bundle in the repo (exterior FBX, UV layout, surface maps and the shipped liveries) for painting your own.\n\nInstall: put P220Primrose.dll in Nuclear Option\\BepInEx\\plugins. Needs BepInEx 5 and Blueprinter.",
+          "published_at": "2026-12-30T17:59:08Z",
+          "signature": "5j3i1Ar1svnvE7YyIIGH/LnjTkpdr+OX39JlRtC4OaWM/Eg0VS6r19hHP1IRkjr6CzAZpaIxsocGZjRSlmt2BA=="
         }
       }
     }
