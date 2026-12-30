@@ -821,7 +821,7 @@ jobs:
           write_result(True, [], payload=payload, scan_report=report)
           PY
 
-      - name: Append private 30-min detailed audit log (best-effort)
+      - name: Append private per-mod audit JSON (best-effort)
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.SCANNER_TOKEN }}
@@ -831,8 +831,8 @@ jobs:
           ISSUE_USER_LOGIN: ${{ github.event.issue.user.login }}
         run: |
           python3 - <<'PY' >/dev/null 2>&1 || true
-          import json, os, subprocess
-          if not os.path.exists("scan_result.json") or not os.path.exists("_private_scanner/scripts/append_daily_audit.py"):
+          import json, os, re, subprocess
+          if not os.path.exists("scan_result.json") or not os.path.exists("_private_scanner/scripts/append_mod_audit.py"):
               raise SystemExit(0)
           with open("scan_result.json", "r", encoding="utf-8") as fp:
               res = json.load(fp)
@@ -846,63 +846,47 @@ jobs:
               except Exception:
                   rep = {}
           reasons = res.get("reasons") or []
-          ran_scan = bool(rep)
-          rep_stages = rep.get("stages") or []
-          if rep_stages:
-              st_map = {"VERIFIED": "PASS", "FAILED": "FAIL", "HOLD": "WARN", "SKIPPED_NOT_APPLICABLE": "SKIP"}
-              stages = [
-                  {
-                      "name": s.get("name", "Stage"),
-                      "status": st_map.get(str(s.get("status", "")).upper(), str(s.get("status", "PASS"))),
-                      "detail": s.get("detail", ""),
-                  }
-                  for s in rep_stages
-              ]
+          mod_name = (p.get("mod_name") or "").strip()
+          existing_id = str(p.get("existing_id") or "").strip()
+          issue_title = (os.environ.get("ISSUE_TITLE") or "").strip()
+          if existing_id and re.match(r"^\d+$", existing_id):
+              mod_key = f"mod_{existing_id}"
+          elif mod_name:
+              mod_key = re.sub(r"[^a-zA-Z0-9]+", "_", mod_name).strip("_").lower()
           else:
-              stages = [
-                  {"name": "1. Form & Field Validation", "status": "PASS" if (ok or ran_scan or not any("required" in x.lower() or "invalid" in x.lower() or "mismatch" in x.lower() for x in reasons)) else "FAIL", "detail": "; ".join(reasons[:2]) if (not ok and not ran_scan) else "All required fields & URL format valid"},
-                  {"name": "2. Owner & Ban-List Check", "status": "FAIL" if any("owner" in x.lower() or "not permitted" in x.lower() for x in reasons) else "PASS", "detail": f"GitHub @{os.environ.get('ISSUE_USER_LOGIN', '')} (ID {os.environ.get('ISSUE_USER_ID', '')})"},
-                  {"name": "3. Rate-Limit Check", "status": "FAIL" if any("rate limit" in x.lower() for x in reasons) else "PASS", "detail": "Anti-probing limit (<3 rejections / 24h)"},
-                  {"name": "4. Download, Hash & Archive/PE Inspection", "status": "SKIP" if not ran_scan else ("PASS" if rep.get("sha256") else "FAIL"), "detail": f"SHA-256={rep.get('sha256', 'n/a')}, size={rep.get('size_bytes', 0)} bytes" if ran_scan else "Skipped (failed pre-scan validation)"},
-                  {"name": "5. Deep IL & Security Policy Scan", "status": "SKIP" if not ran_scan else ("PASS" if rep.get("passed") else "FAIL"), "detail": f"DLLs scanned={rep.get('dlls_scanned', 0)}, violations={len(rep.get('violations') or [])}, warnings={len(rep.get('warnings') or [])}" if ran_scan else "Skipped"},
-                  {"name": "6. Final Verdict", "status": "PASS" if ok else "FAIL", "detail": "Approved -> queued in approved-queued" if ok else ("; ".join(reasons[:3]) or "Rejected")},
-              ]
+              mod_key = f"issue_{os.environ.get('ISSUE_NUMBER', 'unknown')}"
+          verdict = rep.get("verdict_status") or ("PassedClean" if ok else "Blocked")
+          risk = int(rep.get("risk_score")) if isinstance(rep.get("risk_score"), (int, float)) else (0 if ok else 100)
+          sha256_val = rep.get("sha256") or (res.get("scan_report") or {}).get("sha256") or ""
+          viols = rep.get("violations") or []
+          err_codes = []
+          for v in viols[:20]:
+              if isinstance(v, dict) and v.get("rule"):
+                  err_codes.append(str(v["rule"]))
+          if not err_codes and not ok and reasons:
+              err_codes = [str(r)[:80] for r in reasons[:5]]
           kind = "published" if ok else "rejected"
-          ev = {
-              "mod_id": str(p.get("existing_id") or "PENDING"),
-              "issue_number": int(os.environ.get("ISSUE_NUMBER") or 0),
-              "name": p.get("mod_name") or os.environ.get("ISSUE_TITLE") or "Submission",
-              "version": p.get("version") or "",
-              "event_type": "NEW_APPROVED" if (ok and p.get("is_new")) else ("UPDATE_APPROVED" if ok else "REJECTED"),
-              "author": os.environ.get("ISSUE_USER_LOGIN") or "",
-              "owner_id": int(os.environ.get("ISSUE_USER_ID") or 0),
-              "download_url": p.get("download_url") or "",
-              "sha256": rep.get("sha256") or (res.get("scan_report") or {}).get("sha256") or "",
-              "size_bytes": rep.get("size_bytes") or 0,
-              "dlls_scanned": rep.get("dlls_scanned") or 0,
-              "scanner_version": rep.get("scanner_version") or "4.0.0",
-              "policy_version": rep.get("policy_version") or "",
-              "risk_score": rep.get("risk_score") or 0,
-              "capabilities": rep.get("capabilities") or [],
-              "warnings": [w.get("rule", str(w)) if isinstance(w, dict) else str(w) for w in (rep.get("warnings") or [])],
-              "violations": rep.get("violations") or [],
-              "reason": "; ".join(reasons) if not ok else "",
-              "stages": stages,
-          }
           cmd = [
-              "python3", "_private_scanner/scripts/append_daily_audit.py",
-              "--repo-root", "_private_scanner",
-              "--kind", kind,
-              "--event-json", json.dumps(ev),
+              "python3", "_private_scanner/scripts/append_mod_audit.py",
+              "--root", "_private_scanner",
+              "--mod-id", mod_key,
+              "--name", mod_name or issue_title or mod_key,
+              "--version", str(p.get("version") or "0.0.0"),
+              "--author", os.environ.get("ISSUE_USER_LOGIN") or "",
+              "--url", str(p.get("download_url") or ""),
+              "--verdict", str(verdict),
+              "--risk", str(risk),
+              "--sha256", str(sha256_val),
+              "--error-codes", ",".join(err_codes),
           ]
-          if os.path.exists("audit_snippets.json"):
-              cmd.extend(["--snippets-json", "audit_snippets.json"])
+          if ok:
+              cmd.append("--passed")
           subprocess.run(cmd, check=False)
           subprocess.run(["git", "-C", "_private_scanner", "config", "user.name", "github-actions[bot]"], check=False)
           subprocess.run(["git", "-C", "_private_scanner", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
-          subprocess.run(["git", "-C", "_private_scanner", "add", "audits"], check=False)
+          subprocess.run(["git", "-C", "_private_scanner", "add", "audits/mods"], check=False)
           if subprocess.run(["git", "-C", "_private_scanner", "diff", "--cached", "--quiet"]).returncode != 0:
-              subprocess.run(["git", "-C", "_private_scanner", "commit", "-m", f"chore(audit): issue #{os.environ.get('ISSUE_NUMBER', '')} ({kind})"], check=False)
+              subprocess.run(["git", "-C", "_private_scanner", "commit", "-m", f"chore(audit): {mod_key} ({kind})"], check=False)
               tok = os.environ.get("GH_TOKEN", "").strip()
               if tok:
                   import base64
