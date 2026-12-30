@@ -84,7 +84,7 @@ jobs:
           def write_result(ok, reasons, payload=None, scan_report=None):
               out = {
                   "ok": ok,
-                  "reasons": reasons[:10],
+                  "reasons": reasons[:15],
                   "payload": payload or {},
                   "scan_report": scan_report or {}
               }
@@ -688,8 +688,39 @@ jobs:
               write_result(False, ["Hold: Submission requires manual review before publishing."], scan_report={"hold_for_review": True})
 
           if not report.get("passed", False):
-              categories = sorted({RULE_CATEGORY_MAP.get(v.get("rule", ""), "Blocked: Security Policy Violation") for v in report.get("violations", [])})
-              write_result(False, categories or ["Blocked: Security Policy Violation"], scan_report={})
+              detailed_reasons = []
+              verdict = report.get("verdict_status") or "Blocked"
+              risk = report.get("risk_score", -1)
+              detailed_reasons.append(f"**Verdict:** `{verdict}` (risk score: `{risk}`)")
+              viols = report.get("violations") or []
+              for v in viols[:12]:
+                  if isinstance(v, dict):
+                      rule = v.get("rule") or "PolicyViolation"
+                      sev = v.get("severity") or ""
+                      fpath = v.get("file") or ""
+                      target = v.get("target") or ""
+                      detail = v.get("detail") or v.get("message") or RULE_CATEGORY_MAP.get(rule, "")
+                      loc = f"`{fpath}`" if fpath else ""
+                      if target:
+                          loc = f"{loc} -> `{target}`" if loc else f"`{target}`"
+                      sev_tag = f"[{sev}] " if sev else ""
+                      msg = f"{sev_tag}**{rule}**"
+                      if loc:
+                          msg += f" in {loc}"
+                      if detail:
+                          msg += f": {detail}"
+                      detailed_reasons.append(msg)
+                  else:
+                      detailed_reasons.append(str(v))
+              if len(viols) > 12:
+                  detailed_reasons.append(f"...and {len(viols) - 12} more violation(s).")
+              if len(detailed_reasons) == 1:
+                  detailed_reasons.append("Blocked: Security Policy Violation (no detailed violation entries returned by scanner).")
+              write_result(False, detailed_reasons, scan_report={
+                  "verdict_status": verdict,
+                  "risk_score": risk,
+                  "sha256": report.get("sha256", "")
+              })
 
           payload = {
               "is_new": not is_update_mode,
