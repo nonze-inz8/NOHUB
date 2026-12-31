@@ -3706,6 +3706,64 @@ namespace NOHub
             LaunchGameWithLogArchive(chosenModded);
         }
 
+        private bool isAutoRepairingBepInEx;
+
+        private async void AutoRepairBepInExAndLaunch(bool restoreVanillaHoldOnExit)
+        {
+            isAutoRepairingBepInEx = true;
+            try
+            {
+                SetStatus("BepInEx loader missing — repairing automatically…");
+                var bepRec = mergedMods?.FirstOrDefault(r =>
+                    string.Equals(r.ModId, "bepinex", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(r.Mod?.CoreType, "bepinex", StringComparison.OrdinalIgnoreCase));
+
+                if (bepRec?.Mod?.Versions == null || bepRec.Mod.Versions.Count == 0)
+                {
+                    SetStatus("Could not find official BepInEx in Catalog to auto-repair. Sync repositories and try again.", warn: true);
+                    if (restoreVanillaHoldOnExit)
+                        ServerBrowserService.RestoreVanillaHeldPlugins(config.GameDir);
+                    return;
+                }
+
+                string verKey = bepRec.Mod.Versions.Keys
+                    .OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions))
+                    .First();
+                var ver = bepRec.Mod.Versions[verKey];
+                var prog = new Progress<(int Percent, string Label)>(p => SetStatus($"Repairing BepInEx: {p.Label}"));
+
+                var res = await ModInstallService.InstallFromRegistryAsync(
+                    bepRec.ModId, bepRec.Mod, verKey, ver, config.GameDir, prog,
+                    installToActiveProfile: true,
+                    verifySha256: true,
+                    isOfficialSource: bepRec.IsOfficial,
+                    skipSecurityScan: true);
+
+                if (!res.Success)
+                {
+                    SetStatus($"BepInEx auto-repair failed: {res.Message}", warn: true);
+                    if (restoreVanillaHoldOnExit)
+                        ServerBrowserService.RestoreVanillaHeldPlugins(config.GameDir);
+                    return;
+                }
+
+                UpdateEnvironmentBadges();
+                RefreshInstalled();
+                SetStatus("BepInEx repaired — launching game…");
+                LaunchGameWithLogArchive(modded: true, restoreVanillaHoldOnExit: restoreVanillaHoldOnExit);
+            }
+            catch (Exception ex)
+            {
+                SetStatus($"BepInEx auto-repair error: {ex.Message}", warn: true);
+                if (restoreVanillaHoldOnExit)
+                    ServerBrowserService.RestoreVanillaHeldPlugins(config.GameDir);
+            }
+            finally
+            {
+                isAutoRepairingBepInEx = false;
+            }
+        }
+
         private void LaunchGameWithLogArchive(bool modded, bool restoreVanillaHoldOnExit = false)
         {
             string profileName = "Vanilla";
@@ -3731,6 +3789,14 @@ namespace NOHub
             catch { }
 
             var (ok, msg) = ModInstallService.LaunchGame(config.GameDir, modded);
+            if (!ok && modded &&
+                (msg.Contains("winhttp.dll", StringComparison.OrdinalIgnoreCase) ||
+                 msg.Contains("BepInEx core files", StringComparison.OrdinalIgnoreCase)) &&
+                !isAutoRepairingBepInEx)
+            {
+                AutoRepairBepInExAndLaunch(restoreVanillaHoldOnExit);
+                return;
+            }
             SetStatus(msg, warn: !ok);
 
             if (!ok && restoreVanillaHoldOnExit)

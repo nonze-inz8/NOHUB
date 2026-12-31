@@ -1,6 +1,6 @@
 ## What's Changed
 
-- **Removed built-in in-app antivirus / security scanner** due to frequent false positives and complaints. A one-time security notice is shown on first launch (with a 5-second `Apply` countdown). Basic SHA-256 checks for official NOHub registry downloads remain active.
-- **Fixed BepInEx detection bug** where clicking **PLAY** could report *"BepInEx is not installed"* even when BepInEx was installed (`version.dll` proxy support, auto-repair of missing `doorstop_config.ini`, clearer error if `winhttp.dll` is missing).
+- **Automatic BepInEx Self-Repair on Play** — if `winhttp.dll`, `doorstop_config.ini`, or BepInEx files are misplaced inside `BepInEx\plugins\`, NOHub automatically moves them to the game root folder.
+- **Automatic BepInEx Reinstall if Missing** — if `winhttp.dll` or `BepInEx\core\` was deleted (e.g. by antivirus or broken manual install), clicking **PLAY** automatically restores official BepInEx from the NOHub registry and launches the game.
 
 Verify checksums in `SHA256SUMS.txt`.

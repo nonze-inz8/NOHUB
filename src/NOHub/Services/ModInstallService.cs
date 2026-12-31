@@ -906,6 +906,70 @@ namespace NOHub.Services
             return "2.2.2";
         }
 
+        public static void TryRepairBepInExLayout(string gameDir)
+        {
+            if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir)) return;
+            try
+            {
+                string bepRoot = Path.Combine(gameDir, "BepInEx");
+                string winhttpRoot = Path.Combine(gameDir, "winhttp.dll");
+                string versionRoot = Path.Combine(gameDir, "version.dll");
+                string doorstopRoot = Path.Combine(gameDir, "doorstop_config.ini");
+
+                // 1. Rescue misplaced winhttp.dll / version.dll from inside BepInEx\ (e.g. extracted into plugins\)
+                if (!File.Exists(winhttpRoot) && !File.Exists(versionRoot) && Directory.Exists(bepRoot))
+                {
+                    foreach (string name in new[] { "winhttp.dll", "version.dll" })
+                    {
+                        var found = Directory.EnumerateFiles(bepRoot, name, SearchOption.AllDirectories)
+                            .FirstOrDefault(p => !p.Contains($"{Path.DirectorySeparatorChar}cache{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase));
+                        if (found != null)
+                        {
+                            string dest = Path.Combine(gameDir, name);
+                            File.Copy(found, dest, overwrite: false);
+                            LogFileAction("bepinex_repair", found, dest, "Moved/copied misplaced Doorstop proxy to game root");
+                            try { File.Delete(found); } catch { }
+                            break;
+                        }
+                    }
+                }
+
+                // 2. Rescue misplaced doorstop_config.ini from inside BepInEx\
+                if (!File.Exists(doorstopRoot) && Directory.Exists(bepRoot))
+                {
+                    var foundIni = Directory.EnumerateFiles(bepRoot, "doorstop_config.ini", SearchOption.AllDirectories)
+                        .FirstOrDefault();
+                    if (foundIni != null)
+                    {
+                        File.Copy(foundIni, doorstopRoot, overwrite: false);
+                        LogFileAction("bepinex_repair", foundIni, doorstopRoot, "Restored misplaced doorstop_config.ini to game root");
+                        try { File.Delete(foundIni); } catch { }
+                    }
+                }
+
+                // 3. Rescue nested BepInEx\plugins\BepInEx\core\ (user extracted BepInEx zip into plugins\)
+                if (!HasBepInEx(gameDir) && Directory.Exists(Path.Combine(bepRoot, "plugins")))
+                {
+                    string nestedCore = Path.Combine(bepRoot, "plugins", "BepInEx", "core");
+                    if (Directory.Exists(nestedCore) &&
+                        File.Exists(Path.Combine(nestedCore, "BepInEx.Preloader.dll")))
+                    {
+                        string targetCore = Path.Combine(bepRoot, "core");
+                        Directory.CreateDirectory(targetCore);
+                        foreach (string srcFile in Directory.EnumerateFiles(nestedCore, "*", SearchOption.AllDirectories))
+                        {
+                            string rel = Path.GetRelativePath(nestedCore, srcFile);
+                            string dstFile = Path.Combine(targetCore, rel);
+                            Directory.CreateDirectory(Path.GetDirectoryName(dstFile)!);
+                            File.Copy(srcFile, dstFile, overwrite: true);
+                        }
+                        LogFileAction("bepinex_repair", nestedCore, targetCore, "Copied nested BepInEx/core from plugins folder");
+                    }
+                }
+            }
+            catch { }
+        }
+
         public static (bool Ok, string Message) LaunchGame(string gameDir, bool modded)
         {
             if (string.IsNullOrWhiteSpace(gameDir))
@@ -921,6 +985,9 @@ namespace NOHub.Services
                 string doorstopIni = Path.Combine(gameDir, "doorstop_config.ini");
                 if (modded)
                 {
+                    // Auto-repair misplaced BepInEx/Doorstop files before failing
+                    TryRepairBepInExLayout(gameDir);
+
                     bool hasCore = HasBepInEx(gameDir);
                     bool hasProxy =
                         File.Exists(Path.Combine(gameDir, "winhttp.dll")) ||
