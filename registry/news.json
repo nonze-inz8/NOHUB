@@ -1,6 +1,160 @@
 {
-  "updated_at": "2026-12-31T14:21:30Z",
+  "updated_at": "2026-12-31T21:20:10Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish-armory",
+      "name": "baanish-armory",
+      "author": "baanish",
+      "version": "0.9.2",
+      "category": "Weapons",
+      "changelog": "**baanish-armory 0.9.2** - **AI Mercators:** the ship attack load is now two AGM and four Explosive Sobeks for $52m. The AGM boats drop first. - **USV-4 Sobek (AGM):** stops firing at a target once enough missiles are on the way, then looks for another one. If the target survives, it fires again. - **Custom Cargo:** pick a Sobek to read its description. - **Q-4D (Volley):** pairs only with a Beacon, or a player carrying the Beacon laser, within 30 km. If its partner dies or…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish.centurion",
+      "name": "MRB-100 Centurion",
+      "author": "baanish",
+      "version": "0.5.6",
+      "category": "Vehicles",
+      "changelog": "# MRB-100 Centurion v0.5.6 If you join someone else's game and the mission starts you in the air, your Centurion or Praetor no longer breaks apart as it appears. This happened in 0.5.5 on slower air starts, below about 400 knots. Hosts and single player weren't affected, and nothing else has changed. You can join 0.5.5 games with this version, and 0.5.5 players can join yours. The in-game mod list still shows the Centurion as 0.5.5. Liveries made for 0.5.4 or 0.5.5 still…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish.praetor",
+      "name": "SB-150 Praetor",
+      "author": "baanish",
+      "version": "0.1.5",
+      "category": "Vehicles",
+      "changelog": "# SB-150 Praetor v0.1.5 - **Laser pods:** they no longer fire above the aircraft or into its own wing, engines and body, even with the trigger held. A missile from above can now get through. - **Piledriver TBM:** the missiles leave the bays from front to back, so they no longer fly into one another below the aircraft. - **Nose gear leg:** it has the same plain finish as the main legs instead of the fuselage paint. 0.1.5 can't join games hosted on 0.1.4 or earlier, and those…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "betterflares",
+      "name": "Better Flares",
+      "author": "WaifuLiller",
+      "version": "1.0.1",
+      "category": "UI/HUD",
+      "changelog": "**New** - **Flare amount**: a slider for how many flares aircraft carry, from 0 to 5 times the game's own. Counts from your next aircraft or rearm. - **Flare ejection force**: a slider for how hard flares are thrown out, from 0 to 4 times the game's own. Counts at once. - Both have a button that opens a list with a slider for each aircraft, modded ones included. - Flare smoke now darkens in the shadow of mountains, buildings and clouds. The new sliders work in single player…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "ci39.baklan",
+      "name": "CI-39 Baklan",
+      "author": "Napalmigel",
+      "version": "0.2.1",
+      "category": "Vehicles",
+      "changelog": "0.2.1 is a small update for the four jets: computer pilots no longer fall down after take-off. A player reported that they crash the CI-39 when they take off, and that was true. With the heaviest weapons they lifted off a short runway, pulled the nose up until she hung in the air, and came down behind it. The CI-41 could do the same. - **After take-off they gather speed before they climb on.** In our test with this download, on three short runways of Heartland, all 18 with…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "com.meta.openplane",
+      "name": "OpenPlane",
+      "author": "Meta",
+      "version": "0.2.5",
+      "category": "Vehicles",
+      "changelog": "## Download **[Download OpenPlane for Windows](https://github.com/metasprojects/OpenPlane/releases/download/v0.2.5/OpenPlane-0.2.5-win-x64.zip)**, unzip it and run `OpenPlane.exe`. It puts the mod into Nuclear Option for you. If Windows says \"Windows protected your PC\", choose **More info**, then **Run anyway**. Already have OpenPlane? Unzip the new one next to the old one and run it: your planes are kept. Playing with friends? Update together, because a lobby only matches…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "com.scramd.nucleardualsense",
+      "name": "NuclearDualSense",
+      "author": "dikkadev",
+      "version": "0.1.5",
+      "category": "Scripts",
+      "changelog": "Swipe with one finger on the DualSense touchpad to look around your aircraft in third-person orbit view. Lift your finger to keep the camera angle. Swipe look is on by default. Adjust sensitivity or turn it off under F1 > Touchpad Look. Source: https://github.com/scramd/nuclear-option-client-mods/tree/410dd360918ce9e166bea05d9e8d78b441cdbf76 SHA-256 (NuclearDualSense.zip): `ce7751169dce2a477e54d551bac058431814ca8f98bfecdd4fc633ee9426dfe9`",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "evictor.a55b",
+      "name": "A-55B Evictor",
+      "author": "MangoHabanero99",
+      "version": "1.0.8",
+      "category": "Vehicles",
+      "changelog": "<img width=\"819\" height=\"454\" alt=\"image\" src=\"https://github.com/user-attachments/assets/1b59906e-73b0-4297-977e-b9f066c70ae7\" /> <img width=\"746\" height=\"379\" alt=\"Screenshot 2026-12-31 095252\" src=\"https://github.com/user-attachments/assets/46f0f018-5bcc-4ea4-98e0-a7a853494400\" /> ## New Features - Fuel dump: hold the engine key (Toggle Engine) in flight to dump fuel and burn it behind the tail. It stops at 20% fuel and flares work less well while it burns - Voice calls…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "fs20vortexfamily",
+      "name": "FS 20 Vortex Family",
+      "author": "Jpgamer4045d",
+      "version": "0.8.4",
+      "category": "Vehicles",
+      "changelog": "# FS-20 Vortex Family 0.8.4 This update addresses missing Vortex variants and separate hangar entries when plugins modify the same methods. The family keeps its AI guidance, WSO map controls and store checks on dedicated handlers. The inventory counter can fail independently of stock accounting. If aircraft are missing, check the final **[FS-20] Compatibility report** in **BepInEx/LogOutput.log**. The report identifies incomplete systems and lists missing or duplicate…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "gamepadoverhaul",
+      "name": "Gamepad Overhaul - Full Controller Support",
+      "author": "RAGessler",
+      "version": "0.13.0",
+      "category": "UI/HUD",
+      "changelog": "Fans on the Ibis, clearer map buttons, filters on your own buttons, and shortcuts that need one press instead of two. **New** - **Ibis fans:** hold the right stick in, then RB pushes the fans forward and LB reverses them, the same way as nozzles on the jump jets. With flight assist on, the game moves them back to its own setting after you let go. - **Filters in *Extra Button Binds*:** put any filter from your filter wheel on a double tap or a hold. The same press again shows…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "independentairbrake",
+      "name": "Independent Airbrake",
+      "author": "owenlarson117",
+      "version": "1.0.1",
+      "category": "Scripts",
+      "changelog": "The airbrake control now works on aircraft that brake by splitting their control surfaces, not only on aircraft with a separate airbrake. **New** - Works on the Darkreach, Brawler, Ifrit and AB-4, which brake by splitting their control surfaces - `AIRBRAKE` shows on both the flat and 3D HUDs for those aircraft too **Fixed** - Your real throttle setting is always restored, even if the game or another mod throws an error partway through - Errors are now written to…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "noxmfd",
+      "name": "Nuclear Option eXternal MFD",
+      "author": "roke77",
+      "version": "0.94.4",
+      "category": "Scripts",
+      "changelog": "- Added a LAYOUT CONTROLS widget for the F-35 top strip, with SAVE, LOAD, PIN and SWAP buttons. Add it with MENU > EDIT STRIP. - Fixed the F-35 layout showing two notices when the connection drops. The status in the top strip is now the only one; CLASSIC keeps its red bar.",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "shortfinal",
+      "name": "Short Final - ILS Landing HUD",
+      "author": "RAGessler",
+      "version": "1.3.0",
+      "category": "UI/HUD",
+      "changelog": "Calmer guidance, and a much easier way to pick a runway. **Guidance** - **Heading band.** On the way to a runway, a wide bracket on the compass replaces the chevron: get anywhere inside it, 15 degrees to either side, and hold that. It stays until the ILS takes over. Pads and NO Map Overhaul's pattern still use the chevron. - **Fewer, steadier turns** onto final, usually about three, ending with one heading to meet the centreline. - **A steadier ILS.** Each diamond shows…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "superbuccaneer.sb3",
+      "name": "SB-3 Super Buccaneer",
+      "author": "MangoHabanero99",
+      "version": "1.4.4",
+      "category": "Vehicles",
+      "changelog": "<img width=\"916\" height=\"397\" alt=\"image\" src=\"https://github.com/user-attachments/assets/88b76590-b66d-42c9-9a21-f4c08f29418e\" /> ## New Features - Bare Metal skin, for both factions - All skins redrawn: sharper paint, thin panel lines and even rivets. Custom skins made for earlier versions no longer line up - Every painted skin has bare metal intake rings and leading edges, and the skins both factions share carry the logo of the side you fly for - New throttle quadrant and…",
+      "timestamp": "2026-12-31T21:20:10Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",
