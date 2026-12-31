@@ -684,7 +684,6 @@ namespace NOHub
             ChkAutoUpdate.IsChecked = config.AutoCheckUpdatesOnLaunch;
             ChkMinimizeTray.IsChecked = config.MinimizeToTrayOnClose;
             ChkActiveProfile.IsChecked = config.InstallToActiveProfile;
-            ClientSecurityChk.IsChecked = config.EnableClientSecurityScan;
             UpdatePlayButtonTooltip();
 
             InitColorWheel();
@@ -740,6 +739,12 @@ namespace NOHub
                 SmoothScrollHelper.Attach(InstalledScroll);
                 SmoothScrollHelper.Attach(SettingsView);
                 await RunBootSplashAsync();
+                if (!config.AntivirusRemovedNoticeAccepted)
+                {
+                    ShowAntivirusRemovedNoticeDialog();
+                    config.AntivirusRemovedNoticeAccepted = true;
+                    ModInstallService.SaveConfig(config);
+                }
                 _ = RefreshNewsAsync();
                 StartLiveSyncTimer();
                 if (config.AutoCheckUpdatesOnLaunch)
@@ -1268,7 +1273,7 @@ namespace NOHub
                     verifySha256: true,
                     isOfficialSource: rec.IsOfficial,
                     confirmWarn: ConfirmGuardWarn,
-                    skipSecurityScan: !config.EnableClientSecurityScan);
+                    skipSecurityScan: true);
                 vm.IsInstalled = res.Success;
                 SetStatus(res.Message, warn: !res.Success);
                 UpdateEnvironmentBadges();
@@ -2041,7 +2046,7 @@ namespace NOHub
                                 string vKey = !string.IsNullOrEmpty(mver) && rec.Mod.Versions.ContainsKey(mver)
                                     ? mver
                                     : rec.Mod.Versions.Keys.OrderByDescending(v => v, Comparer<string>.Create(ModInstallService.CompareVersions)).First();
-                                var res = await ModInstallService.InstallFromRegistryAsync(rec.ModId, rec.Mod, vKey, rec.Mod.Versions[vKey], config.GameDir, installToActiveProfile: false, verifySha256: true, isOfficialSource: rec.IsOfficial, confirmWarn: ConfirmGuardWarn, skipSecurityScan: !config.EnableClientSecurityScan);
+                                var res = await ModInstallService.InstallFromRegistryAsync(rec.ModId, rec.Mod, vKey, rec.Mod.Versions[vKey], config.GameDir, installToActiveProfile: false, verifySha256: true, isOfficialSource: rec.IsOfficial, confirmWarn: ConfirmGuardWarn, skipSecurityScan: true);
                                 if (res.Success) installedNew++;
                             }
                         }
@@ -2258,7 +2263,7 @@ namespace NOHub
                             vm.ProgressText = p.Label;
                             SetStatus($"Installing {depRec.Mod.Name}: {p.Label}");
                         });
-                        var depRes = await ModInstallService.InstallFromRegistryAsync(depRec.ModId, depRec.Mod, depVerKey, depRec.Mod.Versions[depVerKey], config.GameDir, depProg, isOfficialSource: depRec.IsOfficial, confirmWarn: ConfirmGuardWarn, skipSecurityScan: !config.EnableClientSecurityScan);
+                        var depRes = await ModInstallService.InstallFromRegistryAsync(depRec.ModId, depRec.Mod, depVerKey, depRec.Mod.Versions[depVerKey], config.GameDir, depProg, isOfficialSource: depRec.IsOfficial, confirmWarn: ConfirmGuardWarn, skipSecurityScan: true);
                         if (!depRes.Success)
                         {
                             vm.IsBusy = false;
@@ -2284,7 +2289,7 @@ namespace NOHub
                 verifySha256: config.VerifySha256BeforeInstall,
                 isOfficialSource: vm.Record.IsOfficial,
                 confirmWarn: ConfirmGuardWarn,
-                skipSecurityScan: !config.EnableClientSecurityScan);
+                skipSecurityScan: true);
             vm.IsBusy = false;
 
             if (!res.Success)
@@ -2393,8 +2398,8 @@ namespace NOHub
                 string ext = Path.GetExtension(f).ToLowerInvariant();
                 if (ext is not (".dll" or ".zip" or ".7z" or ".rar" or ".tar" or ".gz" or ".tgz" or ".nobp")) continue;
 
-                SetStatus($"Zero-Trust scanning {Path.GetFileName(f)}…");
-                var res = await Task.Run(() => ModInstallService.InstallLocalFile(f, config.GameDir, ConfirmGuardWarn, skipSecurityScan: !config.EnableClientSecurityScan));
+                SetStatus($"Installing {Path.GetFileName(f)}…");
+                var res = await Task.Run(() => ModInstallService.InstallLocalFile(f, config.GameDir, ConfirmGuardWarn, skipSecurityScan: true));
                 if (!res.Success)
                 {
                     SetStatus(res.Message, warn: true);
@@ -2597,7 +2602,7 @@ namespace NOHub
                 verifySha256: config.VerifySha256BeforeInstall,
                 isOfficialSource: rec.IsOfficial,
                 confirmWarn: ConfirmGuardWarn,
-                skipSecurityScan: !config.EnableClientSecurityScan);
+                skipSecurityScan: true);
 
             vm.IsUpdating = false;
             if (catalogVm != null) catalogVm.IsBusy = false;
@@ -2785,40 +2790,16 @@ namespace NOHub
             SetStatus("Application settings saved");
         }
 
-        private void ClientSecurityChk_Click(object sender, RoutedEventArgs e)
+        private void ShowAntivirusRemovedNoticeDialog()
         {
-            if (ClientSecurityChk.IsChecked == true)
-            {
-                config.EnableClientSecurityScan = true;
-                ModInstallService.SaveConfig(config);
-                SetStatus("Client security scanner enabled.");
-                return;
-            }
-
-            // Revert temporarily until user finishes reading & agrees after 5s countdown
-            ClientSecurityChk.IsChecked = true;
-            if (!ShowDisableSecurityWarningDialog())
-            {
-                SetStatus("Client security scanner remains enabled.");
-                return;
-            }
-
-            config.EnableClientSecurityScan = false;
-            ClientSecurityChk.IsChecked = false;
-            ModInstallService.SaveConfig(config);
-            SetStatus("Client security scanner disabled. Install mods at your own risk.", warn: true);
-        }
-
-        private bool ShowDisableSecurityWarningDialog()
-        {
-            bool agreed = false;
+            bool accepted = false;
             int secondsLeft = 5;
 
             var dlg = new Window
             {
                 Owner = this,
-                Title = "Disable Client Security Scanner",
-                Width = 540,
+                Title = "Important Security Notice — NOHub v2.2.2",
+                Width = 560,
                 SizeToContent = SizeToContent.Height,
                 WindowStyle = WindowStyle.None,
                 AllowsTransparency = true,
@@ -2827,6 +2808,10 @@ namespace NOHub
                 ShowInTaskbar = false,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner
             };
+            dlg.Closing += (_, e) =>
+            {
+                if (!accepted) e.Cancel = true;
+            };
 
             var outer = new Border
             {
@@ -2834,7 +2819,7 @@ namespace NOHub
                 BorderBrush = (Brush)FindResource("DangerBorder"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(12),
-                Padding = new Thickness(22, 20, 22, 18),
+                Padding = new Thickness(24, 22, 24, 20),
                 Margin = new Thickness(12)
             };
             outer.Effect = new System.Windows.Media.Effects.DropShadowEffect
@@ -2845,11 +2830,11 @@ namespace NOHub
             var sp = new StackPanel();
             sp.Children.Add(new TextBlock
             {
-                Text = "Disable Client Security Scanner?",
-                FontSize = 16.5,
+                Text = "Important Security Notice",
+                FontSize = 17,
                 FontWeight = FontWeights.Bold,
                 Foreground = (Brush)FindResource("DangerRed"),
-                Margin = new Thickness(0, 0, 0, 10)
+                Margin = new Thickness(0, 0, 0, 12)
             });
 
             var bodyBox = new Border
@@ -2864,7 +2849,7 @@ namespace NOHub
             var bodyStack = new StackPanel();
             bodyStack.Children.Add(new TextBlock
             {
-                Text = "NOHub cannot guarantee with 100% certainty that every third-party mod on the internet is completely safe. The built-in Client Security Scanner exists as an extra layer of armor that inspects community and local mod files before anything is written to your Nuclear Option folder.",
+                Text = "The built-in in-app antivirus / security scanner has been completely removed in NOHub v2.2.2 due to frequent user complaints and inaccurate detections (false positives). We sincerely apologize for any inconvenience this caused.",
                 FontSize = 12.5,
                 Foreground = (Brush)FindResource("TextPrimary"),
                 TextWrapping = TextWrapping.Wrap,
@@ -2873,7 +2858,7 @@ namespace NOHub
             });
             bodyStack.Children.Add(new TextBlock
             {
-                Text = "By turning this scanner off, you are choosing to drop that extra shield. This can help when a legitimate mod triggers a false positive, but it also means potentially unsafe or obfuscated files will no longer be blocked automatically on your PC.",
+                Text = "From now on, you take full responsibility for any mods you install from external repositories and sources outside the official NOHub registry — including NOMNOM and local files. Please be careful and only install mods from authors and sources you trust.",
                 FontSize = 12.5,
                 Foreground = (Brush)FindResource("TextSecondary"),
                 TextWrapping = TextWrapping.Wrap,
@@ -2882,7 +2867,7 @@ namespace NOHub
             });
             bodyStack.Children.Add(new TextBlock
             {
-                Text = "Note: Basic SHA-256 integrity checks and archive path-boundary protections remain active. You can re-enable the scanner at any time in Settings.",
+                Text = "Note: Basic SHA-256 integrity checks for official NOHub registry downloads and archive path-boundary protections remain active. This notice will not be shown again once you confirm.",
                 FontSize = 11.5,
                 Foreground = (Brush)FindResource("TextMuted"),
                 TextWrapping = TextWrapping.Wrap,
@@ -2892,19 +2877,11 @@ namespace NOHub
             sp.Children.Add(bodyBox);
 
             var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            var cancelBtn = new Button
+            var applyBtn = new Button
             {
-                Content = "Keep Enabled",
-                Style = (Style)FindResource("SecondaryBtn"),
-                Padding = new Thickness(16, 7, 16, 7),
-                Margin = new Thickness(0, 0, 8, 0),
-                IsCancel = true
-            };
-            var agreeBtn = new Button
-            {
-                Content = $"I Agree & Disable ({secondsLeft}s)",
-                Style = (Style)FindResource("DangerPillBtn"),
-                Padding = new Thickness(16, 7, 16, 7),
+                Content = $"Apply ({secondsLeft}s)",
+                Style = (Style)FindResource("PrimaryBtn"),
+                Padding = new Thickness(20, 8, 20, 8),
                 IsEnabled = false
             };
 
@@ -2915,22 +2892,20 @@ namespace NOHub
                 if (secondsLeft <= 0)
                 {
                     timer.Stop();
-                    agreeBtn.Content = "I Agree & Disable";
-                    agreeBtn.IsEnabled = true;
+                    applyBtn.Content = "Apply";
+                    applyBtn.IsEnabled = true;
                 }
                 else
                 {
-                    agreeBtn.Content = $"I Agree & Disable ({secondsLeft}s)";
+                    applyBtn.Content = $"Apply ({secondsLeft}s)";
                 }
             };
             dlg.Loaded += (_, _) => timer.Start();
             dlg.Closed += (_, _) => timer.Stop();
 
-            cancelBtn.Click += (_, _) => dlg.Close();
-            agreeBtn.Click += (_, _) => { agreed = true; dlg.Close(); };
+            applyBtn.Click += (_, _) => { accepted = true; dlg.Close(); };
 
-            btns.Children.Add(cancelBtn);
-            btns.Children.Add(agreeBtn);
+            btns.Children.Add(applyBtn);
             sp.Children.Add(btns);
             outer.Child = sp;
             dlg.Content = outer;
@@ -2938,7 +2913,6 @@ namespace NOHub
             SetModalBackdrop(true);
             try { dlg.ShowDialog(); }
             finally { SetModalBackdrop(false); }
-            return agreed;
         }
 
         private void AddRepoUrlBox_TextChanged(object sender, TextChangedEventArgs e)

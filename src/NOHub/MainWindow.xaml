@@ -1114,13 +1114,9 @@
                                     <CheckBox x:Name="ChkMinimizeTray" Style="{StaticResource ModToggleSwitch}" Margin="0,0,10,0" Click="AppSetting_Changed"/>
                                     <TextBlock Text="Minimize to system tray on close" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,34,8">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
                                     <CheckBox x:Name="ChkActiveProfile" Style="{StaticResource ModToggleSwitch}" Margin="0,0,10,0" Click="AppSetting_Changed"/>
                                     <TextBlock Text="Install mods directly to active profile" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
-                                    <CheckBox x:Name="ClientSecurityChk" Style="{StaticResource ModToggleSwitch}" Margin="0,0,10,0" Click="ClientSecurityChk_Click"/>
-                                    <TextBlock Text="Client security scanner (recommended)" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </WrapPanel>
                         </Border>

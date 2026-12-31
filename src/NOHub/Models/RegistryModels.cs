@@ -314,7 +314,7 @@ namespace NOHub.Models
         public string AccentColorHex { get; set; } = "#E8631A";
         public string Theme { get; set; } = "Dark";
         public bool VerifySha256BeforeInstall { get; set; } = true;
-        public bool EnableClientSecurityScan { get; set; } = true;
+        public bool AntivirusRemovedNoticeAccepted { get; set; } = false;
         public string DefaultLaunchMode { get; set; } = ""; // "", "Modded", or "Vanilla"
 
         public void EnsureDefaultRepository()

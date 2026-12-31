@@ -302,7 +302,7 @@ namespace NOHub
                 installToActiveProfile: config.InstallToActiveProfile,
                 verifySha256: config.VerifySha256BeforeInstall,
                 isOfficialSource: vm.Record.IsOfficial,
-                skipSecurityScan: !config.EnableClientSecurityScan);
+                skipSecurityScan: true);
 
             vm.IsBusy = false;
             state.IsBusy = false;

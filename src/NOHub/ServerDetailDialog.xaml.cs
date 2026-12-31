@@ -352,7 +352,7 @@ namespace NOHub
             state.IsBusy = true;
             state.ActionBtn.IsEnabled = false;
             state.ActionBtn.Content = "0%";
-            bool skipGuard = !config.EnableClientSecurityScan;
+            bool skipGuard = true;
 
             var progress = new Progress<(int Percent, string Label)>(p =>
             {

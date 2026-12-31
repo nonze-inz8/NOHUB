@@ -1232,7 +1232,7 @@ namespace NOHub
             try
             {
                 var progress = new Progress<(int Percent, string Label)>(p => SetAllProgress(p.Label));
-                bool skipGuard = !ModInstallService.LoadConfig().EnableClientSecurityScan;
+                bool skipGuard = true;
                 if (!record.Mod.IsCore)
                 {
                     var missingDeps = ModInstallService.GetMissingCoreDependencies(ver, gameDir);

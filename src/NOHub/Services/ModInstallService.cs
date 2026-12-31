@@ -2247,44 +2247,8 @@ namespace NOHub.Services
                     };
                 }
 
-                // Run independent ClientCapabilityGuard v1.1.0 (System.Reflection.Metadata + Windows AMSI)
+                // Client-side antivirus / scanner removed in v2.2.2 (SHA-256 integrity checks above remain active).
                 ScanReport report = null;
-                if (!skipSecurityScan)
-                {
-                    var guardReport = NOHub.ClientGuard.ClientPackageGuard.EvaluateFile(downloadPath, runAmsi: true);
-                    report = new ScanReport
-                    {
-                        Sha256 = actualHash3p,
-                        SizeBytes = guardReport.SizeBytes,
-                        ScannerVersion = "ClientCapabilityGuard/1.1.0"
-                    };
-                    if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Block)
-                    {
-                        foreach (var f in guardReport.Findings.Where(x => x.Severity == "Block"))
-                            report.Violations.Add(new ScanViolation(f.Capability, "Critical", f.File, f.Capability, f.Detail));
-                        string blockDetail = guardReport.Findings.FirstOrDefault(x => x.Severity == "Block")?.Detail
-                                             ?? guardReport.Findings.FirstOrDefault()?.Detail;
-                        bool canSkip = guardReport.AmsiState != NOHub.ClientGuard.AmsiState.MalwareDetected;
-                        return new InstallResult
-                        {
-                            Success = false,
-                            Report = report,
-                            CanOverrideSecurityBlock = canSkip,
-                            Message = $"Blocked by ClientCapabilityGuard ({report.Violations.Count} violation(s)): {blockDetail}"
-                        };
-                    }
-                    if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Warn && confirmWarn != null)
-                    {
-                        string warnSummary = string.Join("\n", guardReport.Findings
-                            .Where(x => x.Severity == "Warn")
-                            .Take(6)
-                            .Select(x => $"• [{x.Capability}] {x.File}: {x.Detail}"));
-                        if (!confirmWarn($"ClientCapabilityGuard flagged sensitive capabilities in '{mod?.Name ?? modId}':\n\n{warnSummary}\n\nContinue installing?"))
-                        {
-                            return new InstallResult { Success = false, Report = report, Message = "Installation cancelled by user after security warning." };
-                        }
-                    }
-                }
 
                 progress?.Report((96, "Installing…"));
                 AtomicExtractOrCopy(downloadPath, modId, gameDir, relFiles =>
@@ -2328,43 +2292,11 @@ namespace NOHub.Services
             if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
                 return new InstallResult { Success = false, Message = "Game folder is not set." };
 
-            ScanReport report = null;
-            if (!skipSecurityScan)
-            {
-                var guardReport = NOHub.ClientGuard.ClientPackageGuard.EvaluateFile(filePath, runAmsi: true);
-                report = new ScanReport
-                {
-                    Sha256 = guardReport.Sha256,
-                    SizeBytes = guardReport.SizeBytes,
-                    ScannerVersion = "ClientCapabilityGuard/1.1.0"
-                };
-                if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Block)
-                {
-                    foreach (var f in guardReport.Findings.Where(x => x.Severity == "Block"))
-                        report.Violations.Add(new ScanViolation(f.Capability, "Critical", f.File, f.Capability, f.Detail));
-                    string blockDetail = guardReport.Findings.FirstOrDefault(x => x.Severity == "Block")?.Detail
-                                         ?? guardReport.Findings.FirstOrDefault()?.Detail;
-                    bool canSkip = guardReport.AmsiState != NOHub.ClientGuard.AmsiState.MalwareDetected;
-                    return new InstallResult
-                    {
-                        Success = false,
-                        Report = report,
-                        CanOverrideSecurityBlock = canSkip,
-                        Message = $"Local mod blocked by ClientCapabilityGuard ({report.Violations.Count} violation(s)): {blockDetail}"
-                    };
-                }
-                if (guardReport.Decision == NOHub.ClientGuard.GuardDecision.Warn && confirmWarn != null)
-                {
-                    string warnSummary = string.Join("\n", guardReport.Findings
-                        .Where(x => x.Severity == "Warn")
-                        .Take(6)
-                        .Select(x => $"• [{x.Capability}] {x.File}: {x.Detail}"));
-                    if (!confirmWarn($"ClientCapabilityGuard flagged sensitive capabilities in '{Path.GetFileName(filePath)}':\n\n{warnSummary}\n\nContinue installing?"))
-                    {
-                        return new InstallResult { Success = false, Report = report, Message = "Local installation cancelled by user after security warning." };
-                    }
-                }
-            }
+            // Client-side antivirus / scanner removed in v2.2.2; compute SHA-256 only.
+            string localSha256;
+            using (var fsHash = File.OpenRead(filePath))
+                localSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fsHash)).ToLowerInvariant();
+            var report = new ScanReport { Sha256 = localSha256 };
 
             string rawName = Path.GetFileNameWithoutExtension(filePath);
             string safeSlug = new string(rawName.ToLowerInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray()).Trim('-');
