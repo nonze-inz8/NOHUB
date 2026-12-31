@@ -1,6 +1,94 @@
 {
-  "updated_at": "2026-12-30T23:31:42Z",
+  "updated_at": "2026-12-31T06:03:27Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish-armory",
+      "name": "baanish-armory",
+      "author": "baanish",
+      "version": "0.9.0",
+      "category": "Weapons",
+      "changelog": "**clankers made by clankers: baanish-armory 0.9.0** - **Q-4D (Beacon):** a drone the Mercator drops. It finds ground targets and ships and marks up to three at a time for laser-guided weapons and artillery. Select a target and it goes looking for it. - **Laser Designator (Beacon):** a loadout for the Hammerhead's main bay, so you can do the marking yourself. Its electronics show in the open bay. - **Hammerhead Kingpin racks:** Kingpins for the inner bay, the outer bay or…",
+      "timestamp": "2026-12-31T06:03:27Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish-industries",
+      "name": "Baanish Industries",
+      "author": "baanish",
+      "version": "0.2.0",
+      "category": "Scripts",
+      "changelog": "**Baanish Industries 0.2.0** * **HLT 99-AS Harpoon:** a truck with eight AGM-99s for ships your side spots within 100 km. Once empty, it fetches more and fires again from a new spot. * **MSV 80-D Locust:** a truck that launches 12 PAB-80D drones at spotted ground targets up to 25 km away and moves after each salvo. * A full reload takes 10 minutes for a Harpoon and 5 for a Locust. * Buy three Harpoons for $81M or two Locusts for $37.32M in the convoy menu, with a munitions…",
+      "timestamp": "2026-12-31T06:03:27Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish.centurion",
+      "name": "MRB-100 Centurion",
+      "author": "baanish",
+      "version": "0.5.5",
+      "category": "Vehicles",
+      "changelog": "# MRB-100 Centurion v0.5.5 - **New mission:** Overwhelming Force is under Missions in the game's mission list. Drop 93 GPO-500s on Broken Atoll from 55,000 ft, then get home with interceptors behind you. You can hide it in the config. - **Flatter cruise:** with the wing out, the nose sits about 2 degrees lower. - **Air starts:** missions that start you in the air give you the wing already out. - **AI AWACS:** jams enemy ground and ship radars within 70 km, including the…",
+      "timestamp": "2026-12-31T06:03:27Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish.icarus",
+      "name": "F-204 Icarus II",
+      "author": "baanish",
+      "version": "0.7.3",
+      "category": "Vehicles",
+      "changelog": "# F-204 Icarus II v0.7.3 Built against Nuclear Option 0.35.4. Requires BepInEx 5 and Blueprinter 2.2.0 or later. Blueprinter is a separate dependency and is not bundled. Two-PC multiplayer validation is pending. This is a prerelease. ## Changes - New mission: F-204 Icarus II - Hail Mary, under Missions in the game's mission list. - The livery list no longer offers FS-12 Revoker liveries on the Icarus. - The 25mm Rotary Cannon pod no longer hits your own jet when you fire in…",
+      "timestamp": "2026-12-31T06:03:27Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish.varun",
+      "name": "HF-30 Varun",
+      "author": "baanish",
+      "version": "0.1.2",
+      "category": "Vehicles",
+      "changelog": "**HF-30 Varun v0.1.2** - New descriptions for the Hyperion Strike and First Flight missions. - Nothing else changed: same missions, jet, weapons and liveries. Requires Nuclear Option 0.35.4, BepInEx 5 (Windows x64) and [Blueprinter 2.2.2 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). For a manual install, close the game and extract `HF-30-Varun-v0.1.2-plugin-only.zip` next to `NuclearOption.exe`. To update, let the new files replace the old ones. Use…",
+      "timestamp": "2026-12-31T06:03:27Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "ci39.baklan",
+      "name": "CI-39 Baklan",
+      "author": "Napalmigel",
+      "version": "0.2.0",
+      "category": "Vehicles",
+      "changelog": "Three new jets join the CI-39 Baklan, in the same mod: you asked for all of them. And the Baklan herself comes back from the workshop. ## Three new aircraft - **CI-41 Pelikan**, rank 1, 25M: one big engine, radar nose, six pylons and missiles on the wingtips. Carries a lot - **CI-42 Rybak**, rank 1, 27M: two engines side by side under a raised tail, swept wings, four pylons and wingtips. Climbs and turns best of the three - **CI-43 Potapka**, rank 1, 25M: the quiet one…",
+      "timestamp": "2026-12-31T06:03:27Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "heavylift",
+      "name": "VL-85 Goliath",
+      "author": "bobcards",
+      "version": "0.8.7",
+      "category": "Vehicles",
+      "changelog": "A heavy tandem-rotor transport helicopter with two turbofans, a wide ramp, heavy sling hook and custom flight computer. This is a test variant. **New since 0.8.5** - Tougher cockpit: bolted matte frame, bigger dials, and a switch box on top of the dashboard (the switches are for looks) - Landing help on the screens: which way you drift, and the key for auto hover - Worn paint, and the game's four standard liveries now change the Goliath's color - Players without the mod get…",
+      "timestamp": "2026-12-31T06:03:27Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "qs46vandal",
+      "name": "QS-46 Vandal",
+      "author": "bingusmybeloved",
+      "version": "1.7.0",
+      "category": "Vehicles",
+      "changelog": "**Everyone in a multiplayer game needs this version, and the same version of Blueprinter.** **New in 1.7.0: the Triton** - A laser chaingun with two fold-out heads for the Combined Bay. 75 million, only in missions that allow event content - It fires 15 bolts of light a second, out to 11 km. Best against vehicles, helicopters, boats and buildings - With two or more targets locked, each head fires at one of its own - Its capacitor bank holds 10 seconds of fire and refills in…",
+      "timestamp": "2026-12-31T06:03:27Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",
