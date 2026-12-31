@@ -962,9 +962,10 @@ namespace NOHub.Services
         public static bool HasBepInExInstalled(string gameDir)
         {
             if (string.IsNullOrWhiteSpace(gameDir)) return false;
-            return File.Exists(Path.Combine(gameDir, "winhttp.dll")) &&
-                   File.Exists(Path.Combine(gameDir, "doorstop_config.ini")) &&
-                   File.Exists(Path.Combine(gameDir, "BepInEx", "core", "BepInEx.Preloader.dll"));
+            bool hasProxy =
+                File.Exists(Path.Combine(gameDir, "winhttp.dll")) ||
+                File.Exists(Path.Combine(gameDir, "version.dll"));
+            return hasProxy && ModInstallService.HasBepInEx(gameDir);
         }
 
         public static bool IsNosmrInstalled(string gameDir)

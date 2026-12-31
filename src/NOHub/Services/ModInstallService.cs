@@ -812,8 +812,14 @@ namespace NOHub.Services
         public static bool HasGameExe(string gameDir) =>
             !string.IsNullOrEmpty(gameDir) && File.Exists(Path.Combine(gameDir, "NuclearOption.exe"));
 
-        public static bool HasBepInEx(string gameDir) =>
-            !string.IsNullOrEmpty(gameDir) && File.Exists(Path.Combine(gameDir, "BepInEx", "core", "BepInEx.Preloader.dll"));
+        public static bool HasBepInEx(string gameDir)
+        {
+            if (string.IsNullOrEmpty(gameDir)) return false;
+            string coreDir = Path.Combine(gameDir, "BepInEx", "core");
+            return File.Exists(Path.Combine(coreDir, "BepInEx.Preloader.dll")) ||
+                   File.Exists(Path.Combine(coreDir, "BepInEx.Preloader.Core.dll")) ||
+                   File.Exists(Path.Combine(coreDir, "BepInEx.dll"));
+        }
 
         public static string GetBepInExVersion(string gameDir)
         {
@@ -915,10 +921,26 @@ namespace NOHub.Services
                 string doorstopIni = Path.Combine(gameDir, "doorstop_config.ini");
                 if (modded)
                 {
-                    string winhttp = Path.Combine(gameDir, "winhttp.dll");
-                    string preloader = Path.Combine(gameDir, "BepInEx", "core", "BepInEx.Preloader.dll");
-                    if (!File.Exists(winhttp) || !File.Exists(doorstopIni) || !File.Exists(preloader))
-                        return (false, "BepInEx is not installed in the game folder. Install BepInEx from Catalog first.");
+                    bool hasCore = HasBepInEx(gameDir);
+                    bool hasProxy =
+                        File.Exists(Path.Combine(gameDir, "winhttp.dll")) ||
+                        File.Exists(Path.Combine(gameDir, "version.dll"));
+
+                    if (!hasCore)
+                        return (false, "BepInEx core files were not found in BepInEx\\core\\. Install BepInEx from Catalog first.");
+
+                    if (!hasProxy)
+                        return (false, "BepInEx files were found, but Doorstop loader (winhttp.dll) is missing in the game root folder. Reinstall BepInEx from Catalog to restore winhttp.dll.");
+
+                    if (!File.Exists(doorstopIni))
+                    {
+                        // Auto-repair missing doorstop_config.ini when BepInEx core + proxy are present
+                        string targetRel = File.Exists(Path.Combine(gameDir, "BepInEx", "core", "BepInEx.Preloader.dll"))
+                            ? @"BepInEx\core\BepInEx.Preloader.dll"
+                            : @"BepInEx\core\BepInEx.Preloader.Core.dll";
+                        File.WriteAllText(doorstopIni,
+                            "[General]\r\nenabled = true\r\ntarget_assembly = " + targetRel + "\r\n");
+                    }
                 }
 
                 // Toggle Doorstop directly in doorstop_config.ini (supports both v4 [General] and v3 [UnityDoorstop])
