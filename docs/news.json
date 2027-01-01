@@ -1,6 +1,94 @@
 {
-  "updated_at": "2026-12-31T21:20:10Z",
+  "updated_at": "2027-01-01T02:40:32Z",
   "items": [
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "airankmod",
+      "name": "AI Rank Restrictions",
+      "author": "Shadblade5",
+      "version": "1.3.0",
+      "category": "Scripts",
+      "changelog": "## AI Rank Restrictions v1.3.0 **Install:** drop AIRankMod.dll into `BepInEx/plugins/` ### Changes - **Silent blocked spawns** — removed per-attempt \"AI spawn blocked\" log spam; blocked attempts are normal behavior (deploy loop falls through to next candidate) - **Fixed rank-cache leak** — destroyed FactionHQ entries purged each match - **Single version constant** — no more hardcoded version drift - **Docs** — corrected threshold help text, complete README with config table…",
+      "timestamp": "2027-01-01T02:40:32Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish.praetor",
+      "name": "SB-150 Praetor",
+      "author": "baanish",
+      "version": "0.1.6",
+      "category": "Vehicles",
+      "changelog": "# SB-150 Praetor v0.1.6 - **Wings:** they now flex. Slid out, they droop when parked, bend up in flight and more in a pull, and move apart in a roll. The aircraft handles as before. - **Multiplayer:** 0.1.5 and 0.1.6 players can join each other. On 0.1.5 the wings look straight. - **Mod list:** the in-game list still shows praetor-v0.1.5 for this version. Requires Nuclear Option 0.35.4, BepInEx 5, Blueprinter 2.2.1 or later and [MRB-100 Centurion…",
+      "timestamp": "2027-01-01T02:40:32Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "backseater",
+      "name": "Backseater & Pilot Radio",
+      "author": "VeggieHotBuns",
+      "version": "1.0.1",
+      "category": "Vehicles",
+      "changelog": "**Backseater & Pilot Radio 1.0.1**, for game version 0.35.4. An update with three fixes. Everyone in a crew and the host should update together. **Fixed** - Ejecting alone from a crew seat could make the game's camera disappear a minute later, with broken menus and errors until you restarted the game. - Targets from your last crew seat stayed marked on the big map. - With the game's older flat HUD, which VR mods switch on, leaving a crew seat and coming back filled the log…",
+      "timestamp": "2027-01-01T02:40:32Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "com.scramd.nucleardualsense",
+      "name": "NuclearDualSense",
+      "author": "dikkadev",
+      "version": "0.1.6",
+      "category": "Scripts",
+      "changelog": "In third-person orbit view, spread two fingers on the DualSense touchpad to zoom in or pinch them together to zoom out, just like on the map. Swipe with one finger to look around. Adjust zoom separately under F1 > Touchpad Look > Zoom Sensitivity. Source: https://github.com/scramd/nuclear-option-client-mods/tree/b0db840934e80136b65ff85d1ab9b19b38fc0122 SHA-256 (NuclearDualSense.zip): `3cebaa2788688e2b93d3d0f4957fff855dad0420ad66f50c5fffee5266df783e`",
+      "timestamp": "2027-01-01T02:40:32Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "natomapicons",
+      "name": "NATO Map Icons",
+      "author": "oguzdeler",
+      "version": "1.3.0",
+      "category": "UI/HUD",
+      "changelog": "Initial public release of **NATO Map Icons** for *Nuclear Option* (BepInEx 5). ### Highlights - **464 embedded 128×128 PNG sprites** (58 symbols × 4 affiliations × 2 styles: `Filled` & `Outline`) - **Full coverage:** Dynamic Map, Target List tab, Target List bezel filter buttons, Target Camera MFD screen, 2D HUD markers, and Physical 3D/cockpit HUD atlas - **HUD & target camera outline style:** Always uses clean **Outline** symbology in the cockpit and HUD - **Readable…",
+      "timestamp": "2027-01-01T02:40:32Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "nucleus",
+      "name": "NUCLEUS: Intelligent, Humanlike Bots & AI Director",
+      "author": "croezus, paintedblacknails",
+      "version": "1.0.4",
+      "category": "Server",
+      "changelog": "Changes since v1.0.3: The changes below have passed the unit tests, but have not been seen in a match yet, so new reports are welcome. Pilots: - Fighters with long-range anti-radar missiles come in low, climb just before the launch point until they see the radar, fire and leave low. Before, many of them never saw the radar and flew home with their missiles. - StratoLance sites are now attacked too, from the least dangerous launch point there is. Expect more losses there…",
+      "timestamp": "2027-01-01T02:40:32Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "sb31_wraith_helper",
+      "name": "SB-31 Wraith",
+      "author": "Kenobi",
+      "version": "1.0.1",
+      "category": "Vehicles",
+      "changelog": "Wraiths in normal missions, a multiplayer fix, and custom skins. - **One file:** the mod is a single DLL now, so it shows up once in the mod manager. - **Normal missions:** factories now build Wraiths in the game's own missions, so you don't need a special one. Some sides also start with a few. You can change this in the settings. - **Multiplayer:** guests no longer get kicked for flying above about Mach 3. Hosts should update. - **Lighter on your PC:** a Wraith seen from…",
+      "timestamp": "2027-01-01T02:40:32Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "throttleflapsairbrakecontrols",
+      "name": "Throttle, Flaps & Airbrake Controls",
+      "author": "Marwan Omran",
+      "version": "0.5.0",
+      "category": "Scripts",
+      "changelog": "Full rename from Throttle Control Preview. Technical ID, assembly, DLL, GUID, repository, and NOMM manifest ID are now ThrottleFlapsAirbrakeControls. Nuclear Option 0.35.4 BepInEx plugin with throttle latch/split controls, independent flap toggle with HUD reports, and hold-to-deploy airbrake. Built and tested with 15 passing logic/signature tests.",
+      "timestamp": "2027-01-01T02:40:32Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",

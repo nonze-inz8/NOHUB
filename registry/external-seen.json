@@ -40,7 +40,7 @@
   "NOMNOM Community::baanish.centurion": "0.5.6",
   "NOMNOM Community::baanish.icarus": "0.7.3",
   "NOMNOM Community::baanish.mercury": "0.1.0",
-  "NOMNOM Community::baanish.praetor": "0.1.5",
+  "NOMNOM Community::baanish.praetor": "0.1.6",
   "NOMNOM Community::baanish.starfront": "0.1.8",
   "NOMNOM Community::baanish.varun": "0.1.2",
   "NOMNOM Community::baydoorsmod": "1.0.2",
@@ -114,7 +114,7 @@
   "NOMNOM Community::com.rvaleworks.vl62.goliath": "1.0.2",
   "NOMNOM Community::com.scramd.nuclearboxselect": "0.6.0",
   "NOMNOM Community::com.scramd.nuclearchat": "0.1.2",
-  "NOMNOM Community::com.scramd.nucleardualsense": "0.1.5",
+  "NOMNOM Community::com.scramd.nucleardualsense": "0.1.6",
   "NOMNOM Community::com.scramd.nuclearhold": "0.5.0",
   "NOMNOM Community::com.scramd.nuclearinfantry": "0.1.1",
   "NOMNOM Community::dani.ah31kukri": "1.1.1",
@@ -414,5 +414,11 @@
   "NOMNOM Community::wyvernflight": "0.9.48",
   "NOMNOM Community::yawonmouse": "2.1.0",
   "NOMNOM Community::zorduzd": "0.4.0",
-  "__seeded__::NOMNOM Community": true
+  "__seeded__::NOMNOM Community": true,
+  "NOMNOM Community::airankmod": "1.3.0",
+  "NOMNOM Community::backseater": "1.0.1",
+  "NOMNOM Community::natomapicons": "1.3.0",
+  "NOMNOM Community::nucleus": "1.0.4",
+  "NOMNOM Community::sb31_wraith_helper": "1.0.1",
+  "NOMNOM Community::throttleflapsairbrakecontrols": "0.5.0"
 }
