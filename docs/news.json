@@ -1,6 +1,50 @@
 {
-  "updated_at": "2027-01-01T10:55:23Z",
+  "updated_at": "2027-01-01T18:50:03Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "armory",
+      "name": "Ascendant's Armory",
+      "author": "Ascendant",
+      "version": "2.7.2",
+      "category": "Weapons",
+      "changelog": "The shared weapons library for all of Ascendant's aircraft: missiles, bombs, rockets, gun pods, cargo pallets and vehicles, with their mounts. Every one of Ascendant's aircraft needs it. **New in 2.7.2:** Air-to-air missiles now resist flares, chaff and jamming according to their generation. Modern infrared missiles tell flares from the aircraft and find the target again after losing it. Modern radar missiles reject most chaff and jamming, and home on a target that jams…",
+      "timestamp": "2027-01-01T18:50:03Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "infpdev.autolevel",
+      "name": "Auto Level",
+      "author": "infpdev",
+      "version": "1.2.2",
+      "category": "Vehicles",
+      "changelog": "- Carrier landings now find the first arresting wire and aim for it, adjusted for your aircraft's length. - Fixed AutoLevel staying toggled on after ejecting, respawning or starting a new game. - The \"correcting altitude\" warning now also shows when you're below the glideslope on carrier approaches.",
+      "timestamp": "2027-01-01T18:50:03Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "kuznia.arsenal",
+      "name": "Kuznia Arsenal",
+      "author": "HoneySelect",
+      "version": "0.4.7",
+      "category": "Weapons",
+      "changelog": "## Kuznia Arsenal 0.4.7 - **Aircraft from other mods:** the weapons now fit 81 modded aircraft, measured pylon by pylon in the running game (38 before). New are, for example, the FS-20 and KR-67 families, AH-90 Imp, CI-39 Baklan, F-4 Phantom, FS-85C Bullshark, OH-58G Kiowa Chief and SH-52 Angler. Aircraft not on the list no longer get weapons that are too heavy for them - **Floating parts fixed:** the wings of the DK-5 Prymara hung in the air below its body. Hooks, racks and…",
+      "timestamp": "2027-01-01T18:50:03Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "nukeops.huntsmen",
+      "name": "FR-80 Huntsman",
+      "author": "Nomad",
+      "version": "0.5.57",
+      "category": "Vehicles",
+      "changelog": "# FR-80 Huntsman 0.5.57 For Nuclear Option 0.35 with the update of 21 December 2026 · BepInEx 5 · Blueprinter 2.2.0. Replaces 0.5.42; the list below is everything new since then. **Install:** download **one** of the files and unpack both files (the DLL and its `meta.json`) into `BepInEx/plugins/com.nikkorap.blueprinter/addons/nukeops.huntsmen/`. Delete the old Huntsman DLL there first. | Download | What it is | |---|---| | `NukeOps_Huntsmen.zip` | 0.5.57, the standard…",
+      "timestamp": "2027-01-01T18:50:03Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",
