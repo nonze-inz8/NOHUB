@@ -1,6 +1,61 @@
 {
-  "updated_at": "2027-01-01T02:40:32Z",
+  "updated_at": "2027-01-01T10:55:23Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "evictor.a55b",
+      "name": "A-55B Evictor",
+      "author": "MangoHabanero99",
+      "version": "1.0.9",
+      "category": "Vehicles",
+      "changelog": "## Performance Improvements - Multiplayer slowdown: an A-55B flying near you used to cost about 2.6 times as much frame time as the average stock jet. Now it costs about 1.4 times, so most of the extra cost is gone. With eight of them nearby, my PC went from about 110 to 150 FPS - Servers: the work for each A-55B went from about 2.1 times the average stock jet's to about 1.3 times, in line with other plane mods - Less stutter when A-55Bs crash in the distance - Blue & White…",
+      "timestamp": "2027-01-01T10:55:23Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "f4phantommod",
+      "name": "Molly's F-4E Phantom II",
+      "author": "molly (mon22144)",
+      "version": "1.5.2",
+      "category": "Vehicles",
+      "changelog": "Fixed Cross-Aircraft Hidden Part Bug Fixed Unrestricted",
+      "timestamp": "2027-01-01T10:55:23Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "infpdev.autolevel",
+      "name": "Auto Level",
+      "author": "infpdev",
+      "version": "1.2.1",
+      "category": "Vehicles",
+      "changelog": "Fixed the nose bobbing up and down around level flight at high speeds",
+      "timestamp": "2027-01-01T10:55:23Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "kr67ifritfamily",
+      "name": "KR-67 Ifrit Family",
+      "author": "Jpgamer4045d",
+      "version": "0.1.18.1",
+      "category": "Vehicles",
+      "changelog": "**The KR-67B now carries the stock Ifrit loadout. For the extra pylons, choose the new KR-67E Strit.** Both have a working WSO seat and can fly with a human or AI pilot. ## Which two-seater should I pick? - **KR-67B** keeps the original KR-67A's seven weapon groups and presets. - **KR-67E Strit** adds the four groups previously fitted to the B. You get intake pylons, two ventral pairs and wingtip rails. Existing missions and saved B loadouts still point to the B. To keep…",
+      "timestamp": "2027-01-01T10:55:23Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "superbuccaneer.sb3",
+      "name": "SB-3 Super Buccaneer",
+      "author": "MangoHabanero99",
+      "version": "1.4.5",
+      "category": "Vehicles",
+      "changelog": "## Performance Improvements - Multiplayer slowdown: an SB-3 flying near you used to cost about twice as much frame time as the average stock jet. Now it costs about 1.4 times, so most of the extra cost is gone. With eight of them nearby, my PC went from about 130 to 155 FPS - Servers: the work for each SB-3 went from about 1.7 times the average stock jet's to about 1.2 times",
+      "timestamp": "2027-01-01T10:55:23Z"
+    },
     {
       "type": "new",
       "source": "NOMNOM Community",
