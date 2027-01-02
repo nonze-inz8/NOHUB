@@ -1,6 +1,83 @@
 {
-  "updated_at": "2027-01-02T07:40:49Z",
+  "updated_at": "2027-01-02T15:15:55Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "f4phantommod",
+      "name": "Molly's F-4E Phantom II",
+      "author": "molly (mon22144)",
+      "version": "1.5.3",
+      "category": "Vehicles",
+      "changelog": "add External Drop Tanks BDF & PALA Faction Liveries more speed",
+      "timestamp": "2027-01-02T15:15:55Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "hardpointinfo-continued",
+      "name": "HardpointInfo-Continued",
+      "author": "Appulcake, baanish",
+      "version": "0.35.4.1",
+      "category": "Scripts",
+      "changelog": "**HardpointInfo-Continued 0.35.4.1** This continues [Hardpoint Info](https://github.com/Appulcake/NO_HardpointInfo) by Appulcake, who has stepped away from modding and archived the repo. The original is under the MIT license, and so is this. Thanks to Appulcake for making it. - It works on Nuclear Option 0.35. - The weights match what the game really adds, loaded and empty. - The panel hides while the cargo menu is open. - Your settings from the original carry over. If you…",
+      "timestamp": "2027-01-02T15:15:55Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "mouseaimflight",
+      "name": "Mouse Aim Flight",
+      "author": "worldfish5212-design",
+      "version": "1.5.5",
+      "category": "UI/HUD",
+      "changelog": "**Ground avoidance now has a key (P); low flight holds 5 m without bobbing; the KR-67 no longer rocks in hard turns; weapon ranges in the F5 view match the cockpit / 近地保护改用 P 键开关；贴地飞行稳稳停在 5 米；KR-67 急转弯不再左右摇摆；F5 视角的武器射程和座舱一致** **Press P before a dive attack, or before you fly a drone into its target.** While ground avoidance is on, it now always pulls the aircraft up; it no longer guesses whether you are attacking. P switches it off, P again switches it on, and the screen…",
+      "timestamp": "2027-01-02T15:15:55Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "noxmfd",
+      "name": "Nuclear Option eXternal MFD",
+      "author": "roke77",
+      "version": "0.95.0",
+      "category": "Scripts",
+      "changelog": "- Added lower panes to the F-35 layout. Tap the arrow tab at the foot of a portal to split it into an upper and a lower pane, each with its own page; tap it again to collapse the lower one. - Saved layouts, PIN and SWAP include the lower panes, and SOI Next/Prev reaches them. - WPN now shows each weapon on one line when its pane is too short for the full rows, such as half of a split portal or a phone in landscape. - Scrollbars are now hidden until you scroll, then fade in…",
+      "timestamp": "2027-01-02T15:15:55Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "overwatchradio",
+      "name": "Overwatch | Dynamic Radio Network",
+      "author": "tommad, lnenad (original RadioChatter)",
+      "version": "1.12.1",
+      "category": "Sound",
+      "changelog": "**OVERWATCH 1.12.1 for Nuclear Option 0.35.x · Windows x64** Download **OVERWATCH-1.12.1-NO-0.35-Full.zip** under Assets. It includes the voice bank and offline CPU speech recognition. You can install it directly or upgrade from 1.12, either release candidate or a test patch. ### Tower and Carrier Control - Aircraft on the ground at Vigil Cay stay with their local tower even when a carrier is nearby. Friendly carriers now have moving 6 km coverage rings on the map…",
+      "timestamp": "2027-01-02T15:15:55Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "project66.mk4",
+      "name": "KY-66 mk.4 Sawfly",
+      "author": "Napalmigel",
+      "version": "0.3.1",
+      "category": "Vehicles",
+      "changelog": "0.3.1 is a small repair for the KY-66 mk.4 Sawfly. A player saw two holes at the back of her, and was right: the two rear leg pods were open at the end, and you could see through them. They are closed now. - **Fixed:** the rear leg pods are closed at the back - **Fixed:** dark cracks in the paint at the two corners beside them - **For you at the stick nothing changes:** flight, weapons and loadouts are those of 0.3.0 - Liveries painted for 0.3.0 still fit, apart from the…",
+      "timestamp": "2027-01-02T15:15:55Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "wyvernflight",
+      "name": "X-02S Strike Wyvern",
+      "author": "lastrideronthestorm",
+      "version": "0.9.49",
+      "category": "Vehicles",
+      "changelog": "## Changes - **Arc Light railgun shockwave & visual overhaul:** - Expanding, irregular double-edged shockwave rings along the projectile trajectory, aligned to the animated barrel muzzle tip up close and blending onto the physics path so they stay clear of the aircraft nose before expanding. - Added forked blue-white lightning arcs and a brief blue point light flash at the muzzle illuminating the rails on firing. - Added an 8 m shockwave damage envelope around the shot (60%…",
+      "timestamp": "2027-01-02T15:15:55Z"
+    },
     {
       "type": "new",
       "source": "NOHub Official",
