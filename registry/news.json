@@ -1,6 +1,149 @@
 {
-  "updated_at": "2027-01-02T07:13:38Z",
+  "updated_at": "2027-01-02T07:14:05Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "armory",
+      "name": "Ascendant's Armory",
+      "author": "Ascendant",
+      "version": "2.7.3",
+      "category": "Weapons",
+      "changelog": "The shared weapons library for all of Ascendant's aircraft: missiles, bombs, rockets, gun pods, cargo pallets and vehicles, with their mounts. Every one of Ascendant's aircraft needs it. **New in 2.7.3:** Head-up display fixes for the author's own aircraft: the placeholder name text at the top is gone; no afterburner or air brake text on aircraft without them; on helicopters with skids or fixed wheels there is no gear icon, the gear key does nothing and the weapons are…",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "baanish.icarus",
+      "name": "F-204 Icarus II",
+      "author": "baanish",
+      "version": "0.7.4",
+      "category": "Vehicles",
+      "changelog": "# F-204 Icarus II v0.7.4 Built against Nuclear Option 0.35.4. Requires BepInEx 5 and Blueprinter 2.2.0 or later. Blueprinter is a separate dependency and is not bundled. Two-PC multiplayer validation is pending. This is a prerelease. ## Changes - Rolling while you pull or push at top speed no longer breaks the spine or tears off a wing. ## Install NOMM supplies the install folder for the flat NOMM archive. Confirm BepInEx 5 and Blueprinter 2.2.0+ are installed and…",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "betterflares",
+      "name": "Better Flares",
+      "author": "WaifuLiller",
+      "version": "1.0.3",
+      "category": "UI/HUD",
+      "changelog": "- No longer scans repeatedly for stuff",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "com.meta.openplane",
+      "name": "OpenPlane",
+      "author": "Meta",
+      "version": "1.0.0",
+      "category": "Vehicles",
+      "changelog": "## Download **[Download OpenPlane for Windows](https://github.com/metasprojects/OpenPlane/releases/download/v1.0.0/OpenPlane-1.0.0-win-x64.zip)**, unzip it and run `OpenPlane.exe`. It puts the mod into Nuclear Option for you. If Windows says \"Windows protected your PC\", choose **More info**, then **Run anyway**. Already have OpenPlane? Unzip the new one next to the old one and run it: your planes are kept. Playing with friends? Update together, because a lobby only matches…",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "kuznia.arsenal",
+      "name": "Kuznia Arsenal",
+      "author": "HoneySelect",
+      "version": "0.5.1",
+      "category": "Weapons",
+      "changelog": "## Kuznia Arsenal 0.5.1 (Experimental Hotfix) Hotfix over 0.5.0. - **Fixed launched torpedo textures:** UT-53 Beluha and UT-35 Minoha showed the wrong paint sheet (AA-9 lettering and camo blocks) after leaving the pylon. Both launched torpedoes and their spinning propellers now use their own torpedo texture sheet, matching how they look on the pylon - `KuzniaRules.dll` is unchanged (`1.7.0`) **Needs:** Nuclear Option 0.35, BepInEx 5 and…",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "littleowl.groundzero",
+      "name": "Ground Zero Infantry + Little Owl",
+      "author": "Talon-One-Fighter-Squadron",
+      "version": "1.2.0.28",
+      "category": "Vehicles",
+      "changelog": "[**Download Ground Zero Infantry + Little Owl v1.2.0.28**](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.28/Little-Owl-Ground-Zero-v1.2.0.28.zip) · [SHA-256](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.28/SHA256SUMS.txt) · [Install guide](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero#install) ## Helicopter exits and map markers - **Helicopter rollover** —…",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "mapmouseselect",
+      "name": "Map Mouse Select",
+      "author": "Kerbiter",
+      "version": "0.3.5",
+      "category": "Maps",
+      "changelog": "## Added - `[` and `]` cycle the active target for turreted weapons. `[` sends the newest target to the back, `]` brings the oldest to the front. ## Changed - Adjusted map panning to work in 0.35.4.",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "no-autopilot-mod",
+      "name": "NOAutopilot",
+      "author": "qwerty1423",
+      "version": "6.1.3",
+      "category": "Scripts",
+      "changelog": "fix mercator pid --- Nuclear Option 0.35.4 (build hash `11f64f2adfb3`) https://github.com/qwerty1423/no-autopilot-mod/actions/runs/53240109033 **Full Changelog**: https://github.com/qwerty1423/no-autopilot-mod/compare/v6.1.2...v6.1.3",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "nomissileindicators",
+      "name": "NO Missile Indicators",
+      "author": "baanish",
+      "version": "0.2.2",
+      "category": "UI/HUD",
+      "changelog": "# NO Missile Indicators v0.2.2 A small fix, checked on Nuclear Option 0.35.4 in single player. ## What's changed - **Hide HUD** in the pause menu now hides the missile arrows too. **Show HUD** brings them back. - After you update by hand, BepInEx's log shows the new version instead of the old one. ## Upgrading Your saved settings carry over unchanged. ## Downloads - `NoMissileIndicators-v0.2.2-nomm.zip` is the flat package for Nuclear Option Mod Manager…",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "nowt",
+      "name": "NOWT",
+      "author": "DuckierMocha22",
+      "version": "0.41.1",
+      "category": "UI/HUD",
+      "changelog": "- Mouse flight off: the game's crosshair, flight HUD and virtual joystick marker are back - Mouse flight off: the game's cockpit HUD shows right after spawn - Virtual joystick starts centred when mouse aim is turned off - Settings: Tacview tab in the NOWT look Install: unzip into the Nuclear Option folder (needs BepInEx 5). See INSTALL.txt in the zip.",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "sah10a.adder",
+      "name": "SAH-10A Adder",
+      "author": "HoneySelect",
+      "version": "0.0.24",
+      "category": "Vehicles",
+      "changelog": "Update of the SAH-10A Adder. **Experimental pre-release.** - **Fixed: lights far too bright at night.** The two red beacons lit up half of the hull; now only the beacons themselves flash. The landing light that looks down no longer burns a white spot into the ground, and the front one is weaker too. All are now about as bright as on the game's Chicane - **Fixed: wing tip missiles standing upright with a gap to the wing.** This happened when `AdderRules.dll` was missing or…",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "salvo",
+      "name": "SALVO+",
+      "author": "PlusMinus",
+      "version": "1.0.8",
+      "category": "UI/HUD",
+      "changelog": "﻿SALVO+ v1.0.8 — quality-of-life and fair-play update. **New** - **Hide Interface** — a new button in the top menu (also the [7] key) hides all SALVO visuals while the mod keeps working. - **Supply markers** — when you are out of ordnance (or only the gun is left), allied supply vehicles are marked with an icon and their remaining stock in percent: green for ammo, amber for fuel. - **Out of ammo notice** — a red notice appears in the top bar when your stores run dry…",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "undertow.core",
+      "name": "Undertow",
+      "author": "worldfish5212-design",
+      "version": "0.0.68.0",
+      "category": "Vehicles",
+      "changelog": "## Undertow v0.0.68.0 (Pre-release) ### Fixes 1. **Fixed `\"Helm seat unavailable.\"` When Commissioning or Redeploying Submarines from Greycape Submarine Base (Fixes #1)** - Separated immediate helm eligibility (`SubmarinePlatform.Boardable`, ready right after `Awake()`) from physics buoyancy initialization (`SubmarinePlatform.Ready`, which requires 5 `FixedUpdate` ticks). Previously, `FleetDock.Buy()` and dock-redeployment `FleetDock.Board()` called `HelmStation.Take()` on…",
+      "timestamp": "2027-01-02T07:14:05Z"
+    },
     {
       "type": "new",
       "source": "NOHub Official",
