@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "next_id": 13,
-  "updated_at": "2027-01-02T07:17:07Z",
+  "updated_at": "2027-01-02T07:31:07Z",
   "mods": {
     "bepinex": {
       "name": "BepInEx",
@@ -233,7 +233,7 @@
         "https://raw.githubusercontent.com/nonze-inz8/Su-34-Fullback/main/media/su-34-fullback_3.png"
       ],
       "published_at": "2026-12-27T06:06:15Z",
-      "updated_at": "2026-12-27T06:06:15Z",
+      "updated_at": "2027-01-02T07:31:07Z",
       "versions": {
         "2.0.0": {
           "download_url": "https://github.com/nonze-inz8/Su-34-Fullback/releases/download/v2.0.0/Su34Fullback_V2.0.0.dll",
@@ -250,6 +250,24 @@
           "changelog": "Su-34 Fullback strike aircraft mod for Nuclear Option by NONZE.",
           "published_at": "2026-12-27T06:06:15Z",
           "signature": "03z2DITYPzQfe1wT9moPzfMauHq/rHOlRTRuprQ/GLwgdT4C8lz3g6RiLYd6+HoyTtT8+CY0MEtORptv2e/WAg=="
+        },
+        "5.0.0": {
+          "download_url": "https://github.com/nonze-inz8/Su-34-Fullback/releases/download/v5.0.0/Su34Fullback_v5.0.0.dll",
+          "sha256": "376282c7b96bfffccb3718371fc0a403fc28eff3518bdb4e69393520b19e642e",
+          "size_bytes": 54635008,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 0,
+          "scanner_version": "whitelist",
+          "policy_version": "whitelist",
+          "changelog": "Updated Su-34 Fullback v5.0.0 release with latest source code and custom ordnance.",
+          "published_at": "2027-01-02T07:31:07Z",
+          "signature": "hMiitWkB/ESOja3JlkgjJZRFKZJvuis/Tn8HYG2vPsySxB2FK8iQL3CvVfVDeUS3U0twz2kXpqh88DeTWwMSCg==",
+          "source_verified": true,
+          "verification_tier": "source_and_binary"
         }
       },
       "is_ai_assisted": false,

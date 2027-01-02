@@ -1,6 +1,17 @@
 {
-  "updated_at": "2027-01-02T07:17:23Z",
+  "updated_at": "2027-01-02T07:31:07Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOHub Official",
+      "mod_id": "5",
+      "name": "Su-34 Fullback",
+      "author": "nonze-inz8",
+      "version": "5.0.0",
+      "category": "Vehicles",
+      "changelog": "Updated Su-34 Fullback v5.0.0 release with latest source code and custom ordnance.",
+      "timestamp": "2027-01-02T07:31:07Z"
+    },
     {
       "type": "update",
       "source": "NOHub Official",
@@ -1088,17 +1099,6 @@
       "version": "0.7.2",
       "category": "Scripts",
       "changelog": "**CRASH LAB** now sits directly below **WORKSHOP**, centered like the other buttons on the Nuclear Option main menu. Open the lab to see the new white and amber Jp.T logo. The editor and test panel use a smaller mark so the title fits next to the version badge. **Update** Use `JpT-Crash-Lab-NOMM.zip` for the plugin. If you already have `jpt.crashlab` installed, update that package. For a manual install, close the game and extract it into `BepInEx/plugins/jpt.crashlab/`…",
-      "timestamp": "2026-12-28T23:56:17Z"
-    },
-    {
-      "type": "update",
-      "source": "NOMNOM Community",
-      "mod_id": "jpt.groundunits",
-      "name": "Jp.T Ground Units Pack",
-      "author": "jptecr2314",
-      "version": "0.1.8.3",
-      "category": "Other",
-      "changelog": "# Jp.T Ground Units Pack 0.1.8.3 ## VXT-42 Warlord Phalanx Mk.III The VXT-42 joins the pack as its 21st vehicle. The 130 mm cannon carries 42 rounds in three-round magazines. Its coaxial 12.7 mm gun follows the main sight. The 20 mm rotary cannon and 12.7 mm roof gun can each engage a separate target. Phalanx carries two defensive charges per side. Find the Warlord under **Vehicles** in the Mission Editor. For air delivery, select **Unit Cargo** on the C-75 Mercator and open…",
       "timestamp": "2026-12-28T23:56:17Z"
     }
   ]
