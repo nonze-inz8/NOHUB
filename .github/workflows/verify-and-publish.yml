@@ -959,6 +959,48 @@ jobs:
           if ok:
               cmd.append("--passed")
           subprocess.run(cmd, check=False)
+          # Enrich the latest history entry in audits/mods/<mod_key>.json with full stages, violations, warnings, capabilities & code snippets
+          try:
+              safe_fn = re.sub(r"[^a-zA-Z0-9._-]+", "_", mod_key).strip("._-").lower() + ".json"
+              aud_path = os.path.join("_private_scanner", "audits", "mods", safe_fn)
+              if os.path.isfile(aud_path):
+                  with open(aud_path, "r", encoding="utf-8") as afp:
+                      adoc = json.load(afp)
+                  snippets = []
+                  if os.path.exists("audit_snippets.json"):
+                      try:
+                          with open("audit_snippets.json", "r", encoding="utf-8") as sfp:
+                              sd = json.load(sfp)
+                              snippets = sd if isinstance(sd, list) else (sd.get("snippets") or [])
+                      except Exception:
+                          snippets = []
+                  rich = {
+                      "issue_number": int(os.environ.get("ISSUE_NUMBER") or 0),
+                      "author_id": int(os.environ.get("ISSUE_USER_ID") or 0),
+                      "scanner_version": rep.get("scanner_version") or "4.0.1",
+                      "policy_version": rep.get("policy_version") or "",
+                      "size_bytes": int(rep.get("size_bytes") or 0),
+                      "dlls_scanned": int(rep.get("dlls_scanned") or 0),
+                      "source_verified": bool(rep.get("source_verified", False)),
+                      "verification_tier": str(rep.get("verification_tier") or ""),
+                      "capabilities": list(rep.get("capabilities") or []),
+                      "stages": list(rep.get("stages") or []),
+                      "violations": list(rep.get("violations") or [])[:50],
+                      "warnings": list(rep.get("warnings") or [])[:50],
+                      "reasons": list(reasons)[:20],
+                      "code_snippets": snippets[:20],
+                  }
+                  hist = adoc.get("history") or []
+                  if hist:
+                      hist[-1]["details"] = rich
+                      adoc["latest_scan"] = hist[-1]
+                      if len(hist) == 1:
+                          adoc["first_scan"] = hist[-1]
+                  with open(aud_path, "w", encoding="utf-8") as afp:
+                      json.dump(adoc, afp, ensure_ascii=False, indent=2)
+                      afp.write("\n")
+          except Exception:
+              pass
           subprocess.run(["git", "-C", "_private_scanner", "config", "user.name", "github-actions[bot]"], check=False)
           subprocess.run(["git", "-C", "_private_scanner", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
           subprocess.run(["git", "-C", "_private_scanner", "add", "audits/mods"], check=False)
