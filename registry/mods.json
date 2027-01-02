@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "next_id": 13,
-  "updated_at": "2027-01-02T07:13:38Z",
+  "updated_at": "2027-01-02T07:17:07Z",
   "mods": {
     "bepinex": {
       "name": "BepInEx",
@@ -180,7 +180,7 @@
         "https://raw.githubusercontent.com/nonze-inz8/MiG-31KBM/main/media/mig-31kbm_3.png"
       ],
       "published_at": "2026-12-27T06:06:15Z",
-      "updated_at": "2026-12-27T06:06:15Z",
+      "updated_at": "2027-01-02T07:17:07Z",
       "versions": {
         "2.0.0": {
           "download_url": "https://github.com/nonze-inz8/MiG-31KBM/releases/download/v2.0.0/MiG31KBM_v2.0.0.dll",
@@ -197,6 +197,24 @@
           "changelog": "MiG-31KBM interceptor aircraft mod for Nuclear Option by NONZE.",
           "published_at": "2026-12-27T06:06:15Z",
           "signature": "0c5/ki9Y8ooRa8cVFc/zPH1CB2czMLm7JY9tO/0Pph/SfdzXMgFxXNlSve+l8WvXXe74UPN3Gzp1emOzYuFICA=="
+        },
+        "5.0.0": {
+          "download_url": "https://github.com/nonze-inz8/MiG-31KBM/releases/download/v5.0.0/MiG31KBM_v5.0.0.dll",
+          "sha256": "0caaa331ed4ef1fcfd3c4ff028b71be7fbaf685ff16ae5cdcd4c75cb5c564586",
+          "size_bytes": 37275136,
+          "game_version": "0.35",
+          "dependencies": [
+            "bepinex@5.4.23.6"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 0,
+          "scanner_version": "whitelist",
+          "policy_version": "whitelist",
+          "changelog": "Updated MiG-31KBM Foxhound v5.0.0 release with latest source code and custom ordnance.",
+          "published_at": "2027-01-02T07:17:07Z",
+          "signature": "QT7JArzYRQP1T2aNCjfHOshM3NdZA8rvjzMJbfcV8MJXF14HZOQ/lHAx54E8uG58G8mU41QZH+C5xGdO9uEnAg==",
+          "source_verified": true,
+          "verification_tier": "source_and_binary"
         }
       },
       "is_ai_assisted": false,
