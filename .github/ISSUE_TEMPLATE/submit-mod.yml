@@ -60,12 +60,14 @@ body:
     validations:
       required: true
 
-  - type: input
+  - type: textarea
     id: download-url
     attributes:
       label: "🔗 Direct Release Download URL"
-      description: Direct GitHub Releases asset ending in `.zip`, `.dll`, or `.nobp`.
-      placeholder: https://github.com/user/repo/releases/download/v1.0.0/Mod_1.0.0.zip
+      description: Direct GitHub Releases asset URL(s) ending in `.zip`, `.dll`, or `.nobp`. Put one URL per line if your mod has multiple files (up to 10).
+      placeholder: |
+        https://github.com/user/repo/releases/download/v1.0.0/Mod_Part1.dll
+        https://github.com/user/repo/releases/download/v1.0.0/Mod_Part2.dll
     validations:
       required: true
 
