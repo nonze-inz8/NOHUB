@@ -1,6 +1,17 @@
 {
-  "updated_at": "2027-01-02T07:31:26Z",
+  "updated_at": "2027-01-02T07:35:31Z",
   "items": [
+    {
+      "type": "new",
+      "source": "NOHub Official",
+      "mod_id": "13",
+      "name": "F-35A Vector",
+      "author": "ijxck",
+      "version": "1.0.0",
+      "category": "Vehicles",
+      "changelog": "Nuclear Option F-35A Mod, canonically upgraded to dominate the battlefield of the 2080s Controls: / > Cycle ASQ-239 electronic warfare: Off / Auto / Max \\ > Laser defence (DIRCM): On / Off ; > Auto Flares: On / Off Home > Cycle DIRCM mode: Auto / Manual End >…",
+      "timestamp": "2027-01-02T07:35:31Z"
+    },
     {
       "type": "update",
       "source": "NOHub Official",
@@ -1088,17 +1099,6 @@
       "version": "0.1.5.4",
       "category": "Vehicles",
       "changelog": "**By Jp.T** · Nuclear Option 0.35.4 ## Sky Sentry for the Mercator The **AC-75, B-75, KC-75 and KC-75T** can now carry six defensive guns. Open **C-75** in the hangar and choose a variant. Use **CIWS Dorsal**, **CIWS Side** and **CIWS Ventral** to equip the top, side and belly pairs separately. - **20 mm rotary** carries 1,500 rounds per gun. New presets and dispatched tankers use six of these by default. - **35 mm autocannon** carries 480 rounds per gun. You can mix…",
-      "timestamp": "2026-12-28T23:56:17Z"
-    },
-    {
-      "type": "new",
-      "source": "NOMNOM Community",
-      "mod_id": "jpt.crashlab",
-      "name": "Jp.T Crash Lab",
-      "author": "Jp.T",
-      "version": "0.7.2",
-      "category": "Scripts",
-      "changelog": "**CRASH LAB** now sits directly below **WORKSHOP**, centered like the other buttons on the Nuclear Option main menu. Open the lab to see the new white and amber Jp.T logo. The editor and test panel use a smaller mark so the title fits next to the version badge. **Update** Use `JpT-Crash-Lab-NOMM.zip` for the plugin. If you already have `jpt.crashlab` installed, update that package. For a manual install, close the game and extract it into `BepInEx/plugins/jpt.crashlab/`…",
       "timestamp": "2026-12-28T23:56:17Z"
     }
   ]

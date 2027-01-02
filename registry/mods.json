@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "next_id": 13,
-  "updated_at": "2027-01-02T07:31:07Z",
+  "next_id": 14,
+  "updated_at": "2027-01-02T07:35:31Z",
   "mods": {
     "bepinex": {
       "name": "BepInEx",
@@ -565,6 +565,57 @@
           "signature": "ve4Oq+OgPluT/YqA1zFEawgsHxB2fdiX17hAdE8M7t3yEGrQjynTFyyVLoMxfyO1ok+gAXGLgjZSyjV0KkpzDA==",
           "source_verified": false,
           "verification_tier": "binary_only"
+        }
+      }
+    },
+    "13": {
+      "name": "F-35A Vector",
+      "author": "ijxck",
+      "owner_github_id": 119604594,
+      "category": "Vehicles",
+      "is_ai_assisted": true,
+      "preview_3d_url": "",
+      "description": "Nuclear Option F-35A Mod, canonically upgraded to dominate the battlefield of the 2080s\n\nControls:\n/  > Cycle ASQ-239 electronic warfare: Off / Auto / Max\n\\  > Laser defence (DIRCM): On / Off\n;  > Auto Flares: On / Off\nHome > Cycle DIRCM mode: Auto / Manual \nEnd > Engage selected target with DIRCM (Manual)\n[  > HMD Missile Overlay\n]  > Cycle DAS See Through Mode: Off / Night / Thermal \nRight CTRL + Click > Interact with cockpit\n.  > Launch wingmen drone\n,  > Command drones to attack selected target\nL  > Retract or deploy tailhook\n\nMore detailed description available on Github page!",
+      "icon": "https://github.com/user-attachments/assets/d79ccb76-38f3-4a38-81dd-b38f29c44117",
+      "screenshots": [
+        "https://github.com/user-attachments/assets/d79ccb76-38f3-4a38-81dd-b38f29c44117",
+        "https://github.com/user-attachments/assets/ec7698d8-8edb-4356-a547-56f671ff11c6",
+        "https://github.com/user-attachments/assets/9636f3a5-f142-47ef-99a0-e3a9005a273a",
+        "https://github.com/user-attachments/assets/ee29aa76-a614-45d2-ba9a-05203d8f1edf"
+      ],
+      "published_at": "2027-01-02T07:35:31Z",
+      "updated_at": "2027-01-02T07:35:31Z",
+      "versions": {
+        "1.0.0": {
+          "download_url": "https://github.com/ijxck/F-35A-Vector/releases/download/v1.0.0/F35A.Vector.dll",
+          "sha256": "47a36fc3ac57e429545c648fb45e3252ecbfc52ac8b561751591e27f74e92a4b",
+          "size_bytes": 31631360,
+          "game_version": "0.35.3",
+          "dependencies": [
+            "bepinex@5.4.23.6",
+            "blueprinter@2.2.2"
+          ],
+          "conflicts": [],
+          "dlls_scanned": 2,
+          "scanner_version": "4.0.1",
+          "policy_version": "2026.12.29-v4.0.1",
+          "changelog": "Nuclear Option F-35A Mod, canonically upgraded to dominate the battlefield of the 2080s\n\nControls:\n/  > Cycle ASQ-239 electronic warfare: Off / Auto / Max\n\\  > Laser defence (DIRCM): On / Off\n;  > Auto Flares: On / Off\nHome > Cycle DIRCM mode: Auto / Manual \nEnd > Engage selected target with DIRCM (Manual)\n[  > HMD Missile Overlay\n]  > Cycle DAS See Through Mode: Off / Night / Thermal \nRight CTRL + Click > Interact with cockpit\n.  > Launch wingmen drone\n,  > Command drones to attack selected target\nL  > Retract or deploy tailhook\n\nMore detailed description available on Github page!",
+          "published_at": "2027-01-02T07:35:31Z",
+          "signature": "xd3RTq+bntN+ydv1Yo6he2vpd/eIyIq8aphtOuJxhdR63rhsyLhOvWEFDi+y/CyEIiPF5f8+KV8IZAzxcQuICg==",
+          "source_verified": true,
+          "verification_tier": "source_and_binary",
+          "additional_files": [
+            {
+              "url": "https://github.com/ijxck/F-35A-Vector/releases/download/v1.0.0/F35A.Wingman.dll",
+              "sha256": "4584b49e3cb705fbcd10a8a6614cf26d98a88e825d34a5597ec733425d261a5d",
+              "size_bytes": 45056
+            },
+            {
+              "url": "https://github.com/ijxck/F-35A-Vector/releases/download/v1.0.0/VectorLiveries.zip",
+              "sha256": "df790c78d1d57abc33625e17fbe7c167f40b8866274fe5a10567b00f858261f1",
+              "size_bytes": 36727697
+            }
+          ]
         }
       }
     }
