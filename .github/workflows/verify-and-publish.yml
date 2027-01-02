@@ -926,20 +926,28 @@ jobs:
           mod_name = (p.get("mod_name") or "").strip()
           existing_id = str(p.get("existing_id") or "").strip()
           issue_title = (os.environ.get("ISSUE_TITLE") or "").strip()
-          if existing_id and re.match(r"^\d+$", existing_id):
+          # Prefer readable mod name (e.g. kr_41a_koshchei_ii, mig_31kbm, su_34_fullback) instead of mod_4
+          resolved_name = mod_name
+          if not resolved_name and existing_id and os.path.exists("registry/mods.json"):
+              try:
+                  with open("registry/mods.json", "r", encoding="utf-8") as rfp:
+                      reg_names = (json.load(rfp) or {}).get("mods") or {}
+                  if existing_id in reg_names:
+                      resolved_name = str(reg_names[existing_id].get("name") or "").strip()
+              except Exception:
+                  pass
+          if not resolved_name and issue_title:
+              ct = re.sub(r"\[[^\]]*\]", " ", issue_title)
+              ct = re.sub(r"#\d+\b", " ", ct)
+              ct = re.sub(r"\bv?\d+\.\d+(?:\.\d+)?(?:[-+][\w.-]+)?\s*$", "", ct).strip()
+              resolved_name = ct
+          slug_name = re.sub(r"[^a-zA-Z0-9]+", "_", resolved_name).strip("_").lower()
+          if slug_name:
+              mod_key = slug_name
+          elif existing_id and re.match(r"^\d+$", existing_id):
               mod_key = f"mod_{existing_id}"
-          elif mod_name:
-              mod_key = re.sub(r"[^a-zA-Z0-9]+", "_", mod_name).strip("_").lower()
           else:
-              # Consistently derive mod_key from issue title even on rejection (avoid duplicate issue_XX.json)
-              m_tid = re.search(r"#(\d+)\b", issue_title)
-              if m_tid:
-                  mod_key = f"mod_{m_tid.group(1)}"
-              else:
-                  cleaned_t = re.sub(r"\[[^\]]*\]", " ", issue_title)
-                  cleaned_t = re.sub(r"\bv?\d+\.\d+(?:\.\d+)?(?:[-+][\w.-]+)?\s*$", "", cleaned_t).strip()
-                  slug_t = re.sub(r"[^a-zA-Z0-9]+", "_", cleaned_t).strip("_").lower()
-                  mod_key = slug_t if slug_t else f"issue_{os.environ.get('ISSUE_NUMBER', 'unknown')}"
+              mod_key = f"issue_{os.environ.get('ISSUE_NUMBER', 'unknown')}"
           verdict = rep.get("verdict_status") or ("PassedClean" if ok else "Blocked")
           risk = int(rep.get("risk_score")) if isinstance(rep.get("risk_score"), (int, float)) else (0 if ok else 100)
           sha256_val = rep.get("sha256") or (res.get("scan_report") or {}).get("sha256") or ""
