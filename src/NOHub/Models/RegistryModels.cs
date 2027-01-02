@@ -165,8 +165,29 @@ namespace NOHub.Models
         [JsonPropertyName("verified")]
         public bool Verified { get; set; }
 
+        [JsonPropertyName("source_verified")]
+        public bool? SourceVerified { get; set; }
+
+        [JsonPropertyName("verification_tier")]
+        public string VerificationTier { get; set; } = "";
+
+        [JsonPropertyName("additional_files")]
+        public List<RegistryFileAsset> AdditionalFiles { get; set; } = new();
+
         [JsonPropertyName("signature")]
         public string Signature { get; set; } = "";
+    }
+
+    public sealed class RegistryFileAsset
+    {
+        [JsonPropertyName("url")]
+        public string Url { get; set; } = "";
+
+        [JsonPropertyName("sha256")]
+        public string Sha256 { get; set; } = "";
+
+        [JsonPropertyName("size_bytes")]
+        public long SizeBytes { get; set; }
     }
 
     public sealed class RegistryStatsFile

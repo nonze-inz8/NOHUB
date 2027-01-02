@@ -308,7 +308,7 @@ jobs:
                   sig_payload = f"{mod_id}|{version}|{sha}|{p['download_url']}".encode("utf-8")
                   sig_b64 = base64.b64encode(sk.sign(sig_payload).signature).decode("ascii")
 
-              mods[mod_id]["versions"][version] = {
+              ver_obj = {
                   "download_url": p["download_url"],
                   "sha256": report.get("sha256", ""),
                   "size_bytes": report.get("size_bytes", 0),
@@ -320,8 +320,13 @@ jobs:
                   "policy_version": report.get("policy_version", "2026.12.27-v2.5"),
                   "changelog": p.get("description", ""),
                   "published_at": now_iso,
-                  "signature": sig_b64
+                  "signature": sig_b64,
+                  "source_verified": bool(report.get("source_verified", True)),
+                  "verification_tier": str(report.get("verification_tier") or ("source_and_binary" if report.get("source_verified", True) else "binary_only")),
               }
+              if p.get("additional_files"):
+                  ver_obj["additional_files"] = p["additional_files"]
+              mods[mod_id]["versions"][version] = ver_obj
 
               news_items.insert(0, {
                   "type": event_type,

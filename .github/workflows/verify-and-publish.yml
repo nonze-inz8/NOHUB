@@ -506,7 +506,19 @@ jobs:
                   "user_login": user_login,
               }, scan_report={})
 
-          m_url = RELEASE_URL_RE.match(download_url)
+          # Support multiple release asset URLs (1, 2, 3+ DLL/ZIP files per mod — one per line or comma-separated)
+          raw_dl_entries = [clean_line_entry(tok) for tok in re.split(r"[\r\n,]+", download_url) if clean_line_entry(tok)]
+          all_download_urls = []
+          for u in raw_dl_entries:
+              if u not in all_download_urls:
+                  all_download_urls.append(u)
+          if len(all_download_urls) > 10:
+              errors.append("Too many download URLs (maximum 10 files per release).")
+              all_download_urls = all_download_urls[:10]
+          download_url = all_download_urls[0] if all_download_urls else ""
+          extra_download_urls = all_download_urls[1:] if len(all_download_urls) > 1 else []
+
+          m_url = RELEASE_URL_RE.match(download_url) if download_url else None
           repo_owner = ""
           repo_name = ""
           if not m_url:
@@ -519,6 +531,14 @@ jobs:
                       f"Owner mismatch: `download_url` belongs to `@{repo_owner}`, "
                       f"but this issue was submitted by `@{user_login}`."
                   )
+              for x_url in extra_download_urls:
+                  mx = RELEASE_URL_RE.match(x_url)
+                  if not mx:
+                      errors.append(f"Invalid additional `download_url`: `{x_url}`.")
+                  elif mx.group(1).lower() != user_login.lower():
+                      errors.append(
+                          f"Owner mismatch on additional file `{x_url}`: belongs to `@{mx.group(1)}`, not `@{user_login}`."
+                      )
 
           def branch_getter():
               return get_default_branch(repo_owner, repo_name) if (repo_owner and repo_name) else "main"
@@ -799,6 +819,54 @@ jobs:
                   "sha256": report.get("sha256", "")
               })
 
+          # Scan any additional release asset files (multi-DLL mods)
+          additional_files = []
+          total_dlls_scanned = int(report.get("dlls_scanned") or 0)
+          any_no_source = any(
+              isinstance(w, dict) and str(w.get("rule", "")).lower() == "nosourcecode"
+              for w in (report.get("warnings") or [])
+          )
+          for idx, x_url in enumerate(extra_download_urls, start=1):
+              x_rep_path = f"scan_report_extra_{idx}.json"
+              if os.path.exists(x_rep_path):
+                  os.remove(x_rep_path)
+              subprocess.run(
+                  ["dotnet", "out/scanner/nohub-scan.dll", "scan-url", x_url,
+                   *src_args, "--out", x_rep_path],
+                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300
+              )
+              if not os.path.exists(x_rep_path):
+                  write_result(False, [f"Blocked: Failed to scan additional file `{x_url}`."])
+              with open(x_rep_path, "r", encoding="utf-8") as xfp:
+                  xrep = json.load(xfp)
+              if not xrep.get("passed", False):
+                  xviols = xrep.get("violations") or []
+                  xreasons = [f"**Additional file blocked:** `{x_url}` (risk: `{xrep.get('risk_score', -1)}`)"]
+                  for xv in xviols[:8]:
+                      if isinstance(xv, dict):
+                          xreasons.append(f"[{xv.get('severity','')}] **{xv.get('rule','Policy')}** in `{xv.get('file','')}`: {xv.get('detail','')}")
+                  write_result(False, xreasons)
+              total_dlls_scanned += int(xrep.get("dlls_scanned") or 0)
+              if any(isinstance(w, dict) and str(w.get("rule", "")).lower() == "nosourcecode" for w in (xrep.get("warnings") or [])):
+                  any_no_source = True
+              additional_files.append({
+                  "url": x_url,
+                  "sha256": xrep.get("sha256", ""),
+                  "size_bytes": int(xrep.get("size_bytes") or 0),
+              })
+
+          # Determine verification tier: green (source+binary) vs yellow (binary-only, no .cs source)
+          stage5_status = ""
+          for st in (report.get("stages") or []):
+              if isinstance(st, dict) and "stage 5" in str(st.get("name", "")).lower():
+                  stage5_status = str(st.get("status", "")).upper()
+                  break
+          source_verified = (stage5_status == "VERIFIED") and (not any_no_source)
+          verification_tier = "source_and_binary" if source_verified else "binary_only"
+          report["source_verified"] = source_verified
+          report["verification_tier"] = verification_tier
+          report["dlls_scanned"] = total_dlls_scanned
+
           payload = {
               "is_new": not is_update_mode,
               "existing_id": existing_id,
@@ -809,6 +877,7 @@ jobs:
               "preview_3d_url": preview_3d_url,
               "preview_3d_models": preview_3d_models,
               "download_url": download_url,
+              "additional_files": additional_files,
               "game_version": game_version,
               "deps": deps,
               "conflicts": conflicts,
@@ -977,15 +1046,21 @@ jobs:
                   "size_bytes": report.get("size_bytes", 0),
                   "dlls_scanned": report.get("dlls_scanned", 0),
                   "scanner_version": report.get("scanner_version", "4.0.0"),
-                  "policy_version": report.get("policy_version", "2026.12.29-v4.0")
+                  "policy_version": report.get("policy_version", "2026.12.29-v4.0"),
+                  "source_verified": bool(report.get("source_verified", True)),
+                  "verification_tier": str(report.get("verification_tier") or "source_and_binary"),
               }
           }
           payload_b64 = __import__("base64").b64encode(json.dumps(queued_obj, ensure_ascii=False).encode("utf-8")).decode("ascii")
           label_name = p.get("mod_name") or (f"Mod #{p.get('existing_id')}" if p.get("existing_id") else "Submission")
           ver_txt = f" v{p.get('version')}" if p.get("version") else ""
+          tier_badge = "🟢 Source + Binary Verified" if report.get("source_verified", True) else "🟡 Binary Verified (No Source Code)"
+          extra_cnt = len(p.get("additional_files") or [])
+          extra_line = f"\n- **Additional files:** `{extra_cnt}` file(s) scanned & included" if extra_cnt else ""
           comment_body = (
               f"✅ **Mod verified — publishing immediately!**\n\n"
               f"- **Target:** {label_name}{ver_txt}\n"
+              f"- **Verification:** {tier_badge}{extra_line}\n"
               f"- **SHA-256:** `{report.get('sha256', '')}`\n"
               f"- **Note:** Per-mod audit JSON will be updated in `audits/mods/` (keeping first scan history).\n\n"
               f"<!-- NOHUB_QUEUED_PAYLOAD:{payload_b64} -->"

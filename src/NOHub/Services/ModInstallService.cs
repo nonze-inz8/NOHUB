@@ -2257,24 +2257,67 @@ namespace NOHub.Services
 
                     progress?.Report((96, "Installing…"));
                     var officialReport = new ScanReport { Sha256 = actualHash, SizeBytes = ver.SizeBytes, DllsScanned = ver.DllsScanned, ScannerVersion = "ed25519-verified" };
+                    var installedRelFiles = new List<string>();
                     AtomicExtractOrCopy(downloadPath, modId, gameDir, relFiles =>
                     {
-                        var m = LoadInstalled();
-                        m.Mods[modId] = new InstalledModEntry
-                        {
-                            ModId = modId,
-                            Name = mod.Name,
-                            Author = mod.Author,
-                            Version = versionKey,
-                            Category = mod.Category,
-                            Sha256 = actualHash,
-                            IsEnabled = true,
-                            IsLocal = false,
-                            InstalledAtUtc = DateTime.UtcNow,
-                            Files = relFiles
-                        };
-                        SaveInstalled(m);
+                        installedRelFiles.AddRange(relFiles);
                     }, allowPatchers: true);
+
+                    // Install any additional DLL / archive assets shipped with this mod version
+                    if (ver.AdditionalFiles != null && ver.AdditionalFiles.Count > 0)
+                    {
+                        string pluginsRootExtra = Path.Combine(gameDir, "BepInEx", "plugins");
+                        string addonsRootExtra = Path.Combine(pluginsRootExtra, "com.nikkorap.blueprinter", "addons");
+                        foreach (var extra in ver.AdditionalFiles)
+                        {
+                            if (string.IsNullOrWhiteSpace(extra?.Url)) continue;
+                            string xFileName = Path.GetFileName(Uri.UnescapeDataString(new Uri(extra.Url).AbsolutePath));
+                            string xSafeName = string.Concat((xFileName ?? "").Where(c => !Path.GetInvalidFileNameChars().Contains(c))).Trim();
+                            if (string.IsNullOrWhiteSpace(xSafeName)) continue;
+                            string xPath = Path.Combine(tempDir, "extra_" + xSafeName);
+                            await ModSecurityScanner.DownloadVerifiedReleaseAsync(extra.Url, xPath, progress: null);
+                            if (IsValidSha256(extra.Sha256))
+                            {
+                                string xHash = await Task.Run(() =>
+                                {
+                                    using var fsx = File.OpenRead(xPath);
+                                    return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fsx)).ToLowerInvariant();
+                                });
+                                if (!string.Equals(xHash, extra.Sha256, StringComparison.OrdinalIgnoreCase))
+                                    return new InstallResult { Success = false, Message = $"SHA-256 mismatch on additional file '{xSafeName}'." };
+                            }
+                            string xExt = Path.GetExtension(xSafeName).ToLowerInvariant();
+                            if (xExt is ".dll" or ".nobp")
+                            {
+                                string targetDir = xExt == ".nobp" ? addonsRootExtra : pluginsRootExtra;
+                                Directory.CreateDirectory(targetDir);
+                                string dst = Path.Combine(targetDir, xSafeName);
+                                File.Copy(xPath, dst, overwrite: true);
+                                installedRelFiles.Add(Path.GetRelativePath(gameDir, dst));
+                            }
+                            else
+                            {
+                                var extraRel = AtomicExtractOrCopy(xPath, modId, gameDir, null, allowPatchers: true);
+                                installedRelFiles.AddRange(extraRel);
+                            }
+                        }
+                    }
+
+                    var mFinal = LoadInstalled();
+                    mFinal.Mods[modId] = new InstalledModEntry
+                    {
+                        ModId = modId,
+                        Name = mod.Name,
+                        Author = mod.Author,
+                        Version = versionKey,
+                        Category = mod.Category,
+                        Sha256 = actualHash,
+                        IsEnabled = true,
+                        IsLocal = false,
+                        InstalledAtUtc = DateTime.UtcNow,
+                        Files = installedRelFiles.Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                    };
+                    SaveInstalled(mFinal);
 
                     if (installToActiveProfile)
                         SyncActiveProfileToggle(modId, true);

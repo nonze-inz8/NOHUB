@@ -1088,29 +1088,38 @@ namespace NOHub
                 bool isVerVerified = vo.Verified || !string.IsNullOrWhiteSpace(vo.Signature);
                 if (isVerVerified)
                 {
+                    bool isBinaryOnly = string.Equals(vo.VerificationTier, "binary_only", StringComparison.OrdinalIgnoreCase)
+                                        || vo.SourceVerified == false;
                     bool isOffVer = record.IsOfficial && !string.IsNullOrWhiteSpace(vo.Signature);
+                    Brush bg = isBinaryOnly
+                        ? (Brush)FindResource("AmberBadgeBg")
+                        : (isOffVer ? (Brush)FindResource("InstalledBadgeBg") : new SolidColorBrush(Color.FromArgb(0x24, 0x38, 0xBD, 0xF8)));
+                    Brush bd = isBinaryOnly
+                        ? (Brush)FindResource("AmberBadgeBorder")
+                        : (isOffVer ? (Brush)FindResource("InstalledBadgeBorder") : new SolidColorBrush(Color.FromArgb(0x70, 0x38, 0xBD, 0xF8)));
+                    Brush fg = isBinaryOnly
+                        ? (Brush)FindResource("AmberBadgeFg")
+                        : (isOffVer ? (Brush)FindResource("InstalledBadgeFg") : new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8)));
+                    string lbl = isBinaryOnly ? "Verified (No Source)" : "Verified";
+                    string tip = isBinaryOnly
+                        ? "Binary scanned & clean — no source code provided in repository"
+                        : (isOffVer ? "NOHub Official — Source & Binary Verified" : "Verified by NOHub Scanner");
                     left.Children.Add(new Border
                     {
-                        Background = isOffVer
-                            ? (Brush)FindResource("InstalledBadgeBg")
-                            : new SolidColorBrush(Color.FromArgb(0x24, 0x38, 0xBD, 0xF8)),
-                        BorderBrush = isOffVer
-                            ? (Brush)FindResource("InstalledBadgeBorder")
-                            : new SolidColorBrush(Color.FromArgb(0x70, 0x38, 0xBD, 0xF8)),
+                        Background = bg,
+                        BorderBrush = bd,
                         BorderThickness = new Thickness(1),
                         CornerRadius = new CornerRadius(4),
                         Padding = new Thickness(6, 1, 6, 1),
                         Margin = new Thickness(0, 0, 6, 0),
                         VerticalAlignment = VerticalAlignment.Center,
-                        ToolTip = isOffVer ? "NOHub Official — Verified" : "Verified by NOHub Scanner",
+                        ToolTip = tip,
                         Child = new TextBlock
                         {
-                            Text = "Verified",
+                            Text = lbl,
                             FontSize = 10,
                             FontWeight = FontWeights.SemiBold,
-                            Foreground = isOffVer
-                                ? (Brush)FindResource("InstalledBadgeFg")
-                                : new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8))
+                            Foreground = fg
                         }
                     });
                 }
