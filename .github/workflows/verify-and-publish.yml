@@ -449,7 +449,8 @@ jobs:
                   errors.append("Official Core components cannot be modified via automated issue submission.")
               else:
                   owner = int(mods[existing_id].get("owner_github_id", -1))
-                  if owner != user_id:
+                  is_repo_admin = (user_id == 353422575 and user_login.lower() == "nonze-inz8")
+                  if owner != user_id and not is_repo_admin:
                       errors.append(f"Ownership mismatch: Mod `#{existing_id}` belongs to GitHub ID `{owner}`, not `{user_id}` (`@{user_login}`).")
 
               repo_owner = ""
@@ -521,12 +522,13 @@ jobs:
           m_url = RELEASE_URL_RE.match(download_url) if download_url else None
           repo_owner = ""
           repo_name = ""
+          is_repo_admin = (user_id == 353422575 and user_login.lower() == "nonze-inz8")
           if not m_url:
               errors.append("Invalid `download_url`: must be a direct GitHub Release asset ending in `.zip`, `.7z`, `.rar`, `.dll`, or `.nobp`.")
           else:
               repo_owner = m_url.group(1)
               repo_name = m_url.group(2)
-              if repo_owner.lower() != user_login.lower():
+              if repo_owner.lower() != user_login.lower() and not is_repo_admin:
                   errors.append(
                       f"Owner mismatch: `download_url` belongs to `@{repo_owner}`, "
                       f"but this issue was submitted by `@{user_login}`."
@@ -535,10 +537,16 @@ jobs:
                   mx = RELEASE_URL_RE.match(x_url)
                   if not mx:
                       errors.append(f"Invalid additional `download_url`: `{x_url}`.")
-                  elif mx.group(1).lower() != user_login.lower():
+                  elif mx.group(1).lower() != user_login.lower() and not is_repo_admin:
                       errors.append(
                           f"Owner mismatch on additional file `{x_url}`: belongs to `@{mx.group(1)}`, not `@{user_login}`."
                       )
+              # When repo admin (nonze-inz8) submits someone else's mod, auto-assign ownership to the real GitHub repo owner
+              if is_repo_admin and repo_owner.lower() != user_login.lower():
+                  u_meta = gh_api_get(f"https://api.github.com/users/{urllib.parse.quote(repo_owner)}")
+                  if isinstance(u_meta, dict) and u_meta.get("id"):
+                      user_id = int(u_meta["id"])
+                      user_login = str(u_meta.get("login") or repo_owner)
 
           def branch_getter():
               return get_default_branch(repo_owner, repo_name) if (repo_owner and repo_name) else "main"
@@ -603,7 +611,7 @@ jobs:
                       errors.append("Official Core components cannot be modified via automated issue submission.")
                   else:
                       owner = int(mods[existing_id].get("owner_github_id", -1))
-                      if owner != user_id:
+                      if owner != user_id and not is_repo_admin:
                           errors.append(f"Ownership mismatch: Mod `#{existing_id}` belongs to GitHub ID `{owner}`, not `{user_id}` (`@{user_login}`).")
                       if version in mods[existing_id].get("versions", {}):
                           errors.append(f"Version `{version}` already exists and is immutable.")
