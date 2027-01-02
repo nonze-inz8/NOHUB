@@ -931,7 +931,15 @@ jobs:
           elif mod_name:
               mod_key = re.sub(r"[^a-zA-Z0-9]+", "_", mod_name).strip("_").lower()
           else:
-              mod_key = f"issue_{os.environ.get('ISSUE_NUMBER', 'unknown')}"
+              # Consistently derive mod_key from issue title even on rejection (avoid duplicate issue_XX.json)
+              m_tid = re.search(r"#(\d+)\b", issue_title)
+              if m_tid:
+                  mod_key = f"mod_{m_tid.group(1)}"
+              else:
+                  cleaned_t = re.sub(r"\[[^\]]*\]", " ", issue_title)
+                  cleaned_t = re.sub(r"\bv?\d+\.\d+(?:\.\d+)?(?:[-+][\w.-]+)?\s*$", "", cleaned_t).strip()
+                  slug_t = re.sub(r"[^a-zA-Z0-9]+", "_", cleaned_t).strip("_").lower()
+                  mod_key = slug_t if slug_t else f"issue_{os.environ.get('ISSUE_NUMBER', 'unknown')}"
           verdict = rep.get("verdict_status") or ("PassedClean" if ok else "Blocked")
           risk = int(rep.get("risk_score")) if isinstance(rep.get("risk_score"), (int, float)) else (0 if ok else 100)
           sha256_val = rep.get("sha256") or (res.get("scan_report") or {}).get("sha256") or ""
@@ -1008,9 +1016,15 @@ jobs:
               subprocess.run(["git", "-C", "_private_scanner", "commit", "-m", f"chore(audit): {mod_key} ({kind})"], check=False)
               tok = os.environ.get("GH_TOKEN", "").strip()
               if tok:
-                  import base64
+                  import base64, time
                   b64 = base64.b64encode(f"x-access-token:{tok}".encode("utf-8")).decode("ascii")
-                  subprocess.run(["git", "-C", "_private_scanner", "-c", f"http.extraheader=AUTHORIZATION: basic {b64}", "push"], check=False)
+                  auth_arg = f"http.extraheader=AUTHORIZATION: basic {b64}"
+                  for attempt in range(5):
+                      pr = subprocess.run(["git", "-C", "_private_scanner", "-c", auth_arg, "push"], check=False)
+                      if pr.returncode == 0:
+                          break
+                      time.sleep(1 + attempt)
+                      subprocess.run(["git", "-C", "_private_scanner", "-c", auth_arg, "pull", "--rebase", "origin", "main"], check=False)
           PY
 
       - name: Upload scan_result.json artifact
