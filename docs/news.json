@@ -1,6 +1,17 @@
 {
-  "updated_at": "2027-01-02T07:14:05Z",
+  "updated_at": "2027-01-02T07:17:23Z",
   "items": [
+    {
+      "type": "update",
+      "source": "NOHub Official",
+      "mod_id": "4",
+      "name": "MiG-31KBM",
+      "author": "nonze-inz8",
+      "version": "5.0.0",
+      "category": "Vehicles",
+      "changelog": "Updated MiG-31KBM Foxhound v5.0.0 release with latest source code and custom ordnance.",
+      "timestamp": "2027-01-02T07:17:07Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",
@@ -1089,160 +1100,6 @@
       "category": "Other",
       "changelog": "# Jp.T Ground Units Pack 0.1.8.3 ## VXT-42 Warlord Phalanx Mk.III The VXT-42 joins the pack as its 21st vehicle. The 130 mm cannon carries 42 rounds in three-round magazines. Its coaxial 12.7 mm gun follows the main sight. The 20 mm rotary cannon and 12.7 mm roof gun can each engage a separate target. Phalanx carries two defensive charges per side. Find the Warlord under **Vehicles** in the Mission Editor. For air delivery, select **Unit Cargo** on the C-75 Mercator and open…",
       "timestamp": "2026-12-28T23:56:17Z"
-    },
-    {
-      "type": "new",
-      "source": "NOMNOM Community",
-      "mod_id": "moreloadouts",
-      "name": "More Loadouts",
-      "author": "Echocean20",
-      "version": "1.6.0",
-      "category": "Weapons",
-      "changelog": "- Rails and small bays with only one or two weapons get additions too: more missiles for the same job, or a single one that is no heavier. The VT-7 Vagrant's wingtips now take the IRM-S2, IRM-S1 and AGM-48 as well, and IR missiles from other mods if they fit. - Much shorter lists for weapon bays: small loads are gone where a fuller one of the same weapon fits just as well. They only stay where the full load would get in the way of the bay next to it. Nuclear weapons keep all…",
-      "timestamp": "2026-12-28T23:56:17Z"
-    },
-    {
-      "type": "update",
-      "source": "NOMNOM Community",
-      "mod_id": "noxmfd",
-      "name": "Nuclear Option eXternal MFD",
-      "author": "roke77",
-      "version": "0.94.0",
-      "category": "Scripts",
-      "changelog": "- Added master modes: one key or HOTAS button sets the layout on every screen, the HUD filters, the target filters and the combat mode. There are five. Hold a card on the LYT page to set one up, tap it to use it. - Added screen names, so a master mode knows which layout goes on which screen. New screens are named MFD-1, MFD-2 and so on, and you can rename them on the LYT page. - Added a MASTER MODES widget for the F-35 top strip, with a button for each master mode. - SAVE…",
-      "timestamp": "2026-12-28T23:56:17Z"
-    },
-    {
-      "type": "update",
-      "source": "NOMNOM Community",
-      "mod_id": "nuclearreplay",
-      "name": "Nuclear Replay",
-      "author": "Talamander",
-      "version": "0.7.3",
-      "category": "UI/HUD",
-      "changelog": "For Nuclear Option 0.35 (Cold Front), checked on 0.35.4. Earlier versions do not work with it. - Fix \"replay start failed\". Game 0.35 changed its camera system, which stopped every replay from starting. - Recording works with 0.35 again: part damage, kills, target lists and the recording player's own launches in multiplayer. Multiplayer recordings made on 0.35 with 0.7.2 or older are missing some of that for good. - Jump points understand the 0.35 cargo system, airdrops…",
-      "timestamp": "2026-12-28T23:56:17Z"
-    },
-    {
-      "type": "new",
-      "source": "NOMNOM Community",
-      "mod_id": "overwatchradio",
-      "name": "Overwatch | Dynamic Radio Network",
-      "author": "tommad, lnenad (original RadioChatter)",
-      "version": "1.12.0",
-      "category": "Sound",
-      "changelog": "**OVERWATCH 1.12 adds Nuclear Option 0.35 compatibility.** This is a full Windows x64 installation with the recording bank and offline CPU speech recognition. You can start here even if you've never installed OVERWATCH. ## Install 1. Download **OVERWATCH-1.12-NO-0.35-Full.zip** from Assets. You only need that one OVERWATCH file. 2. Close the game. Install [BepInEx 5 x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.4) if needed. If upgrading, move the old…",
-      "timestamp": "2026-12-28T23:56:17Z"
-    },
-    {
-      "type": "update",
-      "source": "NOMNOM Community",
-      "mod_id": "sah10a.adder",
-      "name": "SAH-10A Adder",
-      "author": "HoneySelect",
-      "version": "0.0.22",
-      "category": "Vehicles",
-      "changelog": "Update of the SAH-10A Adder. **Pre-release.** - **Fixed: the nose kept climbing after a hard pull** at speed (about 240 km/h and up) with high throttle. The flight computer ran out of forward stick; the rotor can now tilt further, so it stops the nose in time - `AdderRules.dll` now carries its name, author, version and a link to its source code. Windows Defender warned some players about the mod; files without these details look more suspicious to it. This may help, but is…",
-      "timestamp": "2026-12-28T23:56:17Z"
-    },
-    {
-      "type": "new",
-      "source": "NOMNOM Community",
-      "mod_id": "vg31_manticore",
-      "name": "VG-31 Manticore",
-      "author": "Overlord9S",
-      "version": "1.0.21",
-      "category": "Vehicles",
-      "changelog": "First public release, for Nuclear Option 0.35.4. - The VG-31 Manticore: a one-seat attack aircraft carried by two tilting ducted fans. - Two turning three-barrel 30 mm rotary cannons and six pylons for the game's own weapons. - Its own weapons: the Super Hellfire missile (1 to 25 km) and the unguided UR-70 and HR-160 rockets. - A rocket sight that shows where the next rocket lands, with a lead mark for driving targets. - Flight help: it levels itself in the hover, turns with…",
-      "timestamp": "2026-12-28T23:56:17Z"
-    },
-    {
-      "type": "new",
-      "source": "NOHub Official",
-      "mod_id": "10",
-      "name": "Shard Tactical Boosters",
-      "author": "NicksSoftwareFun",
-      "version": "1.0.0",
-      "category": "Other",
-      "changelog": "Jump boosters for the Shard corvette. The Shard runs up to speed in the water, fires its boosters, jumps up to 40 km over land, bridges and islands, and lands back in the water with a suicide burn. The boosters use the Mercator's JATO fire, smoke and sound…",
-      "timestamp": "2026-12-28T18:15:05Z"
-    },
-    {
-      "type": "new",
-      "source": "NOHub Official",
-      "mod_id": "9",
-      "name": "PB-22 Trident",
-      "author": "NicksSoftwareFun",
-      "version": "1.3.0",
-      "category": "Vehicles",
-      "changelog": "Swing-wing maritime strike bomber, based on the TU-22M3, F111 Aardvark, and B1 Lancer - Forward and rear internal weapons bays, two middle pylons and two wing pylons. - Swing wings, a full cockpit with a 3D HUD and real gauges - Grey, Low-Level Camo and…",
-      "timestamp": "2026-12-28T18:15:05Z"
-    },
-    {
-      "type": "new",
-      "source": "NOHub Official",
-      "mod_id": "8",
-      "name": "UL-2 Airtrike",
-      "author": "NicksSoftwareFun",
-      "version": "1.2.0",
-      "category": "Vehicles",
-      "changelog": "A three-seat armed gyrocopter flown by reserve aviation units, for border patrol, armed reconnaissance and light attack. - Gyro flight model: the rotor is unpowered and autorotates, so it flies like a slow aeroplane and cannot hover. A pre-rotator spins the…",
-      "timestamp": "2026-12-28T18:15:05Z"
-    },
-    {
-      "type": "new",
-      "source": "NOMNOM Community",
-      "mod_id": "atomicframework",
-      "name": "AtomicFramework",
-      "author": "TYKUHN2",
-      "version": "0.2.0",
-      "category": "Scripts",
-      "changelog": "Modding framework and utilities for Nuclear Option. Note: The NOMNOM compatible version has some features removed.",
-      "timestamp": "2026-12-28T15:30:17Z"
-    },
-    {
-      "type": "new",
-      "source": "NOMNOM Community",
-      "mod_id": "cinemacinematiccameramode",
-      "name": "CinemaCinematicCameraMode",
-      "author": "SudoRav",
-      "version": "0.8.17",
-      "category": "UI/HUD",
-      "changelog": "Reworks Nuclear Option's TV camera with 60 configurable cinematic shots, dynamic shot selection, manual playback, and customizable camera composition, zoom, FOV and roll settings.",
-      "timestamp": "2026-12-28T15:30:17Z"
-    },
-    {
-      "type": "new",
-      "source": "NOMNOM Community",
-      "mod_id": "galaxy2_voice",
-      "name": "Galaxy 2",
-      "author": "Nikkorap",
-      "version": "1.0.0",
-      "category": "Scripts",
-      "changelog": "[Voice Pack] Expanded AWACS Galaxy dialogue pack.",
-      "timestamp": "2026-12-28T15:30:17Z"
-    },
-    {
-      "type": "new",
-      "source": "NOMNOM Community",
-      "mod_id": "highfleet_ru_voice",
-      "name": "Highfleet RU",
-      "author": "giorno0075",
-      "version": "1.0.0",
-      "category": "Scripts",
-      "changelog": "[Voice Pack] Russian combat radio chatter style.",
-      "timestamp": "2026-12-28T15:30:17Z"
-    },
-    {
-      "type": "new",
-      "source": "NOMNOM Community",
-      "mod_id": "klawshout_voice",
-      "name": "KlawShout",
-      "author": "Klawifiantix",
-      "version": "1.0.0",
-      "category": "Scripts",
-      "changelog": "[Voice Pack] High-energy personality for intense combat.",
-      "timestamp": "2026-12-28T15:30:17Z"
     }
   ]
 }
