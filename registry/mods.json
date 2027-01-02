@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "next_id": 12,
-  "updated_at": "2026-12-30T17:59:08Z",
+  "next_id": 13,
+  "updated_at": "2027-01-02T07:13:38Z",
   "mods": {
     "bepinex": {
       "name": "BepInEx",
@@ -498,6 +498,37 @@
           "changelog": "A twin-engine airliner of the airline Primeva Link (P-LINK), converted for military service.\n\n- SpectralEye AEW radar on the spine, a rear weapons bay, wing pylons and a Capacitor Pack option.\n- THORNE airborne laser in the tail cone.\n- Four crew who bail out through the forward doors.\n- Four liveries: P-LINK Demonstrator, Primeva Link Service, PALA Air Force Grey and Primevan Royal Family (the last two PALA only). Workshop livery tag: P220 Primrose.\n- A Livery Bundle in the repo (exterior FBX, UV layout, surface maps and the shipped liveries) for painting your own.\n\nInstall: put P220Primrose.dll in Nuclear Option\\BepInEx\\plugins. Needs BepInEx 5 and Blueprinter.",
           "published_at": "2026-12-30T17:59:08Z",
           "signature": "5j3i1Ar1svnvE7YyIIGH/LnjTkpdr+OX39JlRtC4OaWM/Eg0VS6r19hHP1IRkjr6CzAZpaIxsocGZjRSlmt2BA=="
+        }
+      }
+    },
+    "12": {
+      "name": "KR 41A Koshchei II",
+      "author": "1985keys",
+      "owner_github_id": 271019692,
+      "category": "Vehicles",
+      "is_ai_assisted": false,
+      "preview_3d_url": "",
+      "description": "Based on MiG-41 Fulmar design by Alex Yartsev\n\n## KR-41A Koshchei-II — [EARLY ACCESS] 0.1.2\n\nStealth air-superiority fighter for **Nuclear Option 0.35** (requires **BepInEx 5 x64** and **Blueprinter 2.2.0+**).",
+      "icon": "",
+      "screenshots": [],
+      "published_at": "2027-01-02T07:13:38Z",
+      "updated_at": "2027-01-02T07:13:38Z",
+      "versions": {
+        "0.1.2": {
+          "download_url": "https://github.com/1985keys/KR-41A-Koshchei-II/releases/download/v0.1.2/KR-41A-Koshchei-II-0.1.2.zip",
+          "sha256": "faa33ba07c602ad244bb04a179a83a9765e4540456b840659572240967ff2dd4",
+          "size_bytes": 63196614,
+          "game_version": "0.35",
+          "dependencies": [],
+          "conflicts": [],
+          "dlls_scanned": 1,
+          "scanner_version": "4.0.1",
+          "policy_version": "2026.12.29-v4.0.1",
+          "changelog": "Based on MiG-41 Fulmar design by Alex Yartsev\n\n## KR-41A Koshchei-II — [EARLY ACCESS] 0.1.2\n\nStealth air-superiority fighter for **Nuclear Option 0.35** (requires **BepInEx 5 x64** and **Blueprinter 2.2.0+**).",
+          "published_at": "2027-01-02T07:13:38Z",
+          "signature": "ve4Oq+OgPluT/YqA1zFEawgsHxB2fdiX17hAdE8M7t3yEGrQjynTFyyVLoMxfyO1ok+gAXGLgjZSyjV0KkpzDA==",
+          "source_verified": false,
+          "verification_tier": "binary_only"
         }
       }
     }
