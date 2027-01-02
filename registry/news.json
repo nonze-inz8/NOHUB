@@ -1,6 +1,127 @@
 {
-  "updated_at": "2027-01-02T15:15:55Z",
+  "updated_at": "2027-01-02T20:41:03Z",
   "items": [
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "betterweather",
+      "name": "Better Weather",
+      "author": "WaifuLiller",
+      "version": "1.0.1",
+      "category": "UI/HUD",
+      "changelog": "**Fixed** - C-75: rain, mist and ice now show on the cockpit glass. - VL-49 and UH-90: the rain on the glass is no longer drawn twice. - Q-4D: the rain falls on its camera, and runs down the picture whichever way you look. - Glass over cockpit screens (MFDs) in modded aircraft stays dry. - No more beam of light up through the cockpit from a landing light on folded gear. - A canopy or door that is shot off no longer affects the rain on the glass that is left. **New** - New…",
+      "timestamp": "2027-01-02T20:41:03Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "crass93.kr35aggressor",
+      "name": "KR-35 Aggressor",
+      "author": "Crass93",
+      "version": "1.0.1",
+      "category": "Vehicles",
+      "changelog": "## KR-35 Aggressor v1.0.1 ### Changes - Removed redundant missile launch rails from all six wing pylons. - Corrected weapon mounting positions. - Improved integration with native Nuclear Option weapon holders. - Fixed visual duplication of missile mounting hardware. ### Compatibility - All existing weapon options retained. - No changes to flight performance or damage modelling. - No changes to cockpit functionality. ### Installation Extract the archive into your Nuclear…",
+      "timestamp": "2027-01-02T20:41:03Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "hotasmap",
+      "name": "HOTASMap",
+      "author": "GracelessDev",
+      "version": "1.0.0",
+      "category": "Maps",
+      "changelog": "Initial release of HOTASMap.",
+      "timestamp": "2027-01-02T20:41:03Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "littleowl.groundzero",
+      "name": "Ground Zero Infantry + Little Owl",
+      "author": "Talon-One-Fighter-Squadron",
+      "version": "1.2.0.30",
+      "category": "Vehicles",
+      "changelog": "[**Download Ground Zero Infantry + Little Owl v1.2.0.30**](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.30/Little-Owl-Ground-Zero-v1.2.0.30.zip) · [SHA-256](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero/releases/download/v1.2.0.30/SHA256SUMS.txt) · [Install guide](https://github.com/Talon-One-Fighter-Squadron/Little-Owl-Ground-Zero#install) ## PALA first-person sleeves PALA soldiers in black uniforms now…",
+      "timestamp": "2027-01-02T20:41:03Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "noairbornecarrier",
+      "name": "AC-91 Palisade",
+      "author": "Leopodeo",
+      "version": "1.6.0",
+      "category": "Vehicles",
+      "changelog": "**[Download NOAirborneCarrier-1.6.0.zip](https://github.com/Leopodeo/NOAirborneCarrier/releases/download/v1.6.0/NOAirborneCarrier-1.6.0.zip)** · [Pilot guide](https://github.com/Leopodeo/NOAirborneCarrier/blob/v1.6.0/README.md#first-flight) · [Full changelog](https://github.com/Leopodeo/NOAirborneCarrier/blob/v1.6.0/CHANGELOG.md) ## Command bridge Hold **Alt** and click the new console to manage the carrier from your seat. Use **MIRROR** to work on the center screen. **End**…",
+      "timestamp": "2027-01-02T20:41:03Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "noxmfd",
+      "name": "Nuclear Option eXternal MFD",
+      "author": "roke77",
+      "version": "0.95.1",
+      "category": "Scripts",
+      "changelog": "- Fixed the display on older iPads: it shrank into the top-left corner (iOS 12 to 14), with no labels or working buttons (iOS 12 and 13). - Fixed touch on iOS 12: dragging, pinching, tapping units and holding for a waypoint now work on the map, and so do the TGP zoom keys, TGT filters and preset cards. - NO XMFD is now licensed under GPL-3.0-or-later. Extensions that only use the extension API can keep any license.",
+      "timestamp": "2027-01-02T20:41:03Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "nucleus",
+      "name": "NUCLEUS: Intelligent, Humanlike Bots & AI Director",
+      "author": "croezus, paintedblacknails",
+      "version": "1.0.5",
+      "category": "Server",
+      "changelog": "Changes since v1.0.4: Pilots: - The way home now goes around known air defence, at low altitude, when there is enough fuel for the detour. - Mercators and other heavy aircraft level off in time on the way home. Before, some of them dived into the ground. - Hammerheads should no longer fly into the ground without being hit: planes zoom over slopes that are too steep to climb, and a Hammerhead out of control is recovered at any time. - Pilots leave a lost aircraft sooner and…",
+      "timestamp": "2027-01-02T20:41:03Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "reserve.battlepack",
+      "name": "Reserve Battle Pack",
+      "author": "HoneySelect",
+      "version": "0.6.7",
+      "category": "Weapons",
+      "changelog": "## Reserve Battle Pack 0.6.7 Plugin-only update (`ReserveBattlePack.dll` 0.6.13; keeps `Reserve Battle Pack_0.6.6.nobp`). - **Dumb-rocket sight accuracy fixes:** - Fixed the CCIP cross shifting off the real ground impact whenever a ground target was selected (now always sits on real terrain impact for ground shots, keeping the moving-target lead dot separate). - Removed visual smoothing lag during dives and pitch pulls so the pipper stays locked to the true impact point…",
+      "timestamp": "2027-01-02T20:41:03Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "sah10a.adder",
+      "name": "SAH-10A Adder",
+      "author": "HoneySelect",
+      "version": "0.0.25",
+      "category": "Vehicles",
+      "changelog": "Update of the SAH-10A Adder. **Experimental pre-release.** - **Changed: no ARAD-116 under the wings any more.** All other weapons stay as they were - **For radars, use the small AGM-122 Sidearm** from the [NATO Battle Pack](https://github.com/HoneyCEP/nato-battle-pack/releases) 0.2.0. It is not in this download: with that pack installed it appears by itself on all four wing pylons and both wing tips, up to six - If you use Kuznia Arsenal: its AR-25 Sova is no longer offered…",
+      "timestamp": "2027-01-02T20:41:03Z"
+    },
+    {
+      "type": "update",
+      "source": "NOMNOM Community",
+      "mod_id": "salvo",
+      "name": "SALVO+",
+      "author": "PlusMinus",
+      "version": "1.0.9",
+      "category": "UI/HUD",
+      "changelog": "SALVO+ v1.0.9 — smarter missile defense, accurate 2D map overlays, own-aircraft sensor rings, cruise launch safety, and cleaner markers. **New** - **Own-aircraft detection rings** — two thin, low-glare rings around your aircraft on the minimap and 2D map show your real visual ground-spotting reach (~5 km) and radar range, with compact labels on the full map, a live readout on the Radar tab, and a `SENSOR` toggle in Settings. - **Convoy framing & harmless-enemy marks** —…",
+      "timestamp": "2027-01-02T20:41:03Z"
+    },
+    {
+      "type": "new",
+      "source": "NOMNOM Community",
+      "mod_id": "tylerkilburn.nuclearoption.fs53",
+      "name": "FS-53 Ronin",
+      "author": "tkilb",
+      "version": "0.36.0",
+      "category": "Vehicles",
+      "changelog": "FS-53 Ronin 0.36.0: the first public pre-release of a rank 4 single-seat VTOL aircraft. - Needs BepInEx 5 and [Blueprinter](https://github.com/nikkorap/NOBlueprinter-Releases) 2.2.1 or newer. Unpack into `BepInEx/plugins`. - Built for Nuclear Option 0.35.4. - Multiplayer is not tested. - Made with substantial AI assistance.",
+      "timestamp": "2027-01-02T20:41:03Z"
+    },
     {
       "type": "update",
       "source": "NOMNOM Community",
