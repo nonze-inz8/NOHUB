@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-02T07:35:54Z",
+  "updated_at": "2027-01-02T07:40:49Z",
   "snapshots": [
     {
       "ts": "2026-12-27T06:27:18Z",
@@ -1301,15 +1301,35 @@
         "12": 38,
         "13": 76
       }
+    },
+    {
+      "ts": "2027-01-02T07:40:49Z",
+      "totals": {
+        "bepinex": 576983,
+        "blueprinter": 15723,
+        "1": 52,
+        "2": 219,
+        "3": 144,
+        "4": 99,
+        "5": 153,
+        "6": 221,
+        "7": 172,
+        "8": 2051,
+        "9": 5756,
+        "10": 38,
+        "11": 2790,
+        "12": 38,
+        "13": 76
+      }
     }
   ],
   "mods": {
     "bepinex": {
-      "downloads_total": 576917,
-      "downloads_day": 13927,
-      "downloads_week": 67265,
-      "downloads_month": 67265,
-      "downloads_year": 67265
+      "downloads_total": 576983,
+      "downloads_day": 13993,
+      "downloads_week": 67331,
+      "downloads_month": 67331,
+      "downloads_year": 67331
     },
     "blueprinter": {
       "downloads_total": 15723,
