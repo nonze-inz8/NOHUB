@@ -905,3 +905,30 @@ jobs:
                   subprocess.run(["git", "-C", "private-scanner", "pull", "--rebase", "origin", "main"], check=False)
           PY
           fi
+
+      - name: Auto-drain remaining approved-queued issues (prevent stuck queue)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_FULL: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, urllib.request
+          token = os.environ["GH_TOKEN"]
+          repo_full = os.environ["REPO_FULL"]
+          try:
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo_full}/issues?state=open&labels=approved-queued&per_page=10",
+                  headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "NOHub-Drain"}
+              )
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  items = json.loads(r.read().decode("utf-8"))
+              real = [it for it in items if isinstance(it, dict) and "pull_request" not in it]
+              if real:
+                  print(f"Found {len(real)} remaining approved-queued issue(s) — re-triggering batch-publish.yml")
+                  subprocess.run(["gh", "workflow", "run", "batch-publish.yml", "--ref", "main"], check=False)
+              else:
+                  print("Queue empty (0 approved-queued issues remaining).")
+          except Exception as exc:
+              print(f"Drain check error: {exc}")
+          PY

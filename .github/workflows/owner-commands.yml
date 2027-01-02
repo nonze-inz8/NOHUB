@@ -95,6 +95,9 @@ jobs:
           rest = ""
           if cmd in ("/approve", "/approved", "/reject", "/deny"):
               rest = first_line[len(parts[0]):].strip()
+          elif cmd in ("/publish", "/sync", "/flush", "/update"):
+              cmd = "/publish"
+              rest = ""
           elif cmd in ("/bana",) and arg1.startswith("uthor"):
               cmd, arg1 = "/ban", "author"
               rest = parts[2].strip() if len(parts) > 2 else ""
@@ -260,6 +263,12 @@ jobs:
               m_t = re.search(r"#([1-9]\d*)\b", issue_title)
               if m_t and m_t.group(1) in mods:
                   existing_id = m_t.group(1)
+
+          # --- /publish (aliases: /sync, /flush, /update) — flush all stuck approved-queued mods ---
+          if cmd == "/publish":
+              subprocess.run(["gh", "workflow", "run", "batch-publish.yml", "--ref", "main"], check=False)
+              post_comment(f"🚀 **Queue flush triggered by owner (`@{os.environ['OWNER_GITHUB_LOGIN']}`).** All `approved-queued` submissions are being published now.")
+              sys.exit(0)
 
           # --- /reject or /deny ---
           if cmd in ("/reject", "/deny"):
